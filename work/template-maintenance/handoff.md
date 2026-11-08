@@ -6,6 +6,18 @@ next" belongs in next-session.md, NOT here.
 Convention: docs/work-directory-conventions.md.
 -->
 
+# Session Handoff — 28 (2026-11-08): stale launcher fixed; origin PRs #67/#68 integrated; pushed
+
+**Summary.** Short session, no mission. The s27 launcher listed L85/L86 as open; both were resolved 2026-10-18, so the only open card is L97 (deferred on concurrent-sessions R1). `06fe147` fixed the launcher. On the user's push request origin had diverged (PRs #67, #68: session-loop closed-plan unbind, watchdog re-read); rebased the 4 unpushed commits onto it, then `affaf57` added the missing backlog row for both PRs and brought the plan-binding wording in the `session-loop.sh` header and `docs/context-budget.md` in line with #67. Pushed `9cbca15..affaf57`.
+
+**Decisions.** Rebase, not merge, for the unpushed local commits (no file overlap with origin). Wording-only follow-up to #67 (commit trailer).
+
+**Verification.** `test-session-loop.sh` 164/0 after the rebase; `bash -n scripts/session-loop.sh`. `check-drift.sh` exit 0, one pre-existing WARN (TADR-0009 cites the removed `rollover-clear-seed.sh`, ADR history; left for a person).
+
+**Open questions.** None. User's next stop is `work/concurrent-sessions/` (gave them `scripts/session-loop.sh concurrent-sessions --runtime claude`; its first session asks the user what concurrency is for).
+
+**Suggested skills.** `checkpoint` if nothing is queued; `grill-with-docs` if L97 is picked up.
+
 # Session Handoff — 27 (2026-11-07): vendored skills refreshed from all four upstreams; 3 pstack skills added
 
 **Summary.** `83adec7` refreshed every vendored upstream (Matt Pocock `4ae2317`, Addy Osmani `353ae84`, pstack `c742dd6`, TypeSafe `302eea6` v0.6.2 by hand). `a95b1fe` vendored three user-invoked pstack skills: `create-formal-verification-skill` (patched: no `statechart`, output at `skills/formal-verify-<area>/`), `maintain-formal-verification-skill`, `sharpen`. Not pushed: main is 2 ahead of origin.
