@@ -16,9 +16,10 @@ at the same time (README → "Success criteria").
 
 1. `scripts/context-budget.sh register --project concurrent-sessions` (skip if
    the SessionStart hook already bound this item).
-2. Ask the user what they want concurrency *for* (one question at a time): a
-   use case that subagents under one owner do not cover is the research's
-   anchor. If they have none, say so and suggest closing the item.
+2. Use case is settled (`decisions.md`, 2026-11-15): one loop per item;
+   helpers watch/steer and review, writing only to a per-item inbox the
+   loop reads at session start; plans stay optional. Research the inbox
+   design and the guard against helper writes to owner files.
 3. Draft `research.md`. Start from `work/clear-session-loop/research.md`
    §6 "The headline question" and §7 D — they list the one-owner assumptions
    (record `session`/`seq`, ledger prepend race, single launcher front,
