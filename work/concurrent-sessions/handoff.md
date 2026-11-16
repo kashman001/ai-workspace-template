@@ -24,7 +24,9 @@ The session paused for review and asked to commit and roll over. It ended
 without a rollover (a VS Code update interrupted the user; the process sat
 idle in Terminal and its live owner record blocked `session-loop.sh` with
 `owner_live`). A recovery session committed the files, wrote this block and
-replaced the launcher. Next: the launcher.
+replaced the launcher. Correction: session 696beffa was still live, not
+dead — it verified the recovery commit's ledger block and launcher, and
+staged session 3 itself. Next: the launcher.
 
 # Session Handoff — 1 (2026-10-15): scaffolded from clear-session-loop
 
