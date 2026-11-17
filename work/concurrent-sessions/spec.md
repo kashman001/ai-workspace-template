@@ -5,8 +5,8 @@ Effort-level spec for work/concurrent-sessions/ — distinct from root SPEC.md
 
 # Spec — Helper sessions and the per-item inbox
 
-Status: draft
-Approved-by: —
+Status: approved
+Approved-by: Kashif Siddiqui (2026-11-17, session 5)
 Date: 2026-11-17
 Spec-of-record: —
 
