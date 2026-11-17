@@ -363,14 +363,14 @@ ignores the temp files <code>inbox.sh add</code> writes, so a crash
 mid-write never shows up as an entry or as progress.</p></li>
 <li><p><strong>S11 — Helpers work in their own checkout.</strong>
 <code>scripts/inbox.sh helper &lt;item&gt;</code> gives the helper a
-separate git worktree at
-<code>.claude/worktrees/helper-&lt;item&gt;/</code> (already
-gitignored), detached at the main checkout’s current <code>HEAD</code>,
-and prints its path and the brief. Start the helper session in that
-directory. An edit the helper makes by mistake lands in that copy, never
-in the loop’s checkout; <code>inbox.sh add</code> still writes to the
-main checkout’s inbox (S2). This works the same on every runtime, with
-no hooks.</p>
+separate git worktree at <code>.worktrees/helper-&lt;item&gt;/</code> (a
+neutral name, since helpers run on any runtime; <code>.gitignore</code>
+gains <code>.worktrees/</code>), detached at the main checkout’s current
+<code>HEAD</code>, and prints its path and the brief. Start the helper
+session in that directory. An edit the helper makes by mistake lands in
+that copy, never in the loop’s checkout; <code>inbox.sh add</code> still
+writes to the main checkout’s inbox (S2). This works the same on every
+runtime, with no hooks.</p>
 <ul>
 <li>If the worktree exists and has no local changes, it is moved to the
 current <code>HEAD</code>. If it has local changes, it is left alone and
@@ -493,7 +493,8 @@ inbox entry counts as a stall; log contains
 </tr>
 <tr>
 <td>S10</td>
-<td><code>git check-ignore</code> matches a temp file name</td>
+<td><code>git check-ignore</code> matches a temp file name and
+<code>.worktrees/helper-x/</code></td>
 </tr>
 <tr>
 <td>S11</td>

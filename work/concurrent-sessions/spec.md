@@ -134,8 +134,8 @@ From `decisions.md`:
   crash mid-write never shows up as an entry or as progress.
 
 - **S11 — Helpers work in their own checkout.** `scripts/inbox.sh helper <item>` gives
-  the helper a separate git worktree at `.claude/worktrees/helper-<item>/` (already
-  gitignored), detached at the main checkout's current `HEAD`, and prints its path and
+  the helper a separate git worktree at `.worktrees/helper-<item>/` (a neutral
+  name, since helpers run on any runtime; `.gitignore` gains `.worktrees/`), detached at the main checkout's current `HEAD`, and prints its path and
   the brief. Start the helper session in that directory. An edit the helper makes by
   mistake lands in that copy, never in the loop's checkout; `inbox.sh add` still writes
   to the main checkout's inbox (S2). This works the same on every runtime, with no hooks.
@@ -201,6 +201,6 @@ worktree back to the main checkout.
 | S6 | `inbox.sh brief x` output names `inbox.sh add` and the word "advisory" (test) |
 | S7 | `test-context-budget` cases: live supervisor + `session: null` + no env pair → not bound, record unchanged; same with the env pair → `filled`; dead owner + live supervisor → not bound; `--takeover` + live supervisor → not bound |
 | S8 | `test-session-loop.sh` case: a child that only adds an inbox entry counts as a stall; log contains `inbox pending=` |
-| S10 | `git check-ignore` matches a temp file name |
+| S10 | `git check-ignore` matches a temp file name and `.worktrees/helper-x/` |
 | S11 | `test-inbox.sh`: `helper x` creates a worktree at the main checkout's `HEAD`; a file written there does not appear in the main checkout; `inbox.sh add` run there lands in the main checkout's inbox; a second `helper x` with a local change in the worktree keeps the change |
 | S12 | `inbox.sh --help` exits 0 and names every verb (test); `docs/inbox.md` names every verb `--help` lists (test greps both); `docs/README.md` links `inbox.md` |

@@ -46,3 +46,10 @@ Decision: while a supervisor is live, `register` refuses every change of owner w
 override; a human takes over by stopping the supervisor first. Why: stopping the loop is
 one keypress, and an override flag is something a helper agent could copy and run.
 Rejected: `--takeover --force-supervised`. Decided with the user in session 5.
+
+## 2026-11-17 — Helper worktrees live in `.worktrees/`, not `.claude/worktrees/`
+
+Decision: S11 puts helper worktrees at `.worktrees/helper-<item>/` and adds `.worktrees/`
+to `.gitignore`. Why: helpers run on Codex, Gemini and Copilot too; a Claude-named folder
+suggests the feature is Claude-only. Rejected: reusing the already-ignored
+`.claude/worktrees/` (saves one gitignore line). Decided with the user in session 5.
