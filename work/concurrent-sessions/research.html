@@ -2,7 +2,7 @@
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head>
   <meta charset="utf-8" />
-  <meta name="generator" content="pandoc 3.12.1" />
+  <meta name="generator" content="pandoc 3.14" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
   <title>Concurrent Sessions — Research</title>
   <style>
@@ -35,27 +35,6 @@
       }
       h1 {
         font-size: 1.8em;
-      }
-    }
-    @media print {
-      html {
-        color-scheme: light only;
-      }
-      html, body, pre, code {
-        background-color: transparent;
-      }
-      body, a, a:visited, blockquote {
-        color: black;
-      }
-      pre, code {
-        padding: 0;
-      }
-      p, h2, h3 {
-        orphans: 3;
-        widows: 3;
-      }
-      h2, h3, h4 {
-        page-break-after: avoid;
       }
     }
     p {
@@ -163,6 +142,12 @@
       text-decoration: none;
     }
     span.smallcaps{font-variant: small-caps;}
+    em, em em em, em em em em em {
+      font-style: italic;
+    }
+    em em, em em em em {
+      font-style: normal;
+    }
     div.columns{display: flex; gap: 1.5em;}
     div.column{flex: auto;}
     @media screen {
@@ -179,7 +164,27 @@
       margin: 0 0.8em 0.2em -1.6em;
       vertical-align: middle;
     }
-  </style>
+    @media print {
+      html {
+        color-scheme: light only;
+      }
+      html, body, pre, code {
+        background-color: transparent;
+      }
+      body, a, a:visited, blockquote {
+        color: black;
+      }
+      pre, code {
+        padding: 0;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }  </style>
 </head>
 <body>
 <header id="title-block-header">
@@ -322,6 +327,13 @@ requirement)</td>
 </tbody>
 </table>
 <h2 id="a.-inbox-shape">A. Inbox shape</h2>
+<blockquote>
+<p><strong>Superseded 2026-11-17</strong> (<code>decisions.md</code>):
+the inbox is a folder, <code>work/&lt;item&gt;/inbox/</code>, one file
+per entry; handled entries move to <code>inbox/done/</code>. The
+single-file design below is kept for the record. See “External review”
+at the end.</p>
+</blockquote>
 <p><strong>Recommendation:</strong> use one file,
 <code>work/&lt;item&gt;/inbox.md</code>, tracked in git. Every writer,
 the owner included, only appends. All writes go through
@@ -879,9 +891,9 @@ stdout</td>
 </table>
 <h2 id="unverified">Unverified</h2>
 <ul>
-<li><strong>The <code>filled</code> gap was found by reading the code,
-not by running it.</strong> No fixture was run. The orchestrator should
-reproduce it (D-2) before the spec relies on it.</li>
+<li><del>The <code>filled</code> gap was found by reading the code, not
+by running it.</del> Since reproduced in a sandbox (see “Orchestrator
+spot-check”).</li>
 <li>The claim that a single <code>&gt;&gt;</code> append of a small
 block never mixes with another writer’s on local macOS/Linux files.
 POSIX guarantees this only for pipes, which is why the recommendation
@@ -970,5 +982,34 @@ not <code>mkdir</code> directly, so it is right on either branch.</p>
 (<code>scripts/context-budget.sh:32-43</code>), so <code>register</code>
 in a worktree acts on the main repo’s <code>work/</code>. Probes need a
 separate <code>git init</code> copy, as the test suites do.</p>
+<h2 id="external-review-2026-11-17">External review (2026-11-17)</h2>
+<p>Three outside agents reviewed this document read-only: Codex CLI,
+Copilot CLI with <code>gpt-6.1-terra</code>, and Copilot CLI with
+<code>gemini-3.8-flash</code>. All three: “sound with changes”.
+Findings, the orchestrator’s code checks and runtime-table corrections
+are in <code>external-reviews/synthesis.md</code>; raw reports are
+beside it. Changes the spec takes on:</p>
+<ol type="1">
+<li>Under a live supervisor, refuse <strong>every</strong> ownership
+change (<code>filled</code>, <code>adopted</code>,
+<code>takeover</code>, <code>minted</code>), not only
+<code>filled</code>, unless the caller has the supervisor’s env pair
+(<code>scripts/context-budget.sh:866,880</code>).</li>
+<li>An entry is marked done only once acted on, not when the session
+starts.</li>
+<li>The inbox check is its own startup step (bootstrap prompt / First
+actions), not only the <code>register</code> output, which the
+auto-register hook discards
+(<code>context-budget-hook.sh:139-141</code>).</li>
+<li>Unread steers override the launcher’s plan.</li>
+<li>The guard is advisory on most runtimes and does not stop shell
+writes; the brief says so.</li>
+<li>Inbox is a folder, one file per entry (decision 2026-11-17), which
+removes the lock, parser, id-collision and lock-file findings.</li>
+<li>Copilot CLI has <code>preToolUse</code> (deny),
+<code>postToolUse</code> and <code>userPromptSubmitted</code> per the
+reviewers’ reading of its docs — unverified here; the per-runtime table
+above predates this.</li>
+</ol>
 </body>
 </html>

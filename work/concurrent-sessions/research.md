@@ -60,6 +60,10 @@ a helper is started by the user and works next to the loop.
 
 ## A. Inbox shape
 
+> **Superseded 2026-11-17** (`decisions.md`): the inbox is a folder, `work/<item>/inbox/`,
+> one file per entry; handled entries move to `inbox/done/`. The single-file design below
+> is kept for the record. See "External review" at the end.
+
 **Recommendation:** use one file, `work/<item>/inbox.md`, tracked in git. Every
 writer, the owner included, only appends. All writes go through
 `scripts/inbox.sh` and take the existing `mkdir` lock.
@@ -293,8 +297,8 @@ Checked in this dispatch, read-only (`sed -n` / `grep -n` on the current tree):
 
 ## Unverified
 
-- **The `filled` gap was found by reading the code, not by running it.** No fixture was run.
-  The orchestrator should reproduce it (D-2) before the spec relies on it.
+- ~~The `filled` gap was found by reading the code, not by running it.~~ Since reproduced
+  in a sandbox (see "Orchestrator spot-check").
 - The claim that a single `>>` append of a small block never mixes with another writer's on
   local macOS/Linux files. POSIX guarantees this only for pipes, which is why the
   recommendation takes the lock anyway.
@@ -331,3 +335,23 @@ scripts — `resolve_workspace_root` follows `--git-common-dir` back to the main
 checkout (`scripts/context-budget.sh:32-43`), so `register` in a worktree acts
 on the main repo's `work/`. Probes need a separate `git init` copy, as the
 test suites do.
+
+## External review (2026-11-17)
+
+Three outside agents reviewed this document read-only: Codex CLI, Copilot CLI with
+`gpt-6.1-terra`, and Copilot CLI with `gemini-3.8-flash`. All three: "sound with changes".
+Findings, the orchestrator's code checks and runtime-table corrections are in
+`external-reviews/synthesis.md`; raw reports are beside it. Changes the spec takes on:
+
+1. Under a live supervisor, refuse **every** ownership change (`filled`, `adopted`,
+   `takeover`, `minted`), not only `filled`, unless the caller has the supervisor's env pair
+   (`scripts/context-budget.sh:866,880`).
+2. An entry is marked done only once acted on, not when the session starts.
+3. The inbox check is its own startup step (bootstrap prompt / First actions), not only the
+   `register` output, which the auto-register hook discards (`context-budget-hook.sh:139-141`).
+4. Unread steers override the launcher's plan.
+5. The guard is advisory on most runtimes and does not stop shell writes; the brief says so.
+6. Inbox is a folder, one file per entry (decision 2026-11-17), which removes the lock,
+   parser, id-collision and lock-file findings.
+7. Copilot CLI has `preToolUse` (deny), `postToolUse` and `userPromptSubmitted` per the
+   reviewers' reading of its docs — unverified here; the per-runtime table above predates this.

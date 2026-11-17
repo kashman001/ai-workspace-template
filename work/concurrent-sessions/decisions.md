@@ -22,3 +22,10 @@ Tier-2 decision notes (skills/decision-log/SKILL.md). Append-only, newest last.
 **Rejected:** Always refuse a loop without a plan — blocks research/quick-fix items; refuse unless `--no-plan` — adds a flag and a refusal for a gap the binding rule already closes.
 **Blast radius:** None — no change to `scripts/session-loop.sh`. The per-session "did it advance a plan node" check is not pursued.
 **Promote?:** no
+
+## 2026-11-17 — The inbox is a folder, one file per entry
+**Chose:** `work/<item>/inbox/`: each helper entry is a new file (written to a temp name, then `mv`); the owner moves a handled entry to `inbox/done/` once it has acted on it.
+**Because:** Helpers only ever create new files, so no write can race another — no lock, no entry parser, no id collisions or fake "consumed" lines, no stray lock file to git-ignore. Raised by the Gemini reviewer (external-reviews/synthesis.md); the other findings in that synthesis go into the spec unchanged.
+**Rejected:** one append-only `inbox.md` written under the session-lib lock (research.md §A) — needs a lock, a parser, unique ids and escaping for the same result.
+**Blast radius:** research.md §A and §F step 1 (inbox.sh) change shape; the board counts files in `inbox/` instead of parsing one file; the stall guard excludes `inbox/`.
+**Promote?:** maybe — with the helper-role notes, once built.

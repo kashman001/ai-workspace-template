@@ -1,0 +1,167 @@
+<!--
+Effort-level spec for work/concurrent-sessions/ — distinct from root SPEC.md
+(product-level Z0). Convention: docs/agents/issue-tracker.md → "Spec conventions".
+-->
+
+# Spec — Helper sessions and the per-item inbox
+
+Status: draft
+Approved-by: —
+Date: 2026-11-17
+Spec-of-record: —
+
+Built on `research.md` (§F, plus "External review") and `decisions.md`.
+
+## Problem
+
+The user runs session loops overnight without watching them. Later they want to open
+another session next to a running loop to **watch it, steer it, or review its output**,
+without stopping it. Today that fails in two ways:
+
+1. **Steers get lost.** The only steering channel is editing `next-session.md`, and
+   every rollover replaces that file.
+2. **A helper can stop the loop.** Under a running loop, a second session that runs
+   `context-budget.sh register --project <item>` can become the owner: `filled` between
+   children, `adopted` after a crash, or `takeover` with the flag. The supervisor then
+   refuses (`staged_invalid leg=spent`) and the chain stops. Reproduced in a sandbox
+   (`research.md`, "Orchestrator spot-check").
+
+## Decided (not re-opened)
+
+From `decisions.md`:
+
+- **One loop per work item.** Two loops running at the same time on one item is ruled out.
+  Loops on different items still run side by side.
+- **Helpers own nothing.** A helper is any session that is not the item's recorded owner.
+  It may read anything and writes only to the item's inbox.
+- **The inbox is a folder,** one file per entry.
+- A loop's plan stays optional.
+
+## Terms
+
+- **Owner:** the session named in `work/<item>/session-state.json` (`session`), or the
+  child the supervisor is about to start.
+- **Helper:** any other session working on the item. No stored role: "not the owner" is
+  the whole test (TADR-0010).
+- **Entry:** one file in `work/<item>/inbox/`, holding a `steer`, `review` or `note`.
+- **Pending:** an entry still in `inbox/` (not yet moved to `inbox/done/`).
+
+## Requirements
+
+- **S1 — Inbox folder.** Entries live in `work/<item>/inbox/<id>.md`, tracked in git.
+  `<id>` is `<UTC yyyymmddThhmmssZ>-<first 8 chars of session id>-<4 random hex>`. A file
+  holds three header lines and the text:
+
+  ```
+  kind: steer
+  from: claude-696beffa
+  created: 2026-11-17T22:15:04Z
+
+  Skip the HTML twin this session; the user will review the markdown first.
+  ```
+
+  Kinds: `steer` (change what the loop does next), `review` (a finding on finished work),
+  `note` (information only).
+
+- **S2 — `scripts/inbox.sh`.** One script owns every inbox write. It resolves the
+  workspace root through the git common dir, so a helper in a worktree writes to the main
+  checkout's inbox (same as `resolve_workspace_root`, `scripts/context-budget.sh:26-40`).
+  - `add --project <p> --kind <k> <text>`: writes a temp file inside `inbox/`, then `mv`s
+    it to `<id>.md`. No lock is needed: helpers only ever create new files.
+  - `list --project <p> [--all]`: pending entries, oldest first (`--all` adds done ones).
+  - `done --project <p> <id> --session <n> --note <text>` and
+    `decline --project <p> <id> --session <n> --note <text>`: owner only. Appends one
+    `done: #<n> — <text>` (or `declined: …`) line to the entry and moves it to
+    `inbox/done/`.
+  - `count --project <p>`: number of pending entries, for scripts and the board.
+  - `brief <p>`: prints the helper brief (S6).
+
+- **S3 — An entry is closed only once it has been handled.** The owner runs `done` or
+  `decline` after it has acted on the entry (for example once the launcher or ledger
+  reflects it), not when it reads the entry. An entry the session did not get to stays
+  pending, and the next session sees it again.
+
+- **S4 — Every loop session checks the inbox at start, as its own step.**
+  - `skills/session-rollover/SKILL.md`: the launcher template's First actions gains a step
+    right after `register`, and this step is never skippable: "run
+    `scripts/inbox.sh list --project <item>`; handle pending entries before START HERE".
+    The step must not depend on `register`'s output, because the auto-register hook
+    discards it (`scripts/hooks/context-budget-hook.sh:139-141`) and launchers may skip
+    `register`.
+  - `register`, on a successful bind, also prints `inbox: pending=<n>` to **stdout** when
+    n > 0. That is a backup signal, not the mechanism.
+  - The ledger block names each entry the session closed, with its disposition.
+
+- **S5 — Pending steers override the launcher.** The rollover skill states that a pending
+  `steer` takes priority over `next-session.md`'s START HERE. The session revises its own
+  work for that session, and the next launcher it writes, to match.
+
+- **S6 — Helper brief.** `scripts/inbox.sh brief <item>` prints one fixed text, kept in one
+  place. It says: you are a helper on `<item>`; read anything; do not follow
+  `next-session.md` (it belongs to the loop); do not run `register --project`,
+  `launch-next-session.sh`, `session-loop.sh`, `plan.sh` state verbs,
+  `context-budget.sh close|release`, or `git add|commit`; write only with
+  `scripts/inbox.sh add`; read code in the main checkout, because a worktree may be
+  behind; check the loop with `context-budget.sh supervised --project <item>`. The brief
+  says plainly that **these rules are advisory**: on most runtimes nothing stops a helper
+  from writing other files. `register`'s `owner_live` note and the new `supervised` note
+  (S7) both point to the brief. `CONTEXT.md` gets a one-line pointer.
+
+- **S7 — No helper can become owner of a supervised item.** In `bind_record`, while
+  `chain.supervisor` is live (the same test as `cmd_supervised`), refuse **every** change
+  of owner (`filled`, `adopted`, `minted`, `takeover`) unless the caller carries
+  `TF_SESSION_PROJECT`/`TF_SESSION_SEQ` matching the record (the pair the supervisor
+  exports to its child, `scripts/session-loop.sh:375`). `refreshed` (the owner itself)
+  stays allowed. The refusal prints `register: reason=supervised …`, the brief pointer,
+  and "stop the supervisor first to take over". The record is unchanged.
+
+- **S8 — Supervisor.** `session-loop.sh`:
+  - excludes `work/<item>/inbox/` from both progress checks (`:322`, `:334`), so a helper's
+    entry never hides a stalled session. A session whose only output is closing inbox
+    entries counts as a stall, the same as one that only touches the launcher and ledger.
+  - logs `inbox pending=<n>` before each child and before "Press Enter…" at the
+    interactive pause.
+
+- **S9 — Commits.** Helpers never stage or commit. The owner commits `inbox/` changes
+  with its rollover commit. An entry added after the owner's `git add` stays uncommitted
+  and is picked up by the next commit; that is accepted.
+
+- **S10 — Git hygiene.** `.gitignore` ignores the temp files `inbox.sh add` writes, so a
+  crash mid-write never shows up as an entry or as progress.
+
+## Known limits (documented, not fixed here)
+
+- **Gemini cannot tell a helper from an owner.** Gemini CLI uses the fixed session id
+  `workspace` (`scripts/context-budget.sh:464`). The brief says: do not run a Gemini
+  helper next to a Gemini owner.
+- **The helper rules are advisory** except S7. Shell writes and non-Claude runtimes are
+  not guarded.
+
+## Non-goals (later slices)
+
+- A pre-tool deny hook against helper edits to owner files (the research's Claude
+  `PreToolUse` hook). Left out of the first slice: two reviewers advised it, it misses
+  shell writes, and Copilot CLI may load the same hook (unverified). Revisit with a probe.
+- A `plan.sh` owner gate on state verbs.
+- Showing a steer mid-session through per-turn hooks.
+- A bootstrap-prompt clause about the inbox (needs a TADR-0003 amendment and changes to
+  two pinned test suites).
+- Archiving `inbox/done/` when a work item closes.
+- The workspace-board display ("steer pending" vs "needs me"). The board uses
+  `inbox.sh count`.
+
+## Testability
+
+Each check is seen to fail on current `main` before the change (CONTEXT.md principle 4).
+Probes run in a copied sandbox (`git init` copy), never a worktree: the scripts resolve a
+worktree back to the main checkout.
+
+| Req | Check |
+|---|---|
+| S1, S2 | `scripts/tests/test-inbox.sh`: `add` writes one well-formed file; 20 parallel `add`s give 20 distinct files; two `add`s from one session in the same second get different ids; `done` moves the entry and `list` drops it; run from a worktree, the entry lands in the main checkout |
+| S3 | test: an entry with no `done`/`decline` is still listed by a second `list` |
+| S4, S5 | rollover skill and launcher template contain the step; `register` with one pending entry prints `inbox: pending=1` on stdout (test) |
+| S6 | `inbox.sh brief x` output names `inbox.sh add` and the word "advisory" (test) |
+| S7 | `test-context-budget` cases: live supervisor + `session: null` + no env pair → not bound, record unchanged; same with the env pair → `filled`; dead owner + live supervisor → not bound; `--takeover` + live supervisor → not bound |
+| S8 | `test-session-loop.sh` case: a child that only adds an inbox entry counts as a stall; log contains `inbox pending=` |
+| S10 | `git check-ignore` matches a temp file name |
