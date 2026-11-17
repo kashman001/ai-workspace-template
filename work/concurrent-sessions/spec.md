@@ -75,6 +75,7 @@ From `decisions.md`:
     `inbox/done/`.
   - `count --project <p>`: number of pending entries, for scripts and the board.
   - `brief <p>`: prints the helper brief (S6).
+  - `helper <p>`: sets up the helper's own checkout and prints where it is (S11).
 
 - **S3 — An entry is closed only once it has been handled.** The owner runs `done` or
   `decline` after it has acted on the entry (for example once the launcher or ledger
@@ -100,8 +101,8 @@ From `decisions.md`:
   place. It says: you are a helper on `<item>`; read anything; do not follow
   `next-session.md` (it belongs to the loop); do not run `register --project`,
   `launch-next-session.sh`, `session-loop.sh`, `plan.sh` state verbs,
-  `context-budget.sh close|release`, or `git add|commit`; write only with
-  `scripts/inbox.sh add`; read code in the main checkout, because a worktree may be
+  `context-budget.sh close|release`, or `git add|commit`; work in the checkout
+  `inbox.sh helper <item>` gives you (S11); write only with `scripts/inbox.sh add`; read code in the main checkout, because a worktree may be
   behind; check the loop with `context-budget.sh supervised --project <item>`. The brief
   says plainly that **these rules are advisory**: on most runtimes nothing stops a helper
   from writing other files. `register`'s `owner_live` note and the new `supervised` note
@@ -129,19 +130,36 @@ From `decisions.md`:
 - **S10 — Git hygiene.** `.gitignore` ignores the temp files `inbox.sh add` writes, so a
   crash mid-write never shows up as an entry or as progress.
 
+- **S11 — Helpers work in their own checkout.** `scripts/inbox.sh helper <item>` gives
+  the helper a separate git worktree at `.claude/worktrees/helper-<item>/` (already
+  gitignored), detached at the main checkout's current `HEAD`, and prints its path and
+  the brief. Start the helper session in that directory. An edit the helper makes by
+  mistake lands in that copy, never in the loop's checkout; `inbox.sh add` still writes
+  to the main checkout's inbox (S2). This works the same on every runtime, with no hooks.
+  - If the worktree exists and has no local changes, it is moved to the current `HEAD`.
+    If it has local changes, it is left alone and the command says so; it never discards
+    them.
+  - It does not stop a helper that writes into the main checkout by full path; that
+    stays advisory (Known limits). The coordination scripts still resolve the worktree
+    to the main checkout, so S7 still guards `register`.
+
 ## Known limits (documented, not fixed here)
 
 - **Gemini cannot tell a helper from an owner.** Gemini CLI uses the fixed session id
   `workspace` (`scripts/context-budget.sh:464`). The brief says: do not run a Gemini
   helper next to a Gemini owner.
-- **The helper rules are advisory** except S7. Shell writes and non-Claude runtimes are
-  not guarded.
+- **The helper rules are advisory** except S7. S11 keeps a helper's accidental edits out
+  of the loop's checkout, but a helper that writes there by full path is not stopped, on
+  any runtime.
 
 ## Non-goals (later slices)
 
 - A pre-tool deny hook against helper edits to owner files (the research's Claude
   `PreToolUse` hook). Left out of the first slice: two reviewers advised it, it misses
-  shell writes, and Copilot CLI may load the same hook (unverified). Revisit with a probe.
+  shell writes and other runtimes, and Copilot CLI may load the same hook (unverified).
+  S11 covers the accidental case portably. Revisit with a probe.
+- A supervisor check that pauses when files outside `inbox/` changed between sessions
+  (catches helper edits after the fact; misses edits made while an owner session runs).
 - A `plan.sh` owner gate on state verbs.
 - Showing a steer mid-session through per-turn hooks.
 - A bootstrap-prompt clause about the inbox (needs a TADR-0003 amendment and changes to
@@ -165,3 +183,4 @@ worktree back to the main checkout.
 | S7 | `test-context-budget` cases: live supervisor + `session: null` + no env pair → not bound, record unchanged; same with the env pair → `filled`; dead owner + live supervisor → not bound; `--takeover` + live supervisor → not bound |
 | S8 | `test-session-loop.sh` case: a child that only adds an inbox entry counts as a stall; log contains `inbox pending=` |
 | S10 | `git check-ignore` matches a temp file name |
+| S11 | `test-inbox.sh`: `helper x` creates a worktree at the main checkout's `HEAD`; a file written there does not appear in the main checkout; `inbox.sh add` run there lands in the main checkout's inbox; a second `helper x` with a local change in the worktree keeps the change |

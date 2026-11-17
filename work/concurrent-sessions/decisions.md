@@ -29,3 +29,13 @@ Tier-2 decision notes (skills/decision-log/SKILL.md). Append-only, newest last.
 **Rejected:** one append-only `inbox.md` written under the session-lib lock (research.md §A) — needs a lock, a parser, unique ids and escaping for the same result.
 **Blast radius:** research.md §A and §F step 1 (inbox.sh) change shape; the board counts files in `inbox/` instead of parsing one file; the stall guard excludes `inbox/`.
 **Promote?:** maybe — with the helper-role notes, once built.
+
+## 2026-11-17 — Helpers get their own worktree (S11); deny hook stays out
+
+Decision: add S11 — `inbox.sh helper <item>` puts a helper in its own git worktree, so its
+accidental edits never reach the loop's checkout. Why: every session runs as the same OS
+user, so no portable mechanism can block a helper's writes; isolation is the portable way
+to stop the accidental case, which is the realistic one. Rejected: the Claude `PreToolUse`
+deny hook in the first slice (misses shell writes and other runtimes; may misfire under
+Copilot CLI, unverified); a supervisor between-sessions change check (misses edits while an
+owner session runs) — both left as non-goals. Decided with the user in session 5.
