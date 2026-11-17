@@ -205,15 +205,27 @@ BC → *Install Command Line Tools*). Git's global `difftool.bc.path`/
 symlink/temp-dir races above; still prefer `diff-review.sh` for commit-range
 review.
 
-## Codex CLI on this machine — global config pins an unavailable model
+## Codex CLI on this machine — model availability changes; probe before overriding
 
-**Last confirmed:** 2026-08-06
+**Last confirmed:** 2026-11-17
 
-`~/.codex/config.toml` pins `gpt-5.6-terra`, which the account can't use:
-bare `codex exec "..."` fails at model resolution before any repo config or
-hook runs. Override per invocation (`codex exec -m gpt-5.5 "..."`) or fix the
-global file. Found 2026-08-06 during the codex hook smoke check — the repo's
-`.codex/config.toml` hook wiring itself was accepted fine.
+`~/.codex/config.toml` pins `gpt-5.6-terra`. On 2026-08-06 the account could
+not use it (bare `codex exec` failed at model resolution); on 2026-11-17 the
+default works and `-m gpt-5.5` is the one refused ("not supported when using
+Codex with a ChatGPT account"). Probe with a one-line `codex exec --sandbox
+read-only "Reply with your model name."` before choosing an override.
+
+## Copilot CLI on this machine — the listed models are not the usable ones
+
+**Last confirmed:** 2026-11-17
+
+`copilot help config` lists models the account cannot use (`gpt-6.1-sol`,
+`gemini-4-argon`, `gemini-4-carbon`, ...): `copilot -p … --model <m>` then exits
+1 with `Model "<m>" is not available`. Usable on 2026-11-17: `gpt-6.1-terra`,
+`gemini-3.8-flash` (the newest Google model reachable here, since Gemini CLI's
+Google login is dead — see the Gemini entry). Probe each model with a short
+prompt first. Read-only review runs: `--deny-tool write` plus `--allow-tool
+'shell(cat:*)'` etc. for read commands.
 
 ## opencode run — rewrites .opencode/opencode.json as a side effect
 

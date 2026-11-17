@@ -9,7 +9,7 @@ Gemini, OpenCode) — all read `CONTEXT.md` via their entrypoint.
 > `handoff.md` (the append-only ledger). Convention:
 > docs/work-directory-conventions.md.
 
-## >>> START HERE <<<
+## First actions (START HERE)
 
 Objective: get the user's review of `spec.md`, then break it into tickets
 (README success criterion 5).
@@ -26,6 +26,9 @@ Objective: get the user's review of `spec.md`, then break it into tickets
 4. On approval: set `Status: approved` and `Approved-by:`, then `/to-tickets`
    (tickets under `work/concurrent-sessions/issues/`). S7 (ownership gate) first:
    it is the one way a helper can stop a loop today.
+
+**No human present:** the review needs the user. Unattended, do nothing but
+re-read the spec for errors, commit any fix, and stop with the review question open.
 
 ## Constraints already decided (do not re-litigate)
 
