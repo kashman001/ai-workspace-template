@@ -377,6 +377,32 @@ path; that stays advisory (Known limits). The coordination scripts still
 resolve the worktree to the main checkout, so S7 still guards
 <code>register</code>.</li>
 </ul></li>
+<li><p><strong>S12 — Usage docs.</strong> The new script and behaviour
+are documented where the workspace keeps subsystem references
+(<code>docs/</code>, indexed in <code>docs/README.md</code>):</p>
+<ul>
+<li><strong>New <code>docs/inbox.md</code></strong> — what the inbox and
+helpers are; every <code>inbox.sh</code> verb with an example
+(<code>add</code>, <code>list</code>, <code>done</code>,
+<code>decline</code>, <code>count</code>, <code>brief</code>,
+<code>helper</code>); the entry format and id; how to start a helper
+(<code>inbox.sh helper &lt;item&gt;</code>); what the loop does with
+entries (S3–S5); the advisory limits and the Gemini limit.</li>
+<li><strong><code>docs/context-budget.md</code></strong> — “Who owns a
+work item” and “Verbs and reason codes” gain the S7 refusal
+(<code>reason=supervised</code>) and how to take over (stop the
+supervisor first); “The supervisor” gains the inbox exclusion and the
+<code>inbox pending=</code> log line (S8); <code>register</code>’s
+<code>inbox: pending=&lt;n&gt;</code> line is listed.</li>
+<li><strong><code>docs/README.md</code></strong> lists
+<code>docs/inbox.md</code>; <code>docs/workspace-structure.md</code>
+lists <code>scripts/inbox.sh</code> and <code>inbox/</code> in the
+work-directory layout; <code>docs/work-directory-conventions.md</code>
+“Required and optional files” lists <code>inbox/</code>.</li>
+<li><strong><code>scripts/inbox.sh --help</code></strong> prints the
+verbs, and the header comment lists exit codes, per the agent-facing CLI
+contract in <code>docs/workspace-structure.md</code>.</li>
+</ul></li>
 </ul>
 <h2 id="known-limits-documented-not-fixed-here">Known limits
 (documented, not fixed here)</h2>
@@ -465,6 +491,13 @@ inbox entry counts as a stall; log contains
 <tr>
 <td>S10</td>
 <td><code>git check-ignore</code> matches a temp file name</td>
+</tr>
+<tr>
+<td>S12</td>
+<td><code>inbox.sh --help</code> exits 0 and names every verb (test);
+<code>docs/inbox.md</code> names every verb <code>--help</code> lists
+(test greps both); <code>docs/README.md</code> links
+<code>inbox.md</code></td>
 </tr>
 <tr>
 <td>S11</td>

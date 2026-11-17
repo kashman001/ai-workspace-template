@@ -143,6 +143,22 @@ From `decisions.md`:
     stays advisory (Known limits). The coordination scripts still resolve the worktree
     to the main checkout, so S7 still guards `register`.
 
+- **S12 — Usage docs.** The new script and behaviour are documented where the workspace
+  keeps subsystem references (`docs/`, indexed in `docs/README.md`):
+  - **New `docs/inbox.md`** — what the inbox and helpers are; every `inbox.sh` verb with
+    an example (`add`, `list`, `done`, `decline`, `count`, `brief`, `helper`); the entry
+    format and id; how to start a helper (`inbox.sh helper <item>`); what the loop does
+    with entries (S3–S5); the advisory limits and the Gemini limit.
+  - **`docs/context-budget.md`** — "Who owns a work item" and "Verbs and reason codes"
+    gain the S7 refusal (`reason=supervised`) and how to take over (stop the supervisor
+    first); "The supervisor" gains the inbox exclusion and the `inbox pending=` log line
+    (S8); `register`'s `inbox: pending=<n>` line is listed.
+  - **`docs/README.md`** lists `docs/inbox.md`; `docs/workspace-structure.md` lists
+    `scripts/inbox.sh` and `inbox/` in the work-directory layout;
+    `docs/work-directory-conventions.md` "Required and optional files" lists `inbox/`.
+  - **`scripts/inbox.sh --help`** prints the verbs, and the header comment lists exit
+    codes, per the agent-facing CLI contract in `docs/workspace-structure.md`.
+
 ## Known limits (documented, not fixed here)
 
 - **Gemini cannot tell a helper from an owner.** Gemini CLI uses the fixed session id
@@ -183,4 +199,5 @@ worktree back to the main checkout.
 | S7 | `test-context-budget` cases: live supervisor + `session: null` + no env pair → not bound, record unchanged; same with the env pair → `filled`; dead owner + live supervisor → not bound; `--takeover` + live supervisor → not bound |
 | S8 | `test-session-loop.sh` case: a child that only adds an inbox entry counts as a stall; log contains `inbox pending=` |
 | S10 | `git check-ignore` matches a temp file name |
+| S12 | `inbox.sh --help` exits 0 and names every verb (test); `docs/inbox.md` names every verb `--help` lists (test greps both); `docs/README.md` links `inbox.md` |
 | S11 | `test-inbox.sh`: `helper x` creates a worktree at the main checkout's `HEAD`; a file written there does not appear in the main checkout; `inbox.sh add` run there lands in the main checkout's inbox; a second `helper x` with a local change in the worktree keeps the change |
