@@ -39,3 +39,10 @@ to stop the accidental case, which is the realistic one. Rejected: the Claude `P
 deny hook in the first slice (misses shell writes and other runtimes; may misfire under
 Copilot CLI, unverified); a supervisor between-sessions change check (misses edits while an
 owner session runs) — both left as non-goals. Decided with the user in session 5.
+
+## 2026-11-17 — S7 has no override flag
+
+Decision: while a supervisor is live, `register` refuses every change of owner with no
+override; a human takes over by stopping the supervisor first. Why: stopping the loop is
+one keypress, and an override flag is something a helper agent could copy and run.
+Rejected: `--takeover --force-supervised`. Decided with the user in session 5.

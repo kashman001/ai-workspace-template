@@ -115,6 +115,9 @@ From `decisions.md`:
   exports to its child, `scripts/session-loop.sh:375`). `refreshed` (the owner itself)
   stays allowed. The refusal prints `register: reason=supervised …`, the brief pointer,
   and "stop the supervisor first to take over". The record is unchanged.
+  There is no override flag, deliberately: to take over by hand, stop the supervisor
+  (Ctrl-C the loop) and run `register --takeover`. A flag would be one a helper could
+  copy.
 
 - **S8 — Supervisor.** `session-loop.sh`:
   - excludes `work/<item>/inbox/` from both progress checks (`:322`, `:334`), so a helper's

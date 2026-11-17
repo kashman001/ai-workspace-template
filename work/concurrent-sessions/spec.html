@@ -339,7 +339,10 @@ record (the pair the supervisor exports to its child,
 <code>scripts/session-loop.sh:375</code>). <code>refreshed</code> (the
 owner itself) stays allowed. The refusal prints
 <code>register: reason=supervised …</code>, the brief pointer, and “stop
-the supervisor first to take over”. The record is unchanged.</p></li>
+the supervisor first to take over”. The record is unchanged. There is no
+override flag, deliberately: to take over by hand, stop the supervisor
+(Ctrl-C the loop) and run <code>register --takeover</code>. A flag would
+be one a helper could copy.</p></li>
 <li><p><strong>S8 — Supervisor.</strong>
 <code>session-loop.sh</code>:</p>
 <ul>
