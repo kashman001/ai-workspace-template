@@ -38,4 +38,4 @@ the subagent answer we already have. It came out of `work/clear-session-loop/`
 - `research.md`, `research.html` — research findings and reading copy (to be written).
 - `input-external-tools-review.md` — outside input: the "workers own nothing" design (Projects), external-tools-review R1.
 - `spec.md`, `spec.html` — approved spec (S1–S12).
-- `issues/` — implementation tickets 01–05 from the spec; 01 and 02 start first.
+- `issues/` — implementation tickets 01–05 from the spec; all done (s6).

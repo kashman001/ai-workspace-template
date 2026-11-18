@@ -11,55 +11,48 @@ Gemini, OpenCode) — all read `CONTEXT.md` via their entrypoint.
 
 ## Mission
 
-Implement the approved spec (`spec.md`, S1–S12) through the five tickets in
-`issues/`. Position: 0 of 5 done. Frontier: **01** (ownership gate, S7) and
-**02** (inbox script, S1–S3, S10), both unblocked.
+The spec (S1–S12) is implemented: tickets 01–05 are done. What remains is
+proving it end to end and closing the item.
 
 ## First actions (START HERE)
 
 1. `scripts/context-budget.sh register --project concurrent-sessions`.
-2. Read `issues/01-ownership-gate.md` and `issues/02-inbox-script.md`.
-3. Run 01 and 02 as two parallel subagents, test-first (`tdd`): each new check
-   seen failing on current code before the fix. They touch different files
-   (01: `scripts/context-budget.sh` + its tests + `docs/context-budget.md`;
-   02: new `scripts/inbox.sh`, `scripts/tests/test-inbox.sh`, `docs/inbox.md`,
-   `.gitignore`, index pointers). Keep shared-file edits (both touch nothing
-   in common except possibly `scripts/run-checks.sh`) in the main session.
-4. Verify on disk: run both suites plus `scripts/run-checks.sh`; tick the
-   tickets' checkboxes; set each ticket `Status:` to note done (add a
-   `## Comments` line with the commit). Commit per ticket.
-5. `record` the budget; if headroom allows, continue with 03, then 04 + 05
-   (parallel). Otherwise roll over with position updated.
-
-**No human present:** proceed — the tickets are approved and agent-ready.
-Stop only for a genuine spec ambiguity; record it in the ticket's
-`## Comments` and in the ledger.
+2. Run `scripts/inbox.sh list --project concurrent-sessions`; handle every
+   pending entry before the rest of START HERE (a pending `steer` overrides
+   it). Close each with `inbox.sh done|decline` and name it in the ledger's
+   `Inbox:` line.
+3. Ask the user which of these to take (merge/push is theirs):
+   - **Live trial:** a real helper (`scripts/inbox.sh helper <item>`) beside a
+     live `session-loop.sh` on a throwaway item in a `git init` copy — check
+     the S7 refusal, an `add` from the worktree, the supervisor's
+     `inbox pending=` line, and the next session handling the entry.
+   - **Review:** `/code-review` the branch since `1a4ae51` against `spec.md`.
+   - **L105:** diagnose `test-jev.sh` stub-server timeout (`diagnosing-bugs`).
+   - **L97:** revisit now that R1 (one owner, helpers report back) is settled.
+4. When the user is satisfied: README success criteria, close the item, and
+   offer to merge `work/concurrent-sessions-and-board` into `main` locally.
 
 ## Constraints already decided (do not re-litigate)
 
-- Everything in `decisions.md` (one loop per item; helpers write only the
-  inbox; inbox is a folder; S11 worktree at `.worktrees/`; S7 has no override
-  flag; deny hook is a non-goal).
+- Everything in `decisions.md`, and the deviations recorded in each ticket's
+  `## Comments`.
 - Probes and tests that exercise the session scripts run in a `git init`
-  copy, never a worktree (scripts resolve worktrees to the main checkout).
-- The inbox script uses no lock (create-then-`mv`).
+  copy, never a worktree.
 - Markdown is the source of truth; HTML twins are reading copies.
 - Don't push; merging/pushing `main` is the user's call.
 
 ## Do NOT reload
 
-- `research.md`, `external-reviews/` — settled; the spec carries the result.
-- `input-external-tools-review.md` — absorbed into research.
+- `research.md`, `external-reviews/`, `input-external-tools-review.md`.
+- `issues/` — all done; read a ticket's Comments only if a question needs it.
 
 ## State snapshot
 
-- Branch `work/concurrent-sessions-and-board`, clean after the rollover commit.
-- Unverified carry-overs: Copilot CLI hook support and Claude `PreToolUse`
-  deny are docs-only (both non-goals now).
+- Branch `work/concurrent-sessions-and-board`, clean after the checkpoint commit.
+- Full `run-checks.sh`: 46/47; the one failure is pre-existing L105.
 
 ## Read these first, in order
 
-1. `work/concurrent-sessions/spec.md`
-2. `work/concurrent-sessions/issues/01-ownership-gate.md`, `02-inbox-script.md`
-3. `docs/context-budget.md` → "Who owns a work item", "Verbs and reason codes"
-   (for 01)
+1. `work/concurrent-sessions/handoff.md` (top block only)
+2. `docs/inbox.md`
+3. `work/concurrent-sessions/spec.md` (only for the trial or review)

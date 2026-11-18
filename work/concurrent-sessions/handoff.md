@@ -6,6 +6,23 @@ Read the TOP block only; older blocks are in handoff-archive.md. Forward
 Convention: docs/work-directory-conventions.md.
 -->
 
+# Session Handoff — 6 (2026-11-18): tickets 01–05 implemented
+
+Session `dc9479a7` (seq 6). All five tickets done test-first by subagents
+(01+02, then 03, then 04+05 in parallel), each new check seen failing first,
+verified on disk and committed per ticket: 01 ownership gate `e1a6d0b`, 02
+inbox script `66d2572`, 03 brief + helper worktree `efa4b84`, 04 loop inbox
+step `ca6b141`, 05 supervisor ignores inbox + logs pending `95f61fe`. Ticket
+`## Comments` record the deviations: `add` hard-links instead of `mv` (no
+silent overwrite), the S7 gate also covers `opened`, untracked files keep a
+helper worktree from moving, `register` and the supervisor count
+`inbox/*.md` themselves. Suites: inbox 108/0, registry 303/0, session-loop
+173/0. Full `run-checks.sh` 46 pass / 1 fail: `test-jev.sh` stub-server start
+timeout, fails on clean HEAD too, filed as backlog L105 (`0dd4b5d`). Not yet
+exercised: a real helper session beside a live loop. Nothing pushed.
+
+Inbox: none closed (no inbox existed before this session).
+
 # Session Handoff — 5 (2026-11-18): spec reviewed, approved, ticketed
 
 Session `6063b45d` (seq 5). The user reviewed `spec.md` one question at a time.
