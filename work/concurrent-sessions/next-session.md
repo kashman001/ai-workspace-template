@@ -9,48 +9,57 @@ Gemini, OpenCode) — all read `CONTEXT.md` via their entrypoint.
 > `handoff.md` (the append-only ledger). Convention:
 > docs/work-directory-conventions.md.
 
+## Mission
+
+Implement the approved spec (`spec.md`, S1–S12) through the five tickets in
+`issues/`. Position: 0 of 5 done. Frontier: **01** (ownership gate, S7) and
+**02** (inbox script, S1–S3, S10), both unblocked.
+
 ## First actions (START HERE)
 
-Objective: get the user's review of `spec.md`, then break it into tickets
-(README success criterion 5).
+1. `scripts/context-budget.sh register --project concurrent-sessions`.
+2. Read `issues/01-ownership-gate.md` and `issues/02-inbox-script.md`.
+3. Run 01 and 02 as two parallel subagents, test-first (`tdd`): each new check
+   seen failing on current code before the fix. They touch different files
+   (01: `scripts/context-budget.sh` + its tests + `docs/context-budget.md`;
+   02: new `scripts/inbox.sh`, `scripts/tests/test-inbox.sh`, `docs/inbox.md`,
+   `.gitignore`, index pointers). Keep shared-file edits (both touch nothing
+   in common except possibly `scripts/run-checks.sh`) in the main session.
+4. Verify on disk: run both suites plus `scripts/run-checks.sh`; tick the
+   tickets' checkboxes; set each ticket `Status:` to note done (add a
+   `## Comments` line with the commit). Commit per ticket.
+5. `record` the budget; if headroom allows, continue with 03, then 04 + 05
+   (parallel). Otherwise roll over with position updated.
 
-1. `scripts/context-budget.sh register --project concurrent-sessions` (skip if
-   the SessionStart hook already bound this item).
-2. `spec.md` is drafted (Status: draft, S1–S10) with `spec.html` as its reading
-   copy. The user has not reviewed it. Give a short plain-language summary, point
-   them at `work/concurrent-sessions/spec.html`, and take their review one
-   question at a time. Name the one scope call made without them: the pre-tool
-   deny hook was moved to non-goals (two outside reviewers advised it).
-3. Fold corrections into `spec.md`; re-render:
-   `cd work/concurrent-sessions && pandoc spec.md -s --metadata title="Concurrent Sessions — Spec" -o spec.html`.
-4. On approval: set `Status: approved` and `Approved-by:`, then `/to-tickets`
-   (tickets under `work/concurrent-sessions/issues/`). S7 (ownership gate) first:
-   it is the one way a helper can stop a loop today.
-
-**No human present:** the review needs the user. Unattended, do nothing but
-re-read the spec for errors, commit any fix, and stop with the review question open.
+**No human present:** proceed — the tickets are approved and agent-ready.
+Stop only for a genuine spec ambiguity; record it in the ticket's
+`## Comments` and in the ledger.
 
 ## Constraints already decided (do not re-litigate)
 
-- The four notes in `decisions.md`: one loop per item at a time (sequential
-  loops are fine); helpers read anything, write only the inbox; plans stay
-  optional; the inbox is a folder, one file per entry.
-- Independent of `/clear`: a clear chain is one process, one owner.
+- Everything in `decisions.md` (one loop per item; helpers write only the
+  inbox; inbox is a folder; S11 worktree at `.worktrees/`; S7 has no override
+  flag; deny hook is a non-goal).
+- Probes and tests that exercise the session scripts run in a `git init`
+  copy, never a worktree (scripts resolve worktrees to the main checkout).
+- The inbox script uses no lock (create-then-`mv`).
 - Markdown is the source of truth; HTML twins are reading copies.
-- Don't use a git worktree as a sandbox for the session scripts; use a
-  `git init` copy (`research.md` "Orchestrator spot-check").
-- The inbox script uses no lock (create-then-`mv`), so the unmerged
-  `fix/session-lock-noclobber` branch no longer matters to it.
+- Don't push; merging/pushing `main` is the user's call.
 
-## Open items carried forward
+## Do NOT reload
 
-- Copilot CLI hooks (`preToolUse` deny, `postToolUse`, `userPromptSubmitted`)
-  are reported from its docs by the reviewers; not probed here.
-- Claude `PreToolUse` deny: still vendor-docs only.
+- `research.md`, `external-reviews/` — settled; the spec carries the result.
+- `input-external-tools-review.md` — absorbed into research.
+
+## State snapshot
+
+- Branch `work/concurrent-sessions-and-board`, clean after the rollover commit.
+- Unverified carry-overs: Copilot CLI hook support and Claude `PreToolUse`
+  deny are docs-only (both non-goals now).
 
 ## Read these first, in order
 
-1. `work/concurrent-sessions/README.md`
-2. `work/concurrent-sessions/handoff.md` (top block)
-3. `work/concurrent-sessions/spec.md`
-4. `work/concurrent-sessions/external-reviews/synthesis.md` (if a review point comes up)
+1. `work/concurrent-sessions/spec.md`
+2. `work/concurrent-sessions/issues/01-ownership-gate.md`, `02-inbox-script.md`
+3. `docs/context-budget.md` → "Who owns a work item", "Verbs and reason codes"
+   (for 01)
