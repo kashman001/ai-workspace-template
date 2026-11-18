@@ -21,18 +21,28 @@ proving it end to end and closing the item.
    pending entry before the rest of START HERE (a pending `steer` overrides
    it). Close each with `inbox.sh done|decline` and name it in the ledger's
    `Inbox:` line.
-3. **Code review** — `/code-review` the branch since `1a4ae51` against
-   `spec.md` (Standards + Spec). Fix confirmed findings test-first, one commit
-   each; note skipped ones with the reason in the ledger.
-4. **Live helper trial** — in a `git init` copy, on a throwaway item: start
-   `scripts/session-loop.sh`, then from `scripts/inbox.sh helper <item>`'s
-   worktree check the S7 refusal on `register`, an `inbox.sh add` landing in
-   the main checkout, the supervisor's `inbox pending=` line, and the next
-   child handling the entry. Record results in the ledger; file any defect
-   as a ticket under `issues/`.
-5. Later, only if the user asks: L105 (`test-jev.sh` stub timeout,
+3. **Live helper trial — needs the user at a terminal** (code review is done,
+   s7). The loop's children are interactive `claude` TUIs, so the user runs
+   `session-loop.sh`; this session does the helper side. Interactive session:
+   ask the user whether they are at a terminal now; if not, checkpoint.
+   Sandbox (rebuild; s7's was in scratchpad):
+   `git archive HEAD | tar -x -C <SB>`, set `ROLLOVER_RELAUNCH=auto` in
+   `<SB>/context-budget.env`, add `work/trial/` (README, a stub `handoff.md`,
+   a launcher: register → inbox step → write+commit `round-1.md` → hands-off
+   rollover whose successor writes `round-2.md` and checkpoints), `git init`
+   + commit, then `scripts/inbox.sh helper trial`. User runs, in a fresh
+   terminal: `cd <SB> && scripts/session-loop.sh trial --max-sessions 2`.
+   Once child #1 is past its inbox step, run these from
+   `<SB>/.worktrees/helper-trial` with `TF_*` unset (this session may itself
+   carry the pair):
+   - `register --project trial` is refused with `reason=supervised`;
+   - `inbox.sh add --kind steer` lands in `<SB>/work/trial/inbox/`;
+   - `.session-loop.log` shows `inbox pending=1`;
+   - child #2 closes the entry and names it in its `Inbox:` line.
+   Record the results in the ledger; file any defect under `issues/`.
+4. Later, only if the user asks: L105 (`test-jev.sh` stub timeout,
    `diagnosing-bugs`), L97 (revisit now that R1 is settled).
-6. When review and trial are clean: README success criteria, close the item, and
+5. When the trial is clean: README success criteria, close the item, and
    offer to merge `work/concurrent-sessions-and-board` into `main` locally.
 
 ## Constraints already decided (do not re-litigate)
@@ -52,7 +62,7 @@ proving it end to end and closing the item.
 ## State snapshot
 
 - Branch `work/concurrent-sessions-and-board`, clean after the s6 rollover commit.
-- Full `run-checks.sh`: 46/47; the one failure is pre-existing L105.
+- Full `run-checks.sh` at s6: 46/47 (pre-existing L105). s7 suites: inbox 111/0, registry 306/0.
 
 ## Read these first, in order
 

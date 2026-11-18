@@ -6,6 +6,41 @@ Read the TOP block only; older blocks are in handoff-archive.md. Forward
 Convention: docs/work-directory-conventions.md.
 -->
 
+# Session Handoff — 7 (2026-11-18): code review fixed; live trial waits on the user
+
+Session `f0864d05` (seq 7, supervised). Ran `/code-review` since `1a4ae51`
+against `spec.md`, with Standards and Spec as parallel subagents; every
+finding was checked in the code. All S1–S12 are implemented. Fixed test-first,
+one commit each:
+- `3d4042a`: on a supervised item with a live owner, `register` now gives the
+  S7 refusal instead of `owner_live … (--takeover to override)` (S7d3–5).
+- `70d5e64`: `inbox.sh done|decline` build the closed copy in `.tmp-<id>.md`,
+  so a failed move leaves the entry untouched and a retry adds one line
+  (I3r–t).
+- `0004d7b` (docs): `docs/inbox.md` Limits now names the env-pair inheritance
+  through the gate, and the `die` note in `operational-knowledge.md` now
+  covers `inbox.sh`.
+
+Suites: inbox 111/0, registry 306/0.
+
+Skipped, with reasons:
+- `register --quiet` still prints `inbox: pending=`: ticket 04 accepted it.
+- The pending count is computed in three places: an accepted deviation.
+- `grep -F "$d/inbox/"` matches anywhere in a path: harmless, since no real
+  path nests `work/<item>/inbox/`.
+- `brief` takes the item two ways: noted in ticket 03.
+- `done`/`decline` don't check ownership: advisory, per ticket 02.
+- SKILL step "handle every pending entry": "close every" would be wrong,
+  because unreached entries stay pending by design.
+
+Live helper trial: the user chose to run it now. A sandbox was built
+(git-archive copy, `git init`, `ROLLOVER_RELAUNCH=auto`, throwaway `trial`
+item, helper worktree made), but `session-loop.sh trial` was not started in
+the hour that followed. The loop's children are interactive `claude` TUIs, so
+it must run in the user's terminal. Not yet exercised. Nothing pushed.
+
+Inbox: none pending, none closed.
+
 # Session Handoff — 6 (2026-11-18): tickets 01–05 implemented
 
 Session `dc9479a7` (seq 6). All five tickets done test-first by subagents
