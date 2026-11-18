@@ -631,6 +631,11 @@ s7_seed ".session.pid = $LIVE_PID | .session.pid_start = \"$LIVE_START\""
 err=$(run_as s7h register --project testproj --takeover 2>&1 >/dev/null)
 assert_same "S7d: --takeover + live supervisor — not taken over" "$REC" "$TMP/before"
 assert_contains "S7d2: with reason=supervised" "$err" "reason=supervised"
+s7_seed ".session.pid = $LIVE_PID | .session.pid_start = \"$LIVE_START\""
+err=$(run_as s7h register --project testproj 2>&1 >/dev/null)
+assert_same "S7d3: live owner + live supervisor, no --takeover — record unchanged" "$REC" "$TMP/before"
+assert_contains "S7d4: refusal names reason=supervised, not owner_live" "$err" "register: reason=supervised"
+assert_absent "S7d5: it does not suggest --takeover as the override" "$err" "--takeover to override"
 s7_seed '.'
 run_as s7o register --project testproj --quiet >/dev/null 2>&1
 assert_eq "S7e: owner refresh under a live supervisor still binds" "$(rec .session.session_id)" "s7o"

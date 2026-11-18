@@ -764,6 +764,11 @@ session_block_json() {  # $1 = seq -> this session's `session` block
      + {artifact:$af, registered_at:$ts, launcher_hash:$lh, user:$user, ended:null}'
 }
 
+# S7 refusal line. $1 = the action refused; reads the caller's $cur record.
+supervised_refusal() {
+  note "register: reason=supervised supervisor=$(printf '%s' "$cur" | jq -r '.chain.supervisor.pid // "?"') — work/$PROJECT is run by a live session loop; not bound ($1 refused). A helper: scripts/inbox.sh brief $PROJECT. To take over: stop the supervisor first (Ctrl-C the loop), then register --takeover"
+}
+
 # Liveness of a recorded owner: the pid is running AND started when the record
 # says (pids recycle). A record without a pid (registered from outside the
 # process tree: copilot-vscode, gemini, or a hook whose walk found nothing)
@@ -870,7 +875,11 @@ bind_record() {  # $1 = via (project|env|pending), $2 = seq the env demands or e
            && [ "$(printf '%s' "$owner" | jq -r '.pid_start // empty')" = "$RUNTIME_PID_START" ]; then
         action="adopted"     # same process, new session id: an in-place restart
       elif owner_live "$owner"; then
-        note "register: reason=owner_live owner=$loser — work/$PROJECT is measured, not owned by $RUNTIME-$SESSION_ID (--takeover to override). A helper: scripts/inbox.sh brief $PROJECT"
+        if ( QUIET=1 cmd_supervised ) >/dev/null 2>&1; then
+          supervised_refusal "bind"   # S7: --takeover would be refused too
+        else
+          note "register: reason=owner_live owner=$loser — work/$PROJECT is measured, not owned by $RUNTIME-$SESSION_ID (--takeover to override). A helper: scripts/inbox.sh brief $PROJECT"
+        fi
         return 0
       elif [ "$(printf '%s' "$owner" | jq -r '.ended.door // empty')" = stop ]; then
         action="minted"      # owner closed through the stop door: its session is
@@ -886,7 +895,7 @@ bind_record() {  # $1 = via (project|env|pending), $2 = seq the env demands or e
   # The owner refreshing itself is not a change. No override flag, by design.
   if [ "$action" != refreshed ] && ( QUIET=1 cmd_supervised ) >/dev/null 2>&1 \
      && ! { [ "${TF_SESSION_PROJECT:-}" = "$PROJECT" ] && [ "${TF_SESSION_SEQ:-}" = "$seen_seq" ]; }; then
-    note "register: reason=supervised supervisor=$(printf '%s' "$cur" | jq -r '.chain.supervisor.pid // "?"') — work/$PROJECT is run by a live session loop; not bound ($action refused). A helper: scripts/inbox.sh brief $PROJECT. To take over: stop the supervisor first (Ctrl-C the loop), then register --takeover"
+    supervised_refusal "$action"
     return 0
   fi
   block=$(session_block_json "$seq")
