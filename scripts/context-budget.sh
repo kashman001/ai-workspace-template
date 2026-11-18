@@ -870,7 +870,7 @@ bind_record() {  # $1 = via (project|env|pending), $2 = seq the env demands or e
            && [ "$(printf '%s' "$owner" | jq -r '.pid_start // empty')" = "$RUNTIME_PID_START" ]; then
         action="adopted"     # same process, new session id: an in-place restart
       elif owner_live "$owner"; then
-        note "register: reason=owner_live owner=$loser — work/$PROJECT is measured, not owned by $RUNTIME-$SESSION_ID (--takeover to override)"
+        note "register: reason=owner_live owner=$loser — work/$PROJECT is measured, not owned by $RUNTIME-$SESSION_ID (--takeover to override). A helper: scripts/inbox.sh brief $PROJECT"
         return 0
       elif [ "$(printf '%s' "$owner" | jq -r '.ended.door // empty')" = stop ]; then
         action="minted"      # owner closed through the stop door: its session is

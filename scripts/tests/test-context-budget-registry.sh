@@ -155,6 +155,7 @@ err=$(run_as aaa register --project testproj 2>&1 >/dev/null); rc=$?
 assert_eq       "R5a: register still exits with the measurement" "$rc" "0"
 assert_contains "R5b: reason=owner_live"    "$err" "reason=owner_live"
 assert_contains "R5c: names the owner"      "$err" "owner=claude-bbb"
+assert_contains "R5c2: points a helper to the brief" "$err" "scripts/inbox.sh brief testproj"
 assert_same     "R5d: record byte-identical" "$REC" "$TMP/before"
 assert_eq       "R5e: non-owner registered without the project" \
   "$(jq -r '.project // ""' "$SESS/claude-aaa.json")" ""

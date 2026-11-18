@@ -5,13 +5,16 @@
 #          parallel adds never collide, `done`/`decline` close and move an
 #          entry, an unclosed entry stays pending, a worktree writes to the
 #          main checkout's inbox, the temp file name is git-ignored, and
-#          `--help` and docs/inbox.md name the same verbs.
+#          `--help` and docs/inbox.md name the same verbs; `brief` prints
+#          the advisory helper rules and `helper` makes a detached helper
+#          worktree under .worktrees/ (S6, S11; ticket 03).
 #          Self-contained: throwaway `git init` sandbox + worktree in mktemp -d.
 set -u
 SRC_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 TMP="$(mktemp -d)"; TMP="$(cd "$TMP" && pwd -P)"
 MAIN="$TMP/main"; WT="$TMP/wt"
-trap 'git -C "$MAIN" worktree remove --force "$WT" >/dev/null 2>&1; rm -rf "$TMP"' EXIT
+HWT="$MAIN/.worktrees/helper-demo"
+trap 'git -C "$MAIN" worktree remove --force "$WT" >/dev/null 2>&1; git -C "$MAIN" worktree remove --force "$HWT" >/dev/null 2>&1; rm -rf "$TMP"' EXIT
 
 PASS=0; FAIL=0
 ok()  { PASS=$((PASS+1)); echo "  ok: $1"; }
@@ -129,7 +132,7 @@ git -C "$MAIN" check-ignore -q "work/demo/inbox/20261117T221504Z-696beffa-0f0f.m
 echo "I7: --help names every verb; docs/inbox.md names every verb --help lists (S12)"
 h=$(run "$INBOX" --help 2>&1); rc=$?
 assert_eq "I7a: --help exits 0" "$rc" "0"
-for v in add list done decline count; do assert_contains "I7b: --help names $v" "$h" "$v"; done
+for v in add list done decline count brief helper; do assert_contains "I7b: --help names $v" "$h" "$v"; done
 verbs=$(printf '%s\n' "$h" | sed -nE 's/^  scripts\/inbox\.sh ([a-z]+).*/\1/p' | sort -u)
 [ -n "$verbs" ] && ok "I7c: --help has a USAGE verb list" || bad "I7c: no verb lines in --help"
 DOC="$SRC_ROOT/docs/inbox.md"
@@ -145,6 +148,76 @@ grep -q '(inbox.md)' "$SRC_ROOT/docs/README.md" && ok "I8a: docs/README.md links
 grep -q 'inbox\.sh' "$SRC_ROOT/docs/workspace-structure.md" && ok "I8b: workspace-structure.md lists scripts/inbox.sh" || bad "I8b: workspace-structure.md"
 sed -n '/^## Required and optional files/,/^## /p' "$SRC_ROOT/docs/work-directory-conventions.md" | grep -q '`inbox/`' \
   && ok "I8c: work-directory-conventions.md lists inbox/" || bad "I8c: work-directory-conventions.md"
+
+echo "I9: brief prints the advisory helper rules (S6)"
+b=$(cd "$MAIN" && run "$INBOX" brief demo 2>&1); rc=$?
+assert_eq "I9a: brief exits 0" "$rc" "0"
+assert_contains "I9b: names the item" "$b" "helper on demo"
+assert_contains "I9c: names inbox.sh add" "$b" "inbox.sh add"
+assert_contains "I9d: names inbox.sh helper" "$b" "inbox.sh helper"
+assert_contains "I9e: says the rules are advisory" "$b" "advisory"
+assert_contains "I9f: states the Gemini limit" "$b" "Gemini helper next to a Gemini owner"
+assert_contains "I9g: do not follow the launcher" "$b" "next-session.md"
+assert_contains "I9h: check the loop with supervised" "$b" "context-budget.sh supervised --project demo"
+assert_eq "I9i: --project form prints the same text" "$(cd "$MAIN" && run "$INBOX" brief --project demo 2>&1)" "$b"
+out=$(cd "$MAIN" && run "$INBOX" brief nosuch 2>&1); rc=$?
+assert_eq "I9j: brief on an unknown item exits 3" "$rc" "3"
+n=$(grep -c 'Gemini helper next to a Gemini owner' "$INBOX" 2>/dev/null)
+assert_eq "I9k: the brief text lives in one place in the script" "$n" "1"
+
+echo "I10: helper makes a worktree detached at the main checkout's HEAD (S11)"
+H0=$(git -C "$MAIN" rev-parse HEAD)
+out=$(cd "$MAIN" && run "$INBOX" helper demo 2>&1); rc=$?
+assert_eq "I10a: helper exits 0" "$rc" "0"
+[ -d "$HWT" ] && ok "I10b: worktree at .worktrees/helper-demo/" || bad "I10b: no worktree at $HWT"
+assert_eq "I10c: worktree HEAD = main HEAD" "$(git -C "$HWT" rev-parse HEAD 2>/dev/null)" "$H0"
+git -C "$HWT" symbolic-ref -q HEAD >/dev/null 2>&1 && bad "I10d: worktree is on a branch" || ok "I10d: worktree HEAD is detached"
+assert_contains "I10e: prints the path" "$out" "$HWT"
+assert_contains "I10f: prints the brief" "$out" "advisory"
+assert_eq "I10g: main checkout does not see the worktree" "$(git -C "$MAIN" status --porcelain | grep -c worktrees)" "0"
+
+echo "I11: a file written in the helper worktree stays out of the main checkout (S11)"
+echo scratch > "$HWT/helper-scratch.txt"
+[ ! -e "$MAIN/helper-scratch.txt" ] && ok "I11a: not in the main checkout" || bad "I11a: leaked into main"
+rm -f "$HWT/helper-scratch.txt"
+
+echo "I12: inbox.sh add inside the helper worktree lands in the main inbox (S2, S11)"
+out=$(cd "$HWT" && run "$HWT/scripts/inbox.sh" add --project demo --kind note "from the helper" 2>&1); rc=$?
+assert_eq "I12a: add exits 0" "$rc" "0"
+grep -lq 'from the helper' "$BOX"/*.md 2>/dev/null && ok "I12b: entry in the main checkout's inbox" || bad "I12b: entry not in main inbox"
+[ ! -d "$HWT/work/demo/inbox" ] && ok "I12c: nothing written in the helper worktree" || bad "I12c: helper worktree has an inbox"
+rm -rf "$BOX"
+
+echo "I13: helper again moves a clean worktree to HEAD, keeps a dirty one (S11)"
+echo two > "$MAIN/work/demo/second.md"
+git -C "$MAIN" -c user.name=t -c user.email=t@t add -A
+git -C "$MAIN" -c user.name=t -c user.email=t@t commit -qm second
+H1=$(git -C "$MAIN" rev-parse HEAD)
+out=$(cd "$MAIN" && run "$INBOX" helper demo 2>&1); rc=$?
+assert_eq "I13a: second helper exits 0" "$rc" "0"
+assert_eq "I13b: clean worktree moved to the new HEAD" "$(git -C "$HWT" rev-parse HEAD 2>/dev/null)" "$H1"
+echo "my edit" >> "$HWT/work/demo/README.md"
+echo three > "$MAIN/work/demo/third.md"
+git -C "$MAIN" -c user.name=t -c user.email=t@t add -A
+git -C "$MAIN" -c user.name=t -c user.email=t@t commit -qm third
+out=$(cd "$MAIN" && run "$INBOX" helper demo 2>&1); rc=$?
+assert_eq "I13c: helper with local changes exits 0" "$rc" "0"
+assert_eq "I13d: the local change is kept" "$(tail -1 "$HWT/work/demo/README.md" 2>/dev/null)" "my edit"
+assert_eq "I13e: the dirty worktree is not moved" "$(git -C "$HWT" rev-parse HEAD 2>/dev/null)" "$H1"
+assert_contains "I13f: says it left the changes alone" "$out" "local changes"
+assert_contains "I13g: still prints the brief" "$out" "advisory"
+
+echo "I14: helper worktrees are git-ignored (S11)"
+git -C "$MAIN" check-ignore -q ".worktrees/helper-x/" && ok "I14a: check-ignore matches .worktrees/helper-x/ (sandbox)" || bad "I14a: .worktrees/ not ignored"
+git -C "$SRC_ROOT" check-ignore -q --no-index ".worktrees/helper-x/" && ok "I14b: check-ignore matches .worktrees/helper-x/ (repo)" || bad "I14b: repo .gitignore lacks .worktrees/"
+
+echo "I15: docs and context point to the brief and the helper (S6, S12)"
+grep -q '^## Starting a helper' "$DOC" 2>/dev/null && ok "I15a: docs/inbox.md has Starting a helper" || bad "I15a: no Starting a helper section"
+grep -qi 'advisory' "$DOC" 2>/dev/null && ok "I15b: docs/inbox.md says advisory" || bad "I15b: no advisory limit"
+grep -q 'Gemini' "$DOC" 2>/dev/null && ok "I15c: docs/inbox.md states the Gemini limit" || bad "I15c: no Gemini limit"
+grep -q 'inbox\.sh brief' "$SRC_ROOT/CONTEXT.md" && ok "I15d: CONTEXT.md points to inbox.sh brief" || bad "I15d: CONTEXT.md lacks the pointer"
+sed -n '/^## `work\/`/,/^---/p' "$SRC_ROOT/docs/workspace-structure.md" | grep -q 'inbox/' \
+  && ok "I15e: workspace-structure.md work/ layout lists inbox/" || bad "I15e: work/ layout lacks inbox/"
 
 echo "PASS=$PASS FAIL=$FAIL"
 [ "$FAIL" -eq 0 ]

@@ -1,6 +1,6 @@
 # 03: Helper brief and helper worktree
 
-**Status:** ready-for-agent
+**Status:** done
 **Spec:** S6, S11, S12 (its part)
 **Blocked by:** 01 (its refusal message points to the brief), 02 (the script exists)
 
@@ -15,11 +15,19 @@ alone and the command says so. `.worktrees/` is gitignored. `register`'s
 `owner_live` note and the `supervised` refusal from 01 point to the brief;
 `CONTEXT.md` gets a one-line pointer.
 
-- [ ] `inbox.sh brief x` output names `inbox.sh add`, `inbox.sh helper`, and the word "advisory" (test)
-- [ ] `helper x` creates a worktree at the main checkout's `HEAD` (test, in a `git init` copy)
-- [ ] A file written in the helper worktree does not appear in the main checkout
-- [ ] `inbox.sh add` run inside the helper worktree lands in the main checkout's inbox
-- [ ] A second `helper x` with a local change in the worktree keeps the change and says so
-- [ ] `git check-ignore` matches `.worktrees/helper-x/`
-- [ ] `register`'s `owner_live` and `supervised` messages name `inbox.sh brief`
-- [ ] `docs/inbox.md` gains "Starting a helper" and the advisory/Gemini limits; `brief` and `helper` added to `--help`
+- [x] `inbox.sh brief x` output names `inbox.sh add`, `inbox.sh helper`, and the word "advisory" (test)
+- [x] `helper x` creates a worktree at the main checkout's `HEAD` (test, in a `git init` copy)
+- [x] A file written in the helper worktree does not appear in the main checkout
+- [x] `inbox.sh add` run inside the helper worktree lands in the main checkout's inbox
+- [x] A second `helper x` with a local change in the worktree keeps the change and says so
+- [x] `git check-ignore` matches `.worktrees/helper-x/`
+- [x] `register`'s `owner_live` and `supervised` messages name `inbox.sh brief`
+- [x] `docs/inbox.md` gains "Starting a helper" and the advisory/Gemini limits; `brief` and `helper` added to `--help`
+
+## Comments
+
+- s6: done. `brief`/`helper` accept the item as a plain argument or
+  `--project`. Untracked files count as local changes (worktree not moved).
+  `helper` exits 4 if `.worktrees/helper-<item>` exists but is not a
+  worktree, and prunes stale worktrees first. Also added `inbox/` to the
+  `work/` tree in `docs/workspace-structure.md` (S12, left over from 02).

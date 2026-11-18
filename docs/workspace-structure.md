@@ -473,6 +473,7 @@ runtime-specific syntax).
 work/
 ├── <project-name>/             # One folder per project
 │   ├── README.md               #   Project intent and current state
+│   ├── inbox/                  #   Helper entries for the loop owner (scripts/inbox.sh)
 │   └── <project-specific files>
 ```
 

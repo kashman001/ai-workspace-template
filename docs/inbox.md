@@ -11,7 +11,7 @@ Each entry is its own file under `work/<item>/inbox/`, tracked in git.
 ever create new files, no lock is needed and two helpers can never overwrite
 each other.
 
-Spec: `work/concurrent-sessions/spec.md` (S1–S3, S10).
+Spec: `work/concurrent-sessions/spec.md` (S1–S3, S6, S10, S11).
 
 ## Entry format and id
 
@@ -77,6 +77,21 @@ scripts/inbox.sh decline --project my-item 20261117T221504Z-696beffa-3c9e --sess
 scripts/inbox.sh count --project my-item
 ```
 
+**`brief`** — print the helper brief: the rules a helper session follows,
+kept in one place in the script. `register` points a would-be owner here
+when it refuses one.
+
+```
+scripts/inbox.sh brief my-item
+```
+
+**`helper`** — give a helper its own checkout and print its path and the
+brief. See "Starting a helper" below.
+
+```
+scripts/inbox.sh helper my-item
+```
+
 **`--help`** prints the verbs and exit codes.
 
 ## Exit codes
@@ -86,7 +101,42 @@ scripts/inbox.sh count --project my-item
 | 0 | OK |
 | 2 | Usage: unknown verb or flag, missing argument, bad kind |
 | 3 | No `work/<item>/`, or no pending entry with that id |
-| 4 | Write failed (could not create the entry or move it) |
+| 4 | Write failed (could not create the entry or move it, or could not create or update the helper worktree) |
+
+## Starting a helper
+
+From the main checkout, run:
+
+```
+scripts/inbox.sh helper my-item
+```
+
+It creates a git worktree at `.worktrees/helper-my-item/` (git-ignored),
+detached at the main checkout's current `HEAD`, and prints its path and the
+brief. Start the helper session (any runtime) in that directory and give it
+the brief. An edit the helper makes by mistake lands in that copy, never in
+the loop's checkout; `inbox.sh add` run there still writes to the main
+checkout's inbox.
+
+Run it again before each new helper session: a worktree with no local changes
+is moved to the current `HEAD`; one with local changes is left alone and the
+command says so — it never discards them. Clean up with
+`git worktree remove .worktrees/helper-my-item` when you no longer need it.
+
+The worktree may be behind the loop's work in progress, so the brief tells the
+helper to read code in the main checkout.
+
+## Limits
+
+- **The helper rules are advisory.** Every session runs as the same OS user,
+  so on most runtimes nothing stops a helper from writing other files. The
+  helper worktree keeps *accidental* edits out of the loop's checkout, but a
+  helper that writes into the main checkout by full path is not stopped. The
+  one enforced rule: while a session loop's supervisor is live, `register`
+  refuses any change of owner (`reason=supervised`, see
+  `docs/context-budget.md`).
+- **Gemini cannot tell a helper from an owner.** Gemini CLI uses one fixed
+  session id, so do not run a Gemini helper next to a Gemini owner.
 
 ## Worktrees and commits
 

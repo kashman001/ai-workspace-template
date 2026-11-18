@@ -76,6 +76,8 @@ sessions. Full roles + write discipline: `docs/work-directory-conventions.md`.
 Scaffold a new one with `skills/create-work-item/SKILL.md` (Claude Code:
 **`/create-work-item <name>`**).
 
+A helper session beside a running loop starts with `scripts/inbox.sh brief <item>` (`docs/inbox.md`).
+
 ## Plans
 
 A **plan** is a dependency graph of work for one work item: one markdown file
