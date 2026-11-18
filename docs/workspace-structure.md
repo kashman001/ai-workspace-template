@@ -282,6 +282,7 @@ docs/
 ├── mcp-setup.md                # MCP server configuration guide
 ├── context-budget.md           # Context measurement, dumb-zone thresholds, rollover + relaunch
 ├── plans.md                    # Plans: node-file format, plan.sh verbs, tiers, replans
+├── inbox.md                    # Work-item inbox: helper entries for the loop owner (inbox.sh)
 │
 ├── kit/                        # HTML kit for human-facing pages: kit.css/kit.js, AUTHORING.md + DIAGRAMS.md rules,
 │                               #   check-links.sh, render-check.sh, kit-sample.html
@@ -614,6 +615,7 @@ scripts/
 ├── launch-next-session.sh         # Relaunch a rollover successor seeded with the bootstrap prompt
 ├── attach-session.sh              # Re-attach a chained rollover successor to its work item
 ├── session-loop.sh                # Supervisor: run a chain of rollover sessions unattended
+├── inbox.sh                       # Work-item inbox: helpers add entries, the loop owner closes them
 ├── statusline-context-budget.sh   # Claude Code statusLine: work-item role + last measurement
 ├── diff-review.sh                 # Open a commit, range, or working tree as a directory diff (symlink-safe)
 ├── sync-vendored-skills.sh        # Refresh the vendored Matt Pocock skills from an upstream clone

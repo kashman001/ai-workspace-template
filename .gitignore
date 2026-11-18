@@ -45,6 +45,9 @@ work/*/.agent-dispatch/
 # A human's mode override for the next rollover (scripts/launch-next-session.sh).
 work/*/.hands-off
 work/*/.interactive
+# A half-written inbox entry (scripts/inbox.sh add writes .tmp-<id>.md, then
+# links it to <id>.md); a crash mid-write must never look like an entry.
+work/*/inbox/.tmp-*
 
 
 # Gemini CLI local telemetry (token counts for context-budget; grows per session)
