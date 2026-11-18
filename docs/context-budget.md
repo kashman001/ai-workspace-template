@@ -408,6 +408,17 @@ the next one is opened, `seq + 1`), `takeover`
 different owner keeps the slot: `register: reason=owner_live …`, and this session
 is measured but cannot roll the item over (`not_owner` at the launcher).
 
+**A supervised item keeps its owner.** While the item's supervisor is live (the
+`supervised` verb's exit 0), `register` refuses every change of owner —
+`opened`, `filled`, `adopted`, `minted`, `takeover` — unless the caller carries
+the `TF_SESSION_PROJECT` + `TF_SESSION_SEQ` pair the supervisor exports to its
+child, matching the record. The owner refreshing itself (`refreshed`) is
+allowed. A refused session gets `register: reason=supervised …` (pointing a
+helper to `scripts/inbox.sh brief <item>`), is measured only, and the record is
+unchanged; like `owner_live`, the exit code stays the measurement's. There is
+no override flag: to take over by hand, stop the supervisor first (Ctrl-C the
+loop), then run `register --takeover`.
+
 **How the successor finds its number** (no guessing, no time window): the
 launcher passes it in the environment on attached launches and under the
 supervisor (`TF_SESSION_PROJECT` + `TF_SESSION_SEQ`; both required, and the
@@ -600,7 +611,7 @@ free-form and never a test contract.
 | Emitter | Codes |
 | --- | --- |
 | record library (relayed by every writer) | `record_unreadable`, `schema_mismatch`, `record_unwritable`, `lock_timeout`, `precondition_invalid`, `filter_invalid`, `filter_empty`, `jq_missing` |
-| register, binding outcomes (info) | `opened`, `filled`, `refreshed`, `adopted`, `minted`, `takeover`; a kept slot is `owner_live` |
+| register, binding outcomes (info) | `opened`, `filled`, `refreshed`, `adopted`, `minted`, `takeover`; a kept slot is `owner_live`, or `supervised` (a live supervisor refuses any change of owner but its own child's) |
 | discovery without a runtime id var (every command that resolves its own session) | `ambiguous_artifact` (several live transcripts or registered sessions for this cwd; pass `--session-id` or `--transcript`) |
 | release and close | `not_owner`, `ledger_shape`, `ledger_seq_mismatch` |
 | launcher gates, in order | `chain_closed`, `runtime_path_unsupported`, `supervised_stage_only`, `no_supervisor`, `owner_live`, `not_owner`, `worktree_unsynced`, `launcher_stale`, `launcher_unchanged`, `ledger_shape`, `ledger_seq_mismatch` (plus `schema_mismatch` and `jq_missing` first) |

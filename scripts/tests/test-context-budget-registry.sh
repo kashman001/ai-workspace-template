@@ -585,7 +585,7 @@ s1_supervisor
 err=$(run_as s1stop record --label s1i 2>&1 >/dev/null)
 assert_contains "S1i: bare record resolves its own project" "$err" "successor: NOT STAGED"
 s1_edit '.session = null'
-err=$(run_as s1stop register --project testproj 2>&1 >/dev/null)
+err=$(TF_SESSION_PROJECT=testproj TF_SESSION_SEQ="$(rec .seq)" run_as s1stop register --project testproj 2>&1 >/dev/null)
 assert_contains "S1j: register speaks" "$err" "successor: NOT STAGED"
 err=$(run_as s1stop record --project testproj --label s1k --quiet 2>&1 >/dev/null)
 assert_eq "S1k: --quiet suppresses it" "$err" ""
@@ -595,6 +595,45 @@ mk_transcript s1child 155000
 err=$(run_as s1stop register --transcript "$PROJ_DIR/s1child.jsonl" \
         --parent-session s1stop --project testproj 2>&1 >/dev/null)
 assert_absent "S1m: a child says nothing about the chain" "$err" "successor: NOT STAGED"
+rm -f "$REC"
+
+echo "S7: ownership gate — no change of owner while the supervisor is live"
+mk_transcript s7h 50000; mk_transcript s7o 50000
+s7_seed() {  # $1 = jq edit on a seq-3 record, then a live supervisor block
+  seed_owner s7o "" "" 3; jq "$1" "$REC" > "$REC.t" && mv "$REC.t" "$REC"; sup_block "$$"
+  cp "$REC" "$TMP/before"
+}
+s7_seed '.session = null'
+err=$(run_as s7h register --project testproj 2>&1 >/dev/null)
+assert_same "S7a: live supervisor + session null + no env pair — record unchanged" "$REC" "$TMP/before"
+assert_contains "S7a2: refusal names reason=supervised" "$err" "register: reason=supervised"
+assert_contains "S7a3: it points to the helper brief" "$err" "scripts/inbox.sh brief testproj"
+assert_contains "S7a4: it says how to take over" "$err" "stop the supervisor first"
+assert_absent "S7a5: nothing claims a binding" "$err" "register: bound"
+assert_eq "S7a6: registry record owns no project" "$(jq -r .project "$SESS/claude-s7h.json")" ""
+s7_seed '.session = null'
+TF_SESSION_PROJECT=testproj TF_SESSION_SEQ=3 run_as s7h register --quiet >/dev/null 2>&1
+assert_eq "S7b: matching env pair (supervisor's child) fills the slot" "$(rec .session.session_id)" "s7h"
+s7_seed '.session = null'
+TF_SESSION_PROJECT=testproj TF_SESSION_SEQ=3 run_as s7h register --project testproj --quiet >/dev/null 2>&1
+assert_eq "S7b2: --project plus the matching env pair also fills" "$(rec .session.session_id)" "s7h"
+s7_seed '.session = null'
+TF_SESSION_PROJECT=other TF_SESSION_SEQ=3 run_as s7h register --project testproj --quiet >/dev/null 2>&1
+assert_same "S7b3: an env pair naming another item does not pass the gate" "$REC" "$TMP/before"
+s7_seed ".session.pid = $DEAD_PID | .session.pid_start = \"x\""
+run_as s7h register --project testproj --quiet >/dev/null 2>&1
+assert_same "S7c: dead owner + live supervisor — not adopted" "$REC" "$TMP/before"
+s7_seed ".session.pid = $DEAD_PID | .session.pid_start = \"x\" | .session.ended = {door:\"stop\"}"
+run_as s7h register --project testproj --quiet >/dev/null 2>&1
+assert_same "S7c2: stop-door owner + live supervisor — nothing minted" "$REC" "$TMP/before"
+s7_seed ".session.pid = $LIVE_PID | .session.pid_start = \"$LIVE_START\""
+err=$(run_as s7h register --project testproj --takeover 2>&1 >/dev/null)
+assert_same "S7d: --takeover + live supervisor — not taken over" "$REC" "$TMP/before"
+assert_contains "S7d2: with reason=supervised" "$err" "reason=supervised"
+s7_seed '.'
+run_as s7o register --project testproj --quiet >/dev/null 2>&1
+assert_eq "S7e: owner refresh under a live supervisor still binds" "$(rec .session.session_id)" "s7o"
+assert_eq "S7e2: and re-stamps its session block" "$(rec .session.registered_at | grep -c 2026-01-01)" "0"
 rm -f "$REC"
 
 echo "N1: --session-id — a read-only pin so check measures a NAMED session (Q3)"

@@ -880,6 +880,15 @@ bind_record() {  # $1 = via (project|env|pending), $2 = seq the env demands or e
       fi
     fi
   fi
+  # S7 — while the item's supervisor is live (cmd_supervised's exit 0, nothing
+  # weaker), only the supervisor's own child — the TF_SESSION_PROJECT/
+  # TF_SESSION_SEQ pair it exports, matching this record — may change the owner.
+  # The owner refreshing itself is not a change. No override flag, by design.
+  if [ "$action" != refreshed ] && ( QUIET=1 cmd_supervised ) >/dev/null 2>&1 \
+     && ! { [ "${TF_SESSION_PROJECT:-}" = "$PROJECT" ] && [ "${TF_SESSION_SEQ:-}" = "$seen_seq" ]; }; then
+    note "register: reason=supervised supervisor=$(printf '%s' "$cur" | jq -r '.chain.supervisor.pid // "?"') — work/$PROJECT is run by a live session loop; not bound ($action refused). A helper: scripts/inbox.sh brief $PROJECT. To take over: stop the supervisor first (Ctrl-C the loop), then register --takeover"
+    return 0
+  fi
   block=$(session_block_json "$seq")
   # Compare-and-set on what was just read: a record that moved in between is a
   # silent no-op (rc 1), never a blind overwrite. Binding also empties
