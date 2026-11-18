@@ -229,8 +229,12 @@ case "$VERB" in
     [ -f "$src" ] || die 3 "no pending entry $id in work/$PROJECT/inbox/"
     label="done"; [ "$VERB" = decline ] && label="declined"
     mkdir -p "$BOX/done" || die 4 "cannot create work/$PROJECT/inbox/done/"
-    printf '%s: #%s — %s\n' "$label" "$SESSION" "$NOTE" >> "$src" || die 4 "cannot append to $src"
-    mv "$src" "$BOX/done/$id.md" || die 4 "cannot move $id to inbox/done/"
+    # Build the closed copy aside, so a failed move leaves the entry untouched.
+    tmp="$BOX/.tmp-$id.md"
+    { cat "$src" && printf '%s: #%s — %s\n' "$label" "$SESSION" "$NOTE"; } > "$tmp" \
+      || { rm -f "$tmp"; die 4 "cannot write $tmp"; }
+    mv "$tmp" "$BOX/done/$id.md" || { rm -f "$tmp"; die 4 "cannot move $id to inbox/done/"; }
+    rm -f "$src"
     echo "$label $id"
     exit 0 ;;
 esac

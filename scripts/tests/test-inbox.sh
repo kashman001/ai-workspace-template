@@ -106,6 +106,15 @@ out=$(cd "$MAIN" && run "$INBOX" done --project demo "$old" --session 7 --note "
 assert_eq "I3p: done on a closed/unknown id exits 3" "$rc" "3"
 out=$(cd "$MAIN" && run "$INBOX" done --project demo "$old" --session 7 2>&1); rc=$?
 assert_eq "I3q: done without --note exits 2" "$rc" "2"
+# A move that fails leaves the entry untouched, so a retry adds one line, not two.
+e=$(cd "$MAIN" && run "$INBOX" add --project demo --kind note "retry me" 2>/dev/null)
+before=$(cksum < "$BOX/$e.md"); chmod 555 "$BOX/done"
+out=$(cd "$MAIN" && run "$INBOX" done --project demo "$e" --session 7 --note "first" 2>&1); rc=$?
+chmod 755 "$BOX/done"
+assert_eq "I3r: done whose move fails exits 4" "$rc" "4"
+assert_eq "I3s: and leaves the pending entry unchanged" "$(cksum < "$BOX/$e.md" 2>/dev/null)" "$before"
+(cd "$MAIN" && run "$INBOX" done --project demo "$e" --session 7 --note "second" >/dev/null 2>&1)
+assert_eq "I3t: the retry leaves exactly one disposition line" "$(grep -c '^done: ' "$BOX/done/$e.md" 2>/dev/null)" "1"
 rm -rf "$BOX"
 
 echo "I4: an entry nobody closed is listed again (S3)"
