@@ -161,6 +161,11 @@ entry it closed and its disposition (`done` or `declined`, with the note).
   one enforced rule: while a session loop's supervisor is live, `register`
   refuses any change of owner (`reason=supervised`, see
   `docs/context-budget.md`).
+- **The gate trusts the environment.** `register` lets through any process
+  that carries the supervisor's `TF_SESSION_PROJECT`/`TF_SESSION_SEQ` pair,
+  which means anything started from the owner session's environment: its
+  subagents, or a helper launched from the owner's shell. Start helpers from
+  a fresh terminal.
 - **Gemini cannot tell a helper from an owner.** Gemini CLI uses one fixed
   session id, so do not run a Gemini helper next to a Gemini owner.
 

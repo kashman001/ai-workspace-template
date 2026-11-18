@@ -350,8 +350,10 @@ unbroken descending run, which would have caught failure 1 immediately.
 
 **Last confirmed:** 2026-08-27
 
-Every script here defines `die() { echo "error: $*" >&2; exit 3; }`
-(`scripts/context-budget.sh`, `scripts/launch-next-session.sh`). Calling a
+Every script here defines a `die` that calls `exit` — usually
+`die() { echo "error: $*" >&2; exit 3; }` (`scripts/context-budget.sh`,
+`scripts/launch-next-session.sh`); `scripts/inbox.sh`'s takes the exit code as
+its first argument. Calling a
 helper that may `die` and guarding it with `|| true` **does not work** — `exit`
 terminates the shell, and `||` only sees non-zero *returns*, never an exit.
 
