@@ -1085,5 +1085,17 @@ assert_eq "B2f: record --session-id <own id> is the way out (exits 0)" "$rc" "0"
 assert_eq "B2g: and writes the named session's ledger row" "$(tail -1 "$LG" | jq -r .session)" "b2-two.jsonl"
 b_touched "B2h" "$SESS/claude-b2-two.json" "$SESS/claude-b2-one.json"
 
+echo "IB1: a successful bind prints 'inbox: pending=<n>' on stdout when n > 0 (concurrent-sessions S4)"
+mkdir -p "$TMP/work/inboxa/inbox/done" "$TMP/work/inboxb/inbox/done"
+printf 'kind: steer\nfrom: t\ncreated: 2026-11-18T00:00:00Z\n\nsteer\n' \
+  > "$TMP/work/inboxa/inbox/20261118T000000Z-aaaaaaaa-0001.md"
+printf 'kind: note\nfrom: t\ncreated: 2026-11-18T00:00:00Z\n\nold\n' \
+  > "$TMP/work/inboxa/inbox/done/20261117T000000Z-aaaaaaaa-0002.md"
+cp "$TMP/work/inboxa/inbox/done/"*.md "$TMP/work/inboxb/inbox/done/"
+out=$(run_as ib1a register --project inboxa 2>/dev/null)
+assert_contains "IB1a: one pending entry -> 'inbox: pending=1' on stdout" "$out" "inbox: pending=1"
+out=$(run_as ib1b register --project inboxb 2>/dev/null)
+assert_absent "IB1b: no pending entry (closed ones only) -> no inbox line" "$out" "inbox:"
+
 echo; echo "passed=$PASS failed=$FAIL"
 [ "$FAIL" -eq 0 ]

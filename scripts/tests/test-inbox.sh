@@ -7,7 +7,9 @@
 #          main checkout's inbox, the temp file name is git-ignored, and
 #          `--help` and docs/inbox.md name the same verbs; `brief` prints
 #          the advisory helper rules and `helper` makes a detached helper
-#          worktree under .worktrees/ (S6, S11; ticket 03).
+#          worktree under .worktrees/ (S6, S11; ticket 03); the rollover
+#          skill carries the inbox step and steer rule, and the docs list
+#          register's inbox line (S4, S5, S12; ticket 04).
 #          Self-contained: throwaway `git init` sandbox + worktree in mktemp -d.
 set -u
 SRC_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -218,6 +220,22 @@ grep -q 'Gemini' "$DOC" 2>/dev/null && ok "I15c: docs/inbox.md states the Gemini
 grep -q 'inbox\.sh brief' "$SRC_ROOT/CONTEXT.md" && ok "I15d: CONTEXT.md points to inbox.sh brief" || bad "I15d: CONTEXT.md lacks the pointer"
 sed -n '/^## `work\/`/,/^---/p' "$SRC_ROOT/docs/workspace-structure.md" | grep -q 'inbox/' \
   && ok "I15e: workspace-structure.md work/ layout lists inbox/" || bad "I15e: work/ layout lacks inbox/"
+
+echo "I16: the rollover skill's launcher template carries the inbox step and the steer rule (S4, S5, S12)"
+SKILL="$SRC_ROOT/skills/session-rollover/SKILL.md"
+# Step 5's First actions bullet: register, then the inbox step right after it.
+fa=$(sed -n '/^   - \*\*First actions\*\*/,/^   [^ -]/p' "$SKILL")
+reg=$(printf '%s\n' "$fa" | grep -n 'context-budget.sh register --project <project>' | head -1 | cut -d: -f1)
+ibx=$(printf '%s\n' "$fa" | grep -n 'scripts/inbox.sh list --project <project>' | head -1 | cut -d: -f1)
+[ -n "$reg" ] && [ -n "$ibx" ] && [ "$ibx" -gt "$reg" ] \
+  && ok "I16a: First actions runs inbox.sh list after register" || bad "I16a: First actions lacks the inbox step after register (reg=$reg inbox=$ibx)"
+printf '%s\n' "$fa" | grep -qi 'never skip' && ok "I16b: the inbox step is never skippable" || bad "I16b: inbox step not marked never-skip"
+printf '%s\n' "$fa" | grep -q 'START HERE' && ok "I16c: handled before START HERE" || bad "I16c: no START HERE ordering"
+flat=$(tr -s ' \n' '  ' < "$SKILL")
+printf '%s' "$flat" | grep -q 'pending `steer` overrides START HERE' && ok "I16d: SKILL.md says a pending steer overrides START HERE" || bad "I16d: no steer-overrides-launcher rule"
+printf '%s' "$flat" | grep -q 'inbox entry this session closed and its disposition' && ok "I16e: ledger guidance asks for closed entries and dispositions" || bad "I16e: ledger guidance lacks inbox dispositions"
+grep -q '^## What the loop does with entries' "$DOC" 2>/dev/null && ok "I16f: docs/inbox.md has What the loop does with entries" || bad "I16f: no loop section"
+grep -q 'inbox: pending=' "$SRC_ROOT/docs/context-budget.md" && ok "I16g: docs/context-budget.md lists register's inbox line" || bad "I16g: context-budget.md lacks inbox: pending="
 
 echo "PASS=$PASS FAIL=$FAIL"
 [ "$FAIL" -eq 0 ]

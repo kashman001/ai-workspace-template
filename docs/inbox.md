@@ -11,7 +11,7 @@ Each entry is its own file under `work/<item>/inbox/`, tracked in git.
 ever create new files, no lock is needed and two helpers can never overwrite
 each other.
 
-Spec: `work/concurrent-sessions/spec.md` (S1–S3, S6, S10, S11).
+Spec: `work/concurrent-sessions/spec.md` (S1–S6, S10, S11).
 
 ## Entry format and id
 
@@ -125,6 +125,32 @@ command says so — it never discards them. Clean up with
 
 The worktree may be behind the loop's work in progress, so the brief tells the
 helper to read code in the main checkout.
+
+## What the loop does with entries
+
+Every loop session checks the inbox at start, as its own step. The launcher
+template in `skills/session-rollover/SKILL.md` puts it in First actions right
+after `register`, and the step is never skipped:
+
+```
+scripts/inbox.sh list --project my-item
+```
+
+The session handles every pending entry before the rest of START HERE. The
+step does not rely on `register`'s output: the auto-register hook discards it.
+As a backup signal, `register` prints `inbox: pending=<n>` on stdout when it
+binds the item and n > 0.
+
+- **steer** — overrides the launcher's START HERE. The session changes its own
+  work for this session to match, and writes the next launcher to match.
+- **review** — a finding on finished work: fix it, add it to the plan or the
+  launcher, or decline it with the reason.
+- **note** — information only: fold it in where it matters, then close it.
+
+Close an entry with `done` or `decline` only once the session has acted on it.
+An entry the session did not get to stays pending for the next session. The
+session's ledger block (`handoff.md`) carries an `Inbox:` line naming each
+entry it closed and its disposition (`done` or `declined`, with the note).
 
 ## Limits
 

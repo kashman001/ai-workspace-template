@@ -597,7 +597,10 @@ script emits, and nothing the scripts emit is missing here. Exit codes: `check`
 /`record`/`register` 0/1/2 = OK/WARN/STOP; every verb 3 = usage, 4 = refused
 (`reason=<code>` on stderr, `key=value` detail on the same line); the
 supervisor 0 = chain ended, 1 = broken. Legs and other detail after a code are
-free-form and never a test contract.
+free-form and never a test contract. On a successful bind, `register` also
+prints `inbox: pending=<n>` on stdout when the item's inbox holds n > 0
+pending entries — a backup signal; the launcher's inbox step is the mechanism
+(`docs/inbox.md` → "What the loop does with entries").
 
 ### Verbs
 

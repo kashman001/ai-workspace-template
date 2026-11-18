@@ -904,7 +904,12 @@ bind_record() {  # $1 = via (project|env|pending), $2 = seq the env demands or e
          takeover|adopted|minted) note "register: reason=$action loser=$loser seq=$seq" ;;
        esac
        note "register: bound work/$PROJECT seq=$seq via=$1 ($action)"
-       [ -n "$prompt" ] && [ "$QUIET" -eq 0 ] && printf '%s\n' "$prompt" ;;
+       [ -n "$prompt" ] && [ "$QUIET" -eq 0 ] && printf '%s\n' "$prompt"
+       # Backup signal only (concurrent-sessions S4): the launcher's inbox
+       # step is the mechanism, since the auto-register hook discards stdout.
+       local n=0 f
+       for f in "$WORKSPACE_ROOT/work/$PROJECT/inbox/"*.md; do [ -f "$f" ] && n=$((n + 1)); done
+       [ "$n" -gt 0 ] && echo "inbox: pending=$n" ;;
     1) note "register: work/$PROJECT/session-state.json changed underneath — not bound" ;;
     *) note "register: could not write work/$PROJECT/session-state.json — not bound" ;;
   esac
