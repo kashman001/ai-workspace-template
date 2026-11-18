@@ -21,15 +21,18 @@ proving it end to end and closing the item.
    pending entry before the rest of START HERE (a pending `steer` overrides
    it). Close each with `inbox.sh done|decline` and name it in the ledger's
    `Inbox:` line.
-3. Ask the user which of these to take (merge/push is theirs):
-   - **Live trial:** a real helper (`scripts/inbox.sh helper <item>`) beside a
-     live `session-loop.sh` on a throwaway item in a `git init` copy — check
-     the S7 refusal, an `add` from the worktree, the supervisor's
-     `inbox pending=` line, and the next session handling the entry.
-   - **Review:** `/code-review` the branch since `1a4ae51` against `spec.md`.
-   - **L105:** diagnose `test-jev.sh` stub-server timeout (`diagnosing-bugs`).
-   - **L97:** revisit now that R1 (one owner, helpers report back) is settled.
-4. When the user is satisfied: README success criteria, close the item, and
+3. **Code review** — `/code-review` the branch since `1a4ae51` against
+   `spec.md` (Standards + Spec). Fix confirmed findings test-first, one commit
+   each; note skipped ones with the reason in the ledger.
+4. **Live helper trial** — in a `git init` copy, on a throwaway item: start
+   `scripts/session-loop.sh`, then from `scripts/inbox.sh helper <item>`'s
+   worktree check the S7 refusal on `register`, an `inbox.sh add` landing in
+   the main checkout, the supervisor's `inbox pending=` line, and the next
+   child handling the entry. Record results in the ledger; file any defect
+   as a ticket under `issues/`.
+5. Later, only if the user asks: L105 (`test-jev.sh` stub timeout,
+   `diagnosing-bugs`), L97 (revisit now that R1 is settled).
+6. When review and trial are clean: README success criteria, close the item, and
    offer to merge `work/concurrent-sessions-and-board` into `main` locally.
 
 ## Constraints already decided (do not re-litigate)
@@ -48,11 +51,11 @@ proving it end to end and closing the item.
 
 ## State snapshot
 
-- Branch `work/concurrent-sessions-and-board`, clean after the checkpoint commit.
+- Branch `work/concurrent-sessions-and-board`, clean after the s6 rollover commit.
 - Full `run-checks.sh`: 46/47; the one failure is pre-existing L105.
 
 ## Read these first, in order
 
 1. `work/concurrent-sessions/handoff.md` (top block only)
 2. `docs/inbox.md`
-3. `work/concurrent-sessions/spec.md` (only for the trial or review)
+3. `work/concurrent-sessions/spec.md`

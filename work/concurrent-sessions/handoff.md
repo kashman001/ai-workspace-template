@@ -23,6 +23,12 @@ exercised: a real helper session beside a live loop. Nothing pushed.
 
 Inbox: none closed (no inbox existed before this session).
 
+Rolled over (supervised, near WARN at 117K) right after the checkpoint; the
+user asked to continue. The launcher now sequences code review, then the live
+helper trial, without asking first.
+
+Suggested skills: `code-review`, `tdd` for fixes; `superpowers:systematic-debugging` if the trial misbehaves.
+
 # Session Handoff — 5 (2026-11-18): spec reviewed, approved, ticketed
 
 Session `6063b45d` (seq 5). The user reviewed `spec.md` one question at a time.
