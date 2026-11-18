@@ -37,4 +37,5 @@ the subagent answer we already have. It came out of `work/clear-session-loop/`
   to `handoff-archive.md` when it exceeds the two most recent sessions.
 - `research.md`, `research.html` — research findings and reading copy (to be written).
 - `input-external-tools-review.md` — outside input: the "workers own nothing" design (Projects), external-tools-review R1.
-- `spec.md`, `spec.html` — only if the research recommends go.
+- `spec.md`, `spec.html` — approved spec (S1–S12).
+- `issues/` — implementation tickets 01–05 from the spec; 01 and 02 start first.
