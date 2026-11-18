@@ -314,12 +314,15 @@ child_logged_out() {   # $1 = transcript
 # rollover always rewrites (README, launcher, ledger and its archive), or an
 # uncommitted change to the work directory outside those files: a planning
 # session's output (decisions, plan nodes, proposals) often waits for the
-# user's word to be committed, and is still the work.
+# user's word to be committed, and is still the work. The inbox (inbox/, and
+# inbox/done/) is excluded from both checks: a helper's entry must never hide
+# a stalled session, and closing entries alone is bookkeeping too.
 work_fingerprint() {  # hash of work/$PROJECT's files, bookkeeping and ignored files excluded
   local d="work/$PROJECT"
   ( cd "$ROOT" 2>/dev/null || exit 0
     paths="$(git ls-files -co --exclude-standard -- "$d" 2>/dev/null | sort -u \
       | grep -v -x -F -e "$d/README.md" -e "$d/next-session.md" -e "$d/handoff.md" -e "$d/handoff-archive.md" \
+      | grep -v -F "$d/inbox/" \
       | while IFS= read -r f; do [ -f "$f" ] && printf '%s\n' "$f"; done)"
     [ -n "$paths" ] || { echo none; exit 0; }
     printf '%s\n' "$paths" | git hash-object --stdin-paths | paste -d' ' - <(printf '%s\n' "$paths") | git hash-object --stdin )
@@ -332,11 +335,15 @@ session_made_progress() {  # $1 = HEAD before the session, $2/$3 = work fingerpr
   while IFS= read -r f; do
     case "$f" in
       ""|"work/$PROJECT/README.md"|"work/$PROJECT/next-session.md"|"work/$PROJECT/handoff.md"|"work/$PROJECT/handoff-archive.md") continue ;;
+      "work/$PROJECT/inbox/"*) continue ;;
     esac
     return 0
   done < <(git -C "$ROOT" log --format= --name-only "$1..$after" 2>/dev/null | sort -u)
   return 1
 }
+# Pending inbox entries: inbox/*.md, as scripts/inbox.sh count counts them (a
+# .tmp- file is not an entry; closed ones are in inbox/done/).
+inbox_pending() { local n=0 f; for f in "$S"/inbox/*.md; do [ -f "$f" ] && n=$((n + 1)); done; say "inbox pending=$n"; }
 
 # ---- the loop ----------------------------------------------------------------
 stalled=0
@@ -372,6 +379,7 @@ while :; do
   rec_write '.staged.successor == $seq' '.staged = null | .chain.used = ((.chain.used // 0) + 1)' --argjson seq "$seq" \
     || broken staged_invalid "leg=staged seq=$seq — the staged block changed underneath the consume"
   USED=$((USED + 1))
+  inbox_pending
   export TF_SESSION_PROJECT="$PROJECT" TF_SESSION_SEQ="$seq"
   say "starting session #$seq ($USED of $MAX_SESSIONS)"
   started_at="$(date +%s)"; started_iso="$(date -u +%FT%TZ)"
@@ -481,6 +489,7 @@ while :; do
   if [ "$mode" = "interactive" ]; then
     # A keypress, not a countdown; Ctrl-C here ends the chain.
     trap 'say "interrupted at the pause — ending the chain"; exit 0' INT
+    inbox_pending
     printf 'session-loop: session #%s ended. Press Enter to start #%s (Ctrl-C to stop). ' "$seq" "$seq_after" >&2
     read -r _ </dev/tty || { say "no tty for the interactive pause — ending the chain"; exit 0; }
     trap - INT

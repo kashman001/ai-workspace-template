@@ -169,3 +169,7 @@ entry it closed and its disposition (`done` or `declined`, with the note).
 The script resolves the workspace through git's common dir, so a helper running
 in a git worktree still writes to the **main checkout's** inbox. Helpers never
 stage or commit; the owner commits `inbox/` changes with its rollover commit.
+An entry a helper adds after the owner's `git add` stays uncommitted and goes
+in with the next commit — expected, not a loss. The supervisor ignores
+`inbox/` when it checks a session for progress, so neither a helper's entry
+nor an owner session that only closes entries counts as work.

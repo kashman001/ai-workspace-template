@@ -482,7 +482,8 @@ launcher with `--emit` (a refusal there is relayed with the launcher's code, or
 `stage_failed` if it printed none). A staged successor whose number already has
 a registered owner → `staged_invalid leg=spent` (the command was run by hand or
 by another chain; the s18 duplicate-session defect). Otherwise it consumes
-`staged` and charges `chain.used` in one write, exports the env pair, records
+`staged` and charges `chain.used` in one write, logs `inbox pending=<n>` (the
+item's pending inbox entries, `docs/inbox.md`), exports the env pair, records
 the start instant, and `eval`s the command in the foreground.
 
 **The verdict**, read from the record after the child exits — only fields a
@@ -490,7 +491,7 @@ script wrote:
 
 | Verdict | Evidence | Then |
 | --- | --- | --- |
-| `staged` | `seq` moved by exactly one, `launch.predecessor` names the child as `rolled_over`, `staged.by` is the child's session id, the child's registration is not older than its start, and it lived at least `--min-lifetime` | run the next session (interactive mode: after Enter) |
+| `staged` | `seq` moved by exactly one, `launch.predecessor` names the child as `rolled_over`, `staged.by` is the child's session id, the child's registration is not older than its start, and it lived at least `--min-lifetime` | run the next session (interactive mode: after Enter, with `inbox pending=<n>` logged just before the prompt) |
 | `quit_plain` / `quit_stop` | nothing staged, `seq` unchanged, the child registered after it started, exit 0, transcript not ending in a logout; `quit_stop` when it went through `close` | `chain.closed` is written; exit 0 |
 | `cap` | `chain.used` reached `chain.cap` | exit 0; the staged command stays for a restart after `--reset-cap` |
 | `plan_closed` | after a `staged` verdict, the bound plan is `closed` and its highest-wave reconcile node is `done` | `chain.closed` is written (reason `plan_closed`); exit 0 |
@@ -508,8 +509,10 @@ child never registered against the item after it started), `record_unreadable`
 consecutive hands-off sessions that changed nothing but `README.md`,
 `next-session.md`, `handoff.md` and `handoff-archive.md` — a commit elsewhere
 counts, and so does an uncommitted content change to any other non-ignored file
-under `work/<proj>/`; a session is judged by the mode it ran in, and an
-interactive one clears the count), `plan_invalid` with
+under `work/<proj>/`; neither check counts `work/<proj>/inbox/`, so a helper's
+entry never hides a stall and a session that only closes entries has stalled
+too; a session is judged by
+the mode it ran in, and an interactive one clears the count), `plan_invalid` with
 a leg (sync: the bound plan could not be re-rendered; check: it has lint
 violations — repair the plan, then restart).
 
