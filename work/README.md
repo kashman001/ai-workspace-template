@@ -17,6 +17,8 @@ convention: [`docs/work-directory-conventions.md`](../docs/work-directory-conven
 Only committed work items are listed; local-only (gitignored) items are
 excluded by rule, not by oversight.
 
+<!-- board:begin items -->
+
 | Work item | What it is | Status |
 |---|---|---|
 | [`workspace-board`](workspace-board/README.md) | One view of every work item: status, live session, loop, plan position, what needs you (absorbs L97) | Scaffolded — unblocked: concurrent-sessions helper role shipped |
@@ -44,3 +46,5 @@ excluded by rule, not by oversight.
 | [`session-management-followups`](session-management-followups/README.md) | Close the three engineering threads left open after the Stage 4 cutover (`.active-session` readers, one ledger-heading rule, template version marker) | Closed (session 4, 2026-09-22) — all three tickets done: M40, M41, M42 |
 | [`template-maintenance`](template-maintenance/README.md) | Umbrella for ongoing template upkeep (backlog, skill syncs) | Standing — nothing queued; L97 owned by workspace-board, L105 waits for a red run |
 | [`usage-scenarios`](usage-scenarios/README.md) | Scenario catalog for evaluating the template | Maintenance mode — mission complete; catalog kept accurate |
+
+<!-- board:end items -->

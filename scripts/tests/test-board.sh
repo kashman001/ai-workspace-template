@@ -1,12 +1,16 @@
 #!/usr/bin/env bash
 # File: scripts/tests/test-board.sh
-# Purpose: Contract of scripts/board.sh (work/workspace-board spec S1-S5, S11,
-#          S14; ticket 02): one row per work item directory with status (the
-#          README's `**Status:**` line, `—` when missing), live owner
-#          (`<runtime> <seq>` or `none`, liveness checked, never the recorded
-#          pid alone) and loop `y`/`n` (a stale supervisor pid is `n`);
-#          `--json` gives the same rows per the spec's row model; a run leaves
-#          every file byte-identical.
+# Purpose: Contract of scripts/board.sh (work/workspace-board spec S1-S6,
+#          S10-S12, S14; tickets 02, 03, 05, 06): one row per work item
+#          directory with status (the README's `**Status:**` line, `—` when
+#          missing), live owner (`<runtime> <seq>` or `none`, liveness checked,
+#          never the recorded pid alone; `created, not started` with no record
+#          or seq 0), loop `y`/`n` (a stale supervisor pid is `n`), the plan
+#          column from plan.sh (open, bound, closed, legacy, unloadable) and
+#          created_by from `Created by:`; `--json` gives the same rows per the
+#          spec's row model; a default run leaves every file byte-identical;
+#          `--write-readme` rewrites only the marked block of work/README.md,
+#          idempotently, leaving git-ignored items out.
 #          Self-contained: throwaway workspace in mktemp -d.
 set -u
 SRC_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -23,6 +27,7 @@ assert_eq() { [ "$2" = "$3" ] && ok "$1" || bad "$1 (want [$3] got [$2])"; }
 # file, not an item), and one item per state.
 mkdir -p "$TMP/scripts/lib" "$TMP/work"
 [ -f "$SRC_ROOT/scripts/board.sh" ] && cp "$SRC_ROOT/scripts/board.sh" "$TMP/scripts/"
+cp "$SRC_ROOT/scripts/plan.sh" "$TMP/scripts/"
 cp "$SRC_ROOT/scripts/lib/session-lib.sh" "$TMP/scripts/lib/"
 BOARD="$TMP/scripts/board.sh"
 echo "# Work index" > "$TMP/work/README.md"
@@ -52,6 +57,42 @@ item echo-norecord '**Status:** new'
 item foxtrot-nostatus ''
 printf 'Text mentioning `**Status:** done` mid-line.\n' >> "$TMP/work/foxtrot-nostatus/README.md"
 
+# Plans (S6), via plan.sh: open (fixture: wave 3 of 3, done 6/9, blocked 0),
+# two open with the second bound by chain.plan, all closed, legacy single
+# file only, and one that fails to load.
+PLAN_FIX="$SRC_ROOT/scripts/tests/fixtures/plan-01-concept"
+plan_fix() { # <item> <plan name> [status]
+  mkdir -p "$TMP/work/$1/plans"; cp -R "$PLAN_FIX" "$TMP/work/$1/plans/$2"
+  sed "s/^plan: .*/plan: $2/;s/^status: open\$/status: ${3:-open}/" "$PLAN_FIX/plan.md" > "$TMP/work/$1/plans/$2/plan.md"
+}
+item golf-open    '**Status:** planning'; plan_fix golf-open 01-concept
+item hotel-bound  '**Status:** two plans' '{"schema":1,"seq":2,"chain":{"plan":"01-first"}}'
+plan_fix hotel-bound 01-first; plan_fix hotel-bound 02-second
+item india-closed '**Status:** done';     plan_fix india-closed 01-a closed; plan_fix india-closed 02-b closed
+item juliet-legacy '**Status:** old';     mkdir -p "$TMP/work/juliet-legacy/plans"; echo "# old plan" > "$TMP/work/juliet-legacy/plans/old.md"
+item kilo-broken  '**Status:** broken';   plan_fix kilo-broken 01-concept
+sed 's/^status: todo$/status: pending/' "$PLAN_FIX/nodes/08-tickets.md" > "$TMP/work/kilo-broken/plans/01-concept/nodes/08-tickets.md"
+item lima-an-item-name-longer-than-24 '**Status:** wide'
+
+# Provenance (S10): seq 0 record, a parent link, a free session (the
+# create-work-item template's `Created by:` line).
+item mike-seq0 '**Status:** Scaffolded — new' '{"schema":1,"seq":0}'
+item november-child "$(printf '**Status:** Scaffolded\n\nCreated by: `work/golf-open` session 4 — split out')"
+item oscar-free "$(printf '**Status:** Scaffolded\n\nCreated by: free session — exploring')"
+
+# README table (S12): an item without an H1 subtitle (purpose = first
+# paragraph), a status with a pipe, a gitignored item and one excluded via
+# .git/info/exclude; work/README.md with the markers around a stale table.
+mkdir -p "$TMP/work/romeo-nosub"
+printf '%s\n' '# romeo-nosub' '' '**Status:** Standing' '' 'Created by: free session — why it' 'wraps here.' '' \
+  'Ongoing upkeep of' '  the thing.' '' 'Later paragraph.' > "$TMP/work/romeo-nosub/README.md"
+item sierra-pipe '**Status:** a | b'
+item papa-local  '**Status:** private'
+item quebec-excluded '**Status:** private too'
+(cd "$TMP" && git init -q . && echo 'work/papa-local/' > .gitignore && echo 'work/quebec-excluded/' >> .git/info/exclude)
+printf '%s\n' '# Work index' '' 'Hand-written preamble.' '' '<!-- board:begin items -->' '| OLDROW | table | row |' \
+  '<!-- board:end items -->' '' 'Trailer text.' > "$TMP/work/README.md"
+
 snapshot() { (cd "$TMP" && find . -type f | LC_ALL=C sort | while read -r f; do cksum "$f"; done; find . | LC_ALL=C sort); }
 BEFORE="$(snapshot)"
 
@@ -61,7 +102,7 @@ assert_eq "B1a: exit 0" "$rc" "0"
 printf '%s' "$json" | jq -e 'type == "array"' >/dev/null 2>&1 && ok "B1b: valid JSON array" || bad "B1b: not a JSON array: $json"
 assert_eq "B1c: items, sorted, index file not a row" \
   "$(printf '%s' "$json" | jq -r '.[].item' 2>/dev/null | tr '\n' ' ')" \
-  "alpha-live bravo-dead charlie-stale delta-recycled echo-norecord foxtrot-nostatus "
+  "alpha-live bravo-dead charlie-stale delta-recycled echo-norecord foxtrot-nostatus golf-open hotel-bound india-closed juliet-legacy kilo-broken lima-an-item-name-longer-than-24 mike-seq0 november-child oscar-free papa-local quebec-excluded romeo-nosub sierra-pipe "
 row() { printf '%s' "$json" | jq -c --arg i "$1" ".[] | select(.item == \$i) | $2" 2>/dev/null; }
 
 echo "B2: status from the **Status:** line, — when missing (S2, S3)"
@@ -85,27 +126,82 @@ echo "B5: row model carries the later fields as null (S11)"
 assert_eq "B5a: keys" "$(row alpha-live 'keys')" \
   '["created_by","inbox","item","loop","needs_me","owner","plan","purpose","started","status"]'
 assert_eq "B5b: later fields null" \
-  "$(row alpha-live '[.purpose, .created_by, .started, .plan, .needs_me, .inbox, .loop.worktree, .loop.branch, .loop.ahead]')" \
-  '[null,null,null,null,null,null,null,null,null]'
+  "$(row alpha-live '[.needs_me, .inbox, .loop.worktree, .loop.branch, .loop.ahead]')" \
+  '[null,null,null,null,null]'
 
 echo "B6: terminal rows match --json (S1, S11)"
 out="$("$BOARD" 2>&1)"; rc=$?
 assert_eq "B6a: exit 0" "$rc" "0"
-want="$(printf '%s' "$json" | jq -r '.[] | [.item,
-    (if .loop.live then "y" else "n" end),
-    (if .owner.live then "\(.owner.runtime) \(.owner.seq)" else "none" end),
-    .status] | @tsv' 2>/dev/null | while IFS="$(printf '\t')" read -r i l o s; do printf '%-24s %-4s %-12s %s\n' "$i" "$l" "$o" "$s"; done)"
-assert_eq "B6b: body rows = json rows" "$(printf '%s\n' "$out" | sed 1d)" "$want"
-assert_eq "B6c: header" "$(printf '%s\n' "$out" | sed -n 1p)" "$(printf '%-24s %-4s %-12s %s' ITEM LOOP OWNER STATUS)"
-assert_eq "B6d: alpha row" "$(printf '%s\n' "$out" | grep '^alpha-live ' | tr -s ' ')" "alpha-live y claude 7 active — tracer"
-assert_eq "B6e: charlie row" "$(printf '%s\n' "$out" | grep '^charlie-stale ' | tr -s ' ')" "charlie-stale n none looping"
-assert_eq "B6f: foxtrot row" "$(printf '%s\n' "$out" | grep '^foxtrot-nostatus ' | tr -s ' ')" "foxtrot-nostatus n none —"
+assert_eq "B6b: one body row per json row" "$(printf '%s\n' "$out" | sed 1d | grep -c .)" "$(printf '%s' "$json" | jq length)"
+assert_eq "B6c: header" "$(printf '%s\n' "$out" | sed -n 1p | tr -s ' ')" "ITEM LOOP OWNER PLAN CREATED BY STATUS"
+assert_eq "B6d: alpha row" "$(printf '%s\n' "$out" | grep '^alpha-live ' | tr -s ' ')" "alpha-live y claude 7 — — active — tracer"
+assert_eq "B6e: charlie row" "$(printf '%s\n' "$out" | grep '^charlie-stale ' | tr -s ' ')" "charlie-stale n none — — looping"
+assert_eq "B6f: foxtrot row" "$(printf '%s\n' "$out" | grep '^foxtrot-nostatus ' | tr -s ' ')" "foxtrot-nostatus n created, not started — — —"
+assert_eq "B6g: columns align past the longest item" \
+  "$(printf '%s\n' "$out" | awk '{ match($0, /^[^ ]+ +/); print RLENGTH }' | sort -u)" "33"
+starts="$(printf '%s' "$json" | jq -r '.[] | "\(.item)\t\(.status)"' | while IFS="$(printf '\t')" read -r i st; do
+  l="$(printf '%s\n' "$out" | grep "^$i " | sed 's/—/-/g')"; st="$(printf '%s' "$st" | sed 's/—/-/g')"
+  echo $(( ${#l} - ${#st} )); done | sort -u)"
+hdr="$(printf '%s\n' "$out" | sed -n 1p)"; hdr_status="${hdr%STATUS}"
+assert_eq "B6h: STATUS column aligned in characters (— is one)" "$starts" "${#hdr_status}"
+
+echo "B9: plan column from plan.sh (S6)"
+assert_eq "B9a: open plan" "$(row golf-open .plan)" \
+  '{"slug":"01-concept","state":"open","wave":3,"total_waves":3,"done":6,"total":9,"blocked":0}'
+assert_eq "B9b: bound plan wins over a later open one" "$(row hotel-bound .plan.slug)" '"01-first"'
+assert_eq "B9c: all closed -> closed" "$(row india-closed .plan.state)" '"closed"'
+assert_eq "B9d: legacy single-file plan -> null" "$(row juliet-legacy .plan)" 'null'
+assert_eq "B9e: no plans -> null" "$(row alpha-live .plan)" 'null'
+assert_eq "B9f: unloadable plan -> error" "$(row kilo-broken .plan.state)" '"error"'
+assert_eq "B9g: golf terminal" "$(printf '%s\n' "$out" | grep '^golf-open ' | tr -s ' ')" "golf-open n created, not started 01-concept w3/3 6/9 0blk — planning"
+assert_eq "B9h: india terminal" "$(printf '%s\n' "$out" | grep '^india-closed ' | tr -s ' ')" "india-closed n created, not started closed — done"
+assert_eq "B9i: juliet terminal" "$(printf '%s\n' "$out" | grep '^juliet-legacy ' | tr -s ' ')" "juliet-legacy n created, not started — — old"
+assert_eq "B9j: kilo terminal, error marker" "$(printf '%s\n' "$out" | grep '^kilo-broken ' | tr -s ' ')" "kilo-broken n created, not started error — broken"
+assert_eq "B9k: rows after the broken one still print" "$(printf '%s\n' "$out" | grep -c '^lima-')" "1"
+
+echo "B10: created, not started and the parent link (S10)"
+assert_eq "B10a: no record -> not started"  "$(row echo-norecord .started)" 'false'
+assert_eq "B10b: seq 0 -> not started"      "$(row mike-seq0 .started)" 'false'
+assert_eq "B10c: seq > 0 -> started"        "$(row hotel-bound .started)" 'true'
+assert_eq "B10d: started, owner dead"       "$(row bravo-dead .started)" 'true'
+assert_eq "B10e: parent from Created by:"   "$(row november-child .created_by)" '"work/golf-open"'
+assert_eq "B10f: free session"              "$(row oscar-free .created_by)" '"free session"'
+assert_eq "B10g: no line -> null"           "$(row alpha-live .created_by)" 'null'
+assert_eq "B10h: unstarted terminal row" "$(printf '%s\n' "$out" | grep '^echo-norecord ' | tr -s ' ')" "echo-norecord n created, not started — — new"
+assert_eq "B10i: seq 0 terminal row" "$(printf '%s\n' "$out" | grep '^mike-seq0 ' | tr -s ' ')" "mike-seq0 n created, not started — — Scaffolded — new"
+assert_eq "B10j: parent terminal row" "$(printf '%s\n' "$out" | grep '^november-child ' | tr -s ' ')" "november-child n created, not started — work/golf-open Scaffolded"
+assert_eq "B10k: started, dead owner stays none" "$(printf '%s\n' "$out" | grep '^bravo-dead ' | tr -s ' ')" "bravo-dead n none — — paused"
 
 echo "B7: a run writes nothing (S14)"
 assert_eq "B7a: fixture byte-identical" "$(snapshot)" "$BEFORE"
 
 echo "B8: usage"
 "$BOARD" --bogus >/dev/null 2>&1; assert_eq "B8a: unknown flag exits 2" "$?" "2"
+
+echo "B11: --write-readme regenerates only the marked block (S12)"
+assert_eq "B11a: purpose from the H1 subtitle" "$(row alpha-live .purpose)" '"fixture"'
+assert_eq "B11b: purpose from the first paragraph" "$(row romeo-nosub .purpose)" '"Ongoing upkeep of the thing."'
+R="$TMP/work/README.md"
+outside() { sed '/^<!-- board:begin items -->$/,/^<!-- board:end items -->$/d' "$R"; }
+OUT_BEFORE="$(outside)"
+"$BOARD" --write-readme >/dev/null 2>&1; rc=$?
+assert_eq "B11c: exit 0" "$rc" "0"
+assert_eq "B11d: outside the markers untouched" "$(outside)" "$OUT_BEFORE"
+block="$(sed -n '/^<!-- board:begin items -->$/,/^<!-- board:end items -->$/p' "$R")"
+assert_eq "B11e: header" "$(printf '%s\n' "$block" | grep -m1 '^|')" '| Work item | What it is | Status |'
+assert_eq "B11f: item row" "$(printf '%s\n' "$block" | grep 'golf-open')" '| [`golf-open`](golf-open/README.md) | fixture | planning |'
+assert_eq "B11g: first-paragraph purpose row" "$(printf '%s\n' "$block" | grep 'romeo-nosub')" '| [`romeo-nosub`](romeo-nosub/README.md) | Ongoing upkeep of the thing. | Standing |'
+assert_eq "B11h: pipes escaped" "$(printf '%s\n' "$block" | grep 'sierra-pipe')" '| [`sierra-pipe`](sierra-pipe/README.md) | fixture | a \| b |'
+assert_eq "B11i: gitignored and excluded items left out" "$(printf '%s\n' "$block" | grep -c 'papa-local\|quebec-excluded')" "0"
+assert_eq "B11j: stale row gone" "$(printf '%s\n' "$block" | grep -c OLDROW)" "0"
+assert_eq "B11k: one row per committed item" "$(printf '%s\n' "$block" | grep -c '^| \[')" \
+  "$(printf '%s' "$json" | jq '[.[] | select(.item != "papa-local" and .item != "quebec-excluded")] | length')"
+first="$(cksum < "$R")"; "$BOARD" --write-readme >/dev/null 2>&1
+assert_eq "B11l: idempotent" "$(cksum < "$R")" "$first"
+printf '# no markers\n' > "$R"
+"$BOARD" --write-readme >/dev/null 2>&1; rc=$?
+assert_eq "B11m: missing markers exit 1" "$rc" "1"
+assert_eq "B11n: ... and write nothing" "$(cat "$R")" "# no markers"
 
 echo
 echo "test-board: $PASS passed, $FAIL failed"
