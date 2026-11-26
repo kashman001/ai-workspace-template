@@ -31,7 +31,9 @@ Skipped, with reasons:
 - `brief` takes the item two ways: noted in ticket 03.
 - `done`/`decline` don't check ownership: advisory, per ticket 02.
 - SKILL step "handle every pending entry": "close every" would be wrong,
-  because unreached entries stay pendiLive helper trial, attempt 1: the user ran `session-loop.sh trial
+  because unreached entries stay pending by design.
+
+Live helper trial, attempt 1: the user ran `session-loop.sh trial
 --max-sessions 2` (2026-11-22).
 - Bootstrap staged #1 correctly and logged `inbox pending=0`.
 - Child #1 registered, found the inbox empty, committed `round-1.md`, and
@@ -53,8 +55,6 @@ Learnings:
   sandboxes in a durable path.
 - A trivial trial child trips `--min-lifetime` (default 60s); pass
   `--min-lifetime 0` for a trial chain.
-
-thing pushed.
 
 Inbox: none pending, none closed.
 
