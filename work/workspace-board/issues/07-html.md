@@ -1,6 +1,6 @@
 # 07: --html static board page
 
-**Status:** ready-for-agent
+**Status:** resolved
 **Spec:** S13
 **Blocked by:** 04
 
