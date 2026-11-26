@@ -1,5 +1,7 @@
 # harness-engineering — Make the template's checks run themselves and keep up with drift
 
+**Status:** Finished 2026-10-08 — all 5 tickets done; follow-ups L64, L65
+
 Governing skill(s): `tdd` (script tickets), `decision-log` (any choice with
 a rejected alternative).
 

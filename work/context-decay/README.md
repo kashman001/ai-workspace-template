@@ -1,5 +1,7 @@
 # context-decay
 
+**Status:** Dormant — all backlog findings resolved; remaining items externally gated
+
 The workspace's **context-budget system**: measure every agent session's live
 context usage exactly from disk, warn before the ~150K "dumb zone", and roll
 work over via deliberate handoffs instead of automatic compaction. This work

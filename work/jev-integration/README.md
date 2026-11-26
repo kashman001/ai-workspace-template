@@ -1,5 +1,7 @@
 # jev-integration — Evaluate and (if it fits) integrate TypeSafe's Jev model into this template
 
+**Status:** Finished (2026-09-27, s16) — shipped gated on a key, plan closed 18/18, spec approved, tickets 01–07 resolved
+
 Governing skill(s): `research-wave` (session 1), then `grill-with-docs` →
 `to-spec` → `to-tickets` once the research settles whether and where it fits.
 

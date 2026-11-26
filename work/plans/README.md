@@ -1,5 +1,7 @@
 # plans — Explore "plans" as a first-class way to run structured, multi-session work
 
+**Status:** Finished (2026-09-30, s19) — tickets 01–15 done: `plan.sh`, the `session-loop.sh` plan hook, skill hooks, the `plans` skill + `/plan`, front door; first real plan `jev-integration/plans/01-gated-integration` closed 18/18; dogfood fixes (ledger lint, open-plan default, ergonomics, wording) landed
+
 Governing skill(s): `grill-with-docs` (session 1: sharpen the concept against
 what the workspace already has), `wayfinder` if the open questions outgrow one
 session, then `to-spec` → `to-tickets` once the shape is settled.

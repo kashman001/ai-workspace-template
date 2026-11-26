@@ -1,5 +1,7 @@
 # Task brief — per-work-item override of ROLLOVER_RELAUNCH
 
+**Status:** Done — one-shot task, shipped
+
 One-shot implementation task. Scope, design constraints, and slices below;
 design was settled in discussion on 2026-08-06 — do not re-litigate the
 rejected alternative without new evidence.

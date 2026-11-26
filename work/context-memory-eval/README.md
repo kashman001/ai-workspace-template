@@ -1,5 +1,7 @@
 # context-memory-eval — Evaluate this workspace against context- and memory-engineering concepts
 
+**Status:** Closed — recs 1–4, 6 shipped via `context-memory-hardening`; 5 deferred (`decisions.md`)
+
 Governing skill(s): none.
 
 **Start here:** `next-session.md` (catch-up launcher) → `handoff.md`

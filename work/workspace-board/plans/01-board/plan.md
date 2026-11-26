@@ -24,8 +24,8 @@ The spec's Non-goals: the one-loop-per-item rule, external trackers, UIs beyond 
 <!-- plan:begin board -->
 | Wave | Node | Kind | Tier | Status |
 |---|---|---|---|---|
-| 1 | 01-status-lines | work | standard | todo |
-| 1 | 02-board-tracer | work | standard | todo |
+| 1 | 01-status-lines | work | standard | done |
+| 1 | 02-board-tracer | work | standard | doing |
 | 1 | 03-reconcile-w1 | reconcile | frontier | todo |
 | 2 | 04-plan-column | work | standard | todo |
 | 2 | 05-provenance | work | standard | todo |
@@ -51,5 +51,5 @@ The spec's Non-goals: the one-loop-per-item rule, external trackers, UIs beyond 
 | 10 | 25-reconcile-w10 | reconcile | frontier | todo |
 | 11 | 26-review | work | standard | todo |
 | 11 | 27-reconcile-w11 | reconcile | frontier | todo |
-Frontier: 01-status-lines, 02-board-tracer. Remaining: 27 of 27. Sessions used: 0.
+Frontier: none (02-board-tracer doing). Remaining: 26 of 27. Sessions used: 1.
 <!-- plan:end board -->

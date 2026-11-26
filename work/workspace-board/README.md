@@ -1,5 +1,7 @@
 # Workspace Board — one view of every work item, its session and what needs you
 
+**Status:** Scaffolded — unblocked: concurrent-sessions helper role shipped
+
 Governing skill(s): `to-spec`, `plans`.
 
 Created by: `work/concurrent-sessions` session 2 — split out cross-item

@@ -1,5 +1,7 @@
 # Session Management Follow-ups — close the engineering threads left open after the Stage 4 cutover
 
+**Status:** Closed (session 4, 2026-09-22) — all three tickets done: M40, M41, M42
+
 Governing skill(s): none formal — each ticket runs `tdd`; sessions end via
 `session-rollover` (continue) or `checkpoint` (stop).
 

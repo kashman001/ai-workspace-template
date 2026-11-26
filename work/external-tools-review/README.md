@@ -1,5 +1,7 @@
 # External Tools Review — evaluate four outside tools for what this template could adopt
 
+**Status:** Scaffolded — research tracks T1–T4 next (s1)
+
 Governing skill(s): `research` (per-track notes); `research-wave` if the user
 invokes it for fact-checked parallel runs.
 

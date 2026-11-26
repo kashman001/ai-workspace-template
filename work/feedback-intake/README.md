@@ -1,5 +1,7 @@
 # feedback-intake — Route production/user signal into discovery (the N7→N1 edge)
 
+**Status:** Scaffolded — design work not started
+
 Governing skill(s): — (none yet; the effort will likely *produce* a skill).
 
 **Start here:** `next-session.md` (catch-up launcher) → `handoff.md`

@@ -1,5 +1,7 @@
 # html-kit — A shared HTML kit so agents write content-only pages
 
+**Status:** Reopened 2026-10-21 for L103 (guide generator onto the kit); plans 01–04 closed, kit adopted in `docs/kit/` (TADR-0015)
+
 Governing skill(s): `prototype` (loosely: the question is "can a shared kit make
 agent-generated HTML cheap without losing what makes it worth reading?").
 

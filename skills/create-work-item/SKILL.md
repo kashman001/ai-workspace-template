@@ -58,6 +58,10 @@ agent-neutral state on disk.
    ```markdown
    # <Project> — <one-line what-it-is>
 
+   **Status:** Scaffolded — <first objective>
+
+   Created by: <free session | `work/<parent>`> — <why this item exists>
+
    Governing skill(s): `<skill>` (or none).
 
    **Start here:** `next-session.md` (catch-up launcher) → `handoff.md`
@@ -177,4 +181,6 @@ Each of these has cost a work item in this workspace.
 - `head -1 work/<project>/handoff.md` prints the `<!--` purpose-header line;
   `grep -c '^# Session Handoff' work/<project>/handoff.md` returns 1.
 - `work/README.md` has a new row for the project.
+- `grep -c '^\*\*Status:\*\* ' work/<project>/README.md` returns 1, and the
+  README has a `Created by:` line (`scripts/board.sh` reads both).
 - The launcher's START HERE names a concrete first action (read it back).

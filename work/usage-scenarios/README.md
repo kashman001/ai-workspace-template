@@ -1,5 +1,7 @@
 # Usage Scenarios — scenario catalog for evaluating the workspace template
 
+**Status:** Maintenance mode — mission complete; catalog kept accurate
+
 Governing skill(s): none.
 
 > **MAINTENANCE MODE (2026-08-09).** The work item's mission is complete —

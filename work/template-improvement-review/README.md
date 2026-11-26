@@ -1,5 +1,7 @@
 # Template Improvement Review — fresh-eyes review of the workspace template + pooled improvement program
 
+**Status:** Closed (session 23, 2026-09-22): review list drained, Stage 4 cut over to main (`37d4100`), L47/M39 fixed; open engineering threads handed to `session-management-followups`
+
 Governing skill(s): none formal — draws on `checkpoint`, `session-rollover`,
 `decision-log`, and the backlog maintenance convention in
 `docs/template-workspace-backlog.html`.

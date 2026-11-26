@@ -1,5 +1,7 @@
 # Concurrent Sessions — research whether several sessions can be active in one work item at once
 
+**Status:** Finished (2026-11-26, s8) — inbox + helper role shipped (S1–S12), live trial passed; found M52 (`checkpoint` skips `close`)
+
 Governing skill(s): `research` (research doc), `to-spec` (spec, only if the research says go).
 
 **Start here:** `next-session.md` (catch-up launcher) → `handoff.md`

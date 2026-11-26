@@ -1,5 +1,7 @@
 # template-maintenance
 
+**Status:** Standing — nothing queued; L97 owned by workspace-board, L105 waits for a red run
+
 Ongoing work **on the ai-workspace-template itself**: backlog items
 (`docs/template-workspace-backlog.html` — the issue tracker for this effort),
 upstream skill syncs (`mattpocock/skills` reference clone), and template

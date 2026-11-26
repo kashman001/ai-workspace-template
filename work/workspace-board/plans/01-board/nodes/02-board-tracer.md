@@ -1,11 +1,11 @@
 ---
 id: 02-board-tracer
 title: Ticket 02 — Board tracer bullet: item, status, owner, loop
-status: todo
+status: doing
 kind: work
 wave: 1
 blocked_by: []
-sessions: []
+sessions: [3]
 ---
 
 ## Goal
@@ -23,3 +23,4 @@ Spec: S1, S2, S4, S5, S11, S14
 - [ ] Running it leaves the fixture's files byte-identical (S14)
 
 ## Log
+- s3 · started, tier standard
