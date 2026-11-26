@@ -6,6 +6,28 @@ Read the TOP block only; older blocks are in handoff-archive.md. Forward
 Convention: docs/work-directory-conventions.md.
 -->
 
+# Session Handoff — 4 (2026-11-26)
+
+**Summary:** Executed plan 01-board waves 4–5 (nodes 10–13). Stage 1 is functionally complete: `board.sh --html`, skills/docs wiring, L97 archived, `work/README.md` table now generated. Rolled over at WARN (124K) before node 14, a heavy review unit.
+
+**Shipped (branch `work/workspace-board`, not pushed):** 57d8924 node 10 (`--html [<path>]`, default `tmp/board.html`, kit page; test-board 96/0), 90e67b0 reconcile w4, 7c9ef27 node 12 (subagent-built, verified: checkpoint/session-rollover point at the item `**Status:**` line + `--write-readme`; CONTEXT.md/docs index; L97 → archive, new cards L106–L108; H1 subtitles + README cutover), 9b22789 reconcile w5 (`run-checks --fast` 37/0).
+
+**Decisions:** `decisions.md` 2026-11-26 — `--html` default path `tmp/board.html`. Node-12 commit trailer: test-board.sh left unmarked (runs in `--fast`).
+
+**Current state:** frontier `14-review-stage1`, then `15-stage2-decisions` (hitl). plan.md note: test-board.sh takes 50–86s inside `--fast` — node 14 decides speed-up vs `# run-checks: slow`.
+
+**Open questions:** none new; node 15 holds the stage-2 questions.
+
+**Suggested skills:** `code-review` (node 14), `plans` (reconcile).
+
+**Key files:** `scripts/board.sh`, `scripts/tests/test-board.sh`, `plans/01-board/nodes/14-review-stage1.md`, `15-stage2-decisions.md`.
+
+Learnings:
+- zsh does not word-split `$P` — `P="--project x"; plan.sh … $P` fails; use `P=--project=x`.
+- Headless Chrome `--screenshot` on `file://…/tmp/board.html` is a cheap eyeball check for a figure-less kit page.
+
+Inbox: none closed
+
 # Session Handoff — 3 (2026-11-26)
 
 **Summary:** Executed plan 01-board waves 1–3 (nodes 01–09). `scripts/board.sh` now prints item, needs-me, inbox, loop, owner, plan, created-by and status columns, with `--json`, `--needs-me` and `--write-readme`; test-board 84/0. Rolled over proactively at 117K at the wave-3 boundary.
@@ -26,33 +48,3 @@ Learnings:
 - `git add a b ignored-path` errors on the ignored path but still stages the others — a following `&&` step (e.g. `git reset`) then never runs.
 
 Inbox: none closed
-
-# Session Handoff — 2 (2026-11-26)
-
-**Summary.** Design session done. Settled the board's columns, outputs, status
-source and stage-2 checkout rule with the user; reconciled the needs-me list
-with the template-maintenance s29 L97 steer (user chose the s29 list). Wrote
-`spec.md` (S1–S26 + S7a, draft), 14 tickets in `issues/`, and plan
-`plans/01-board` (27 nodes, 11 waves). Nothing built yet.
-
-**Decisions.** `decisions.md` — five 2026-11-26 notes (rows, three outputs,
-`**Status:**` line, worktree per loop, needs-me sources).
-
-**Current state.** Plan 01-board open, wave 1, 0/27; frontier
-01-status-lines, 02-board-tracer. Spec Status still `draft` (user approved
-the ticket breakdown, not the spec text). Stage 2 gated by hitl node
-15-stage2-decisions. Added beyond the skill: a stage-1 review node
-(14-review-stage1) because stage 2 waits on the user.
-
-**Open questions.** Stage 2 queue-drain trigger / terminal / worktree
-lifetime — node 15 (hitl).
-
-**Suggested skills.** `tdd` for each ticket; `plans` (reconcile) at joins;
-`code-review` at node 14.
-
-Inbox: done 20261126T153129Z-c8ccc5eb-9c96 — user chose the s29 needs-me list; spec S7/S7a revised.
-
-Learnings:
-- concurrent-sessions' record still says `launch.mode: interactive` with a dead owner although the item is closed — the board's "unresumed pause" source (S7) will flag it; its chain may want closing.
-- The user asked why "PostToolUse:AskUserQuestion hook reported a problem" appears: that is the context-budget WARN injection (exit 2 is the only way to reach the model). The label reads like a failure; worth a backlog card if it confuses again.
-

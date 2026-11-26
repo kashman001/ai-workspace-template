@@ -5,8 +5,9 @@
 
 ## Mission
 
-Execute plan `plans/01-board` against `spec.md`; stage 1 (nodes 01–13) is
-L97. Run hands-off up to the hitl node `15-stage2-decisions`, then stop.
+Execute plan `plans/01-board` against `spec.md`. Stage 1 (nodes 01–13) is
+built; run node 14 (stage-1 review), then stop at the hitl node
+`15-stage2-decisions`.
 
 ## >>> START HERE (First actions) <<<
 
@@ -15,42 +16,43 @@ L97. Run hands-off up to the hitl node `15-stage2-decisions`, then stop.
    entry first. A pending `steer` overrides this START HERE; change your work
    to match it, and the next launcher you write. Close each with
    `inbox.sh done|decline` and name it in the ledger's `Inbox:` line.
-3. `scripts/plan.sh frontier --project workspace-board` (expect `10-html`);
-   work frontier nodes in order (`start` → build test-first with `tdd` →
-   verify → `done` → `sync`); run reconcile nodes per `skills/plans/SKILL.md`.
-   Commit per node on branch `work/workspace-board`; do not push or merge main.
-   Delegating a work node to a subagent keeps context lean (s3 did this for
-   02, 04–06, 08); the subagent must not commit or run plan state verbs.
-4. Node 12 (stage-1 wrap-up) must also clear the three `plan.md` Notes from
-   s3: backlog card for the plan.sh `plans --json` unknown-status bug; H1
-   subtitles for `context-decay` and `template-maintenance` READMEs, then run
-   `board.sh --write-readme` for the real cutover; the fleet.sh text-parsing
-   note.
-5. **No human in the loop:** at `15-stage2-decisions` (hitl), do not answer
-   it. Finish node 14 (review) and the work before it, commit, write the
-   launcher with the node-15 questions verbatim from its Goal, and end the
-   chain (`--loop-mode interactive` rollover or quit).
+3. `scripts/plan.sh frontier --project=workspace-board` (expect
+   `14-review-stage1`, `15-stage2-decisions`). Run node 14 per its Goal:
+   `skills/code-review/SKILL.md` on the diff since `de856fc` against
+   standards and spec S1–S16; fix blockers, fix or log suggestions. Also
+   settle the plan.md note: test-board.sh takes 50–86s inside
+   `run-checks --fast` — speed it up, or mark it `# run-checks: slow` and
+   record why. `start` → work → verify (`run-checks.sh --fast`,
+   `test-board.sh`) → `done` → `sync`; commit on `work/workspace-board`;
+   do not push or merge main.
+4. **No human in the loop:** do NOT answer node 15. After node 14 is
+   committed, write the launcher with these node-15 questions verbatim, to
+   be asked one at a time:
+   - What starts the next queued loop when one ends (a hook at loop exit vs a
+     foreground `board.sh run` scheduler), and how does that loop get a
+     terminal?
+   - Is a stopped or paused loop's worktree kept or removed?
+   - Anything stage-1 use taught (the user should try `board.sh`,
+     `--needs-me`, `--html` first)?
+   Then end the chain: roll over with `--loop-mode interactive`, or quit.
 
 ## Read these, in order
 
-1. `work/workspace-board/spec.md`
-2. `scripts/board.sh` (current shape: one row model, table / `--json` /
-   `--needs-me` / `--write-readme` renderers)
-3. the node file `plan.sh frontier` names (its `Ticket:` line points to the ticket)
+1. `work/workspace-board/plans/01-board/nodes/14-review-stage1.md`
+2. `work/workspace-board/spec.md` (S1–S16)
+3. `scripts/board.sh` and `scripts/tests/test-board.sh`
 
 ## Do NOT reload
 
 - Design questions (columns, outputs, status source, worktree per loop,
-  needs-me sources) — settled in `decisions.md` 2026-11-26.
-- Liveness/plan-selection choices in board.sh — settled, `decisions.md`.
+  needs-me sources, `--html` default path) — settled in `decisions.md`.
+- Nodes 10–13 — verified by reconciles w4/w5 (node Logs).
 
 ## State snapshot
 
-- Branch `work/workspace-board`: s3 commits through 68a5495 plus the s3
-  rollover commit; main untouched.
-- `test-board.sh` 84/0. `work/README.md` has `board:begin/end items` markers,
-  table still hand-kept until node 12.
-- Spec `Status: draft`.
+- Branch `work/workspace-board` through 9b22789 + the s4 rollover commit; main untouched.
+- test-board 96/0; `run-checks --fast` 37/0. `work/README.md` table is generated.
+- Backlog: L97 archived; L106–L108 open. Spec `Status: draft`.
 
 ## Position
 
