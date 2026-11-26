@@ -290,6 +290,32 @@ assert_eq "B13e: order follows (golf up, uniform down)" "$(printf '%s' "$json" |
 assert_eq "B13f: --needs-me follows" "$("$BOARD" --needs-me 2>/dev/null | cut -d' ' -f1,2 | tr '\n' ' ')" \
   "golf-open hitl tango-hitl hitl xray-dispatch blocked xray-dispatch needs_context "
 
+echo "B14: --html writes a kit page with every row and needs-me entry (S13, S14)"
+mkdir -p "$TMP/docs/kit"; cp "$SRC_ROOT"/docs/kit/kit.css "$SRC_ROOT"/docs/kit/kit.js "$TMP/docs/kit/"
+json="$("$BOARD" --json 2>/dev/null)"; nmout="$("$BOARD" --needs-me 2>/dev/null)"
+pre="$(snapshot | grep -v '\./tmp')"
+out="$(cd "$TMP/work" && "$BOARD" --html 2>&1)"; rc=$?
+PAGE="$TMP/tmp/board.html"
+assert_eq "B14a: exit 0, prints the default path" "$rc $out" "0 $PAGE"
+assert_eq "B14b: default path is git-ignored in the template" \
+  "$(git -C "$SRC_ROOT" check-ignore -q tmp/board.html && echo ignored)" "ignored"
+assert_eq "B14c: writes only the page" "$(snapshot | grep -v '\./tmp')" "$pre"
+missing=""; for i in $(printf '%s' "$json" | jq -r '.[].item'); do grep -q "<code>$i</code>" "$PAGE" 2>/dev/null || missing="$missing $i"; done
+assert_eq "B14d: every row on the page" "${missing:-none}" "none"
+assert_eq "B14e: one items-table row per item, linked to its README" "$(grep -c '^<tr><td><a href="../work/[^"]*/README.md"><code>' "$PAGE" 2>/dev/null)" "$(printf '%s' "$json" | jq length)"
+missing=""; while read -r i k p; do grep -q "<td><code>$i</code></td><td>$k</td><td><a href=\"../$p\">" "$PAGE" 2>/dev/null || missing="$missing $i/$k"; done <<EOF
+$nmout
+EOF
+assert_eq "B14f: every needs-me entry on the page, linked" "${missing:-none}" "none"
+assert_eq "B14g: page passes check-links" "$("$SRC_ROOT/docs/kit/check-links.sh" "$PAGE" >/dev/null 2>&1; echo $?)" "0"
+assert_eq "B14h: kit rules (no style, no extra script)" \
+  "$(grep -cE '<style|style=|fill=|stroke=|font-[a-z]+=|<defs' "$PAGE" 2>/dev/null)/$(grep -c '<script' "$PAGE" 2>/dev/null)" "0/1"
+assert_eq "B14i: status text kept verbatim" "$(grep -c 'a | b' "$PAGE" 2>/dev/null)" "1"
+"$BOARD" --html "$TMP/out/deep/b.html" >/dev/null 2>&1; rc=$?
+assert_eq "B14j: explicit path, kit link re-pointed" "$rc $(grep -o 'href="[^"]*kit.css"' "$TMP/out/deep/b.html" 2>/dev/null)" '0 href="../../docs/kit/kit.css"'
+assert_eq "B14k: explicit page passes check-links" "$("$SRC_ROOT/docs/kit/check-links.sh" "$TMP/out/deep/b.html" >/dev/null 2>&1; echo $?)" "0"
+"$BOARD" --html --json >/dev/null 2>&1; assert_eq "B14l: --html with another output flag exits 2" "$?" "2"
+
 echo
 echo "test-board: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

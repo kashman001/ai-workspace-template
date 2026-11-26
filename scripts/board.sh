@@ -24,10 +24,12 @@
 #          except --write-readme: it rewrites only the block between
 #          `<!-- board:begin items -->` / `<!-- board:end items -->` in
 #          work/README.md (item, purpose, status; git-ignored items left out;
-#          alphabetical, not the board's sort).
-#          Spec: work/workspace-board/spec.md S1-S12, S14.
+#          alphabetical, not the board's sort), and --html: a static
+#          docs/kit page (needs-me list, then every column) at <path>, default
+#          tmp/board.html (git-ignored); prints the path it wrote.
+#          Spec: work/workspace-board/spec.md S1-S14.
 #          Test: scripts/tests/test-board.sh.
-# Usage:   board.sh [--json | --needs-me | --write-readme]
+# Usage:   board.sh [--json | --needs-me | --write-readme | --html [<path>]]
 # Exit:    0 OK; 1 work/README.md lacks a marker (nothing written); 2 usage.
 set -u
 export LC_ALL=C   # items sort byte-wise
@@ -35,16 +37,20 @@ export LC_ALL=C   # items sort byte-wise
 WORKSPACE_ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 . "$WORKSPACE_ROOT/scripts/lib/session-lib.sh"
 
-JSON=0 WRITE=0 NEEDS=0
-for a in "$@"; do
-  case "$a" in
+JSON=0 WRITE=0 NEEDS=0 HTML=0 PAGE="$WORKSPACE_ROOT/tmp/board.html"
+while [ $# -gt 0 ]; do
+  case "$1" in
     --json) JSON=1 ;;
     --needs-me) NEEDS=1 ;;
     --write-readme) WRITE=1 ;;
-    -h|--help) sed -n '2,31p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
-    *) echo "board.sh: unknown argument: $a" >&2; exit 2 ;;
+    --html) HTML=1; case "${2-}" in ""|-*) ;; *) PAGE="$2"; shift ;; esac ;;
+    -h|--help) sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "board.sh: unknown argument: $1" >&2; exit 2 ;;
   esac
+  shift
 done
+[ "$HTML" -eq 1 ] && [ $((JSON + WRITE + NEEDS)) -gt 0 ] \
+  && { echo "board.sh: --html does not combine with another output flag" >&2; exit 2; }
 
 # Every plan's status, once, from plan.sh's JSON form (exit 1 just means an
 # error row is in it). Unusable output marks every item that has a plan as
@@ -151,16 +157,44 @@ if [ "$JSON" -eq 1 ]; then
   printf '%s\n' "$rows" | jq .
   exit 0
 fi
-# Table: every column but the last padded to its widest cell (jq counts
-# characters, so — is one column wide).
-printf '%s' "$rows" | jq -r '
-  def pad($n): . + (" " * ($n - length));
-  [["ITEM", "NEEDS ME", "INBOX", "LOOP", "OWNER", "PLAN", "CREATED BY", "STATUS"]]
-  + map([.item, (.needs_me.entries | length | tostring), (.inbox | tostring),
+# One row's display cells, shared by the table and the page.
+CELLS='def heads: ["ITEM", "NEEDS ME", "INBOX", "LOOP", "OWNER", "PLAN", "CREATED BY", "STATUS"];
+  def cells: [.item, (.needs_me.entries | length | tostring), (.inbox | tostring),
       (if .loop.live then "y" else "n" end),
       (if .owner.live then "\(.owner.runtime) \(.owner.seq)" elif .started | not then "created, not started" else "none" end),
       (.plan | if . == null then "—" elif .state == "error" then "error" elif .state == "closed" then "closed"
                else "\(.slug) w\(.wave)/\(.total_waves) \(.done)/\(.total) \(.blocked)blk" end),
-      (.created_by // "—"), .status])
+      (.created_by // "—"), .status];'
+if [ "$HTML" -eq 1 ]; then
+  # Links are relative to the page's folder: the kit, item READMEs, pointers.
+  mkdir -p "$(dirname "$PAGE")" || exit 1
+  dir="$(cd "$(dirname "$PAGE")" && pwd -P)"; PAGE="$dir/${PAGE##*/}"
+  up="$(python3 -c 'import os, sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$WORKSPACE_ROOT" "$dir")"
+  printf '%s' "$rows" | jq -r --arg up "$up" --arg when "$(date '+%Y-%m-%d %H:%M')" "$CELLS"'
+    def td: "<td>\(. | @html)</td>";
+    [.[] | .item as $i | .needs_me.entries[] | {item: $i, kind, pointer}] as $nm
+    | "<!doctype html>", "<html lang=\"en\">", "<head>", "<meta charset=\"utf-8\">",
+      "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">", "<title>Workspace board</title>",
+      "<link rel=\"stylesheet\" href=\"\($up)/docs/kit/kit.css\">", "<script src=\"\($up)/docs/kit/kit.js\" defer></script>",
+      "</head>", "<body class=\"doc\">", "<main>", "<h1>Workspace board</h1>",
+      "<p class=\"lede\">\(length) work items; \($nm | length) things need you. Written by <code>scripts/board.sh --html</code> at \($when).</p>",
+      "<section id=\"needs-me\">", "<h2>Needs me</h2>",
+      (if ($nm | length) == 0 then "<p>Nothing needs you.</p>" else
+        "<table>", "<thead><tr><th>Item</th><th>Kind</th><th>Pointer</th></tr></thead>", "<tbody>",
+        ($nm[] | "<tr><td><code>\(.item | @html)</code></td><td>\(.kind | @html)</td><td><a href=\"\($up)/\(.pointer | @html)\"><code>\(.pointer | @html)</code></a></td></tr>"),
+        "</tbody>", "</table>" end),
+      "</section>", "<section id=\"items\">", "<h2>Items</h2>", "<table>",
+      "<thead><tr>\([heads[], "PURPOSE"] | map("<th>\(. | @html)</th>") | join(""))</tr></thead>", "<tbody>",
+      (.[] | (cells | .[1:] | map(td) | join("")) as $rest
+        | "<tr><td><a href=\"\($up)/work/\(.item | @html)/README.md\"><code>\(.item | @html)</code></a></td>\($rest)\(.purpose // "—" | td)</tr>"),
+      "</tbody>", "</table>", "</section>", "</main>", "</body>", "</html>"' > "$PAGE.tmp.$$" \
+    && mv "$PAGE.tmp.$$" "$PAGE" && printf '%s\n' "$PAGE"
+  exit
+fi
+# Table: every column but the last padded to its widest cell (jq counts
+# characters, so — is one column wide).
+printf '%s' "$rows" | jq -r "$CELLS"'
+  def pad($n): . + (" " * ($n - length));
+  [heads] + map(cells)
   | (transpose | map(map(length) | max)) as $w
   | .[] | [to_entries[] | .key as $k | .value | if $k < ($w | length) - 1 then pad($w[$k]) else . end] | join(" ")'

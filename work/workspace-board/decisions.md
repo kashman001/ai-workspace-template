@@ -55,3 +55,9 @@ Tier-2 decision notes (skills/decision-log/SKILL.md). Append-only, newest last.
 **Because:** Regeneration rewrites every purpose cell (to H1 subtitles) and sorts rows; doing it before the READMEs are tidied would commit two paragraph-long cells.
 **Rejected:** showing every open plan in one cell (unreadable); regenerating the table now.
 **Promote?:** no
+
+## 2026-11-26 — `board.sh --html` defaults to `tmp/board.html`
+**Chose:** The default page path is `tmp/board.html` under the workspace root (`tmp/` is already git-ignored as scratch); an explicit `<path>` may be anywhere, and every link on the page (kit, item READMEs, needs-me pointers) is computed relative to the page's folder. `--html` with another output flag exits 2. Session 4, node 10.
+**Because:** Reuses an existing ignore rule, so the template's `.gitignore` doesn't grow for one generated file; relative links keep `check-links.sh` meaningful wherever the page is written.
+**Rejected:** a new `.board/` directory with its own `.gitignore` line; absolute `file://` links (pass anywhere, break when the workspace moves).
+**Promote?:** no
