@@ -33,6 +33,7 @@ Inbox: done 20261126T153129Z-c8ccc5eb-9c96 — user chose the s29 needs-me list;
 
 Learnings:
 - concurrent-sessions' record still says `launch.mode: interactive` with a dead owner although the item is closed — the board's "unresumed pause" source (S7) will flag it; its chain may want closing.
+- The user asked why "PostToolUse:AskUserQuestion hook reported a problem" appears: that is the context-budget WARN injection (exit 2 is the only way to reach the model). The label reads like a failure; worth a backlog card if it confuses again.
 
 # Session Handoff — 2026-11-15 (session 1: scaffolded from the concurrent-sessions proposal)
 
