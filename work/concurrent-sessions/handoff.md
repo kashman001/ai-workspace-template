@@ -6,7 +6,7 @@ Read the TOP block only; older blocks are in handoff-archive.md. Forward
 Convention: docs/work-directory-conventions.md.
 -->
 
-# Session Handoff — 7 (2026-11-18): code review fixed; live trial waits on the user
+# Session Handoff — 7 (2026-11-18 → 11-26): code review fixed; first trial attempt failed on setup
 
 Session `f0864d05` (seq 7, supervised). Ran `/code-review` since `1a4ae51`
 against `spec.md`, with Standards and Spec as parallel subagents; every
@@ -31,13 +31,30 @@ Skipped, with reasons:
 - `brief` takes the item two ways: noted in ticket 03.
 - `done`/`decline` don't check ownership: advisory, per ticket 02.
 - SKILL step "handle every pending entry": "close every" would be wrong,
-  because unreached entries stay pending by design.
+  because unreached entries stay pendiLive helper trial, attempt 1: the user ran `session-loop.sh trial
+--max-sessions 2` (2026-11-22).
+- Bootstrap staged #1 correctly and logged `inbox pending=0`.
+- Child #1 registered, found the inbox empty, committed `round-1.md`, and
+  staged #2 (`staged.by` = child, seq 2).
+- The supervisor then went `broken reason=staged_invalid leg=lifetime
+  elapsed=58s min=60s`: the guard worked as designed, but the trial task was
+  too short.
+- The helper checks never ran: child #1 finished before a helper could act.
+- By 11-26 the scratchpad sandbox had lost `.git/HEAD` and `config`. Every
+  file last written 11-18 was gone (sweep at 11-23 00:00), so it is not
+  reusable.
 
-Live helper trial: the user chose to run it now. A sandbox was built
-(git-archive copy, `git init`, `ROLLOVER_RELAUNCH=auto`, throwaway `trial`
-item, helper worktree made), but `session-loop.sh trial` was not started in
-the hour that followed. The loop's children are interactive `claude` TUIs, so
-it must run in the user's terminal. Not yet exercised. Nothing pushed.
+The user chose to roll over and retry fresh with a corrected recipe (see the
+launcher). Nothing in the inbox code was found faulty. Nothing pushed.
+
+Learnings:
+- A sandbox in the session scratchpad does not survive days; the system's
+  temp cleanup removes files it has not touched recently. Build trial
+  sandboxes in a durable path.
+- A trivial trial child trips `--min-lifetime` (default 60s); pass
+  `--min-lifetime 0` for a trial chain.
+
+thing pushed.
 
 Inbox: none pending, none closed.
 
@@ -63,39 +80,3 @@ user asked to continue. The launcher now sequences code review, then the live
 helper trial, without asking first.
 
 Suggested skills: `code-review`, `tdd` for fixes; `superpowers:systematic-debugging` if the trial misbehaves.
-
-# Session Handoff — 5 (2026-11-18): spec reviewed, approved, ticketed
-
-Session `6063b45d` (seq 5). The user reviewed `spec.md` one question at a time.
-Folded in: **S11** helpers work in their own worktree at `.worktrees/helper-<item>/`
-(portable stand-in for the Claude-only deny hook, which stays a non-goal along
-with a between-sessions change check); **S12** usage docs (`docs/inbox.md`, the
-owning sections of `docs/context-budget.md`, index pointers, `inbox.sh --help`);
-**S7** made explicit: no override flag, take over by stopping the supervisor.
-Three new notes in `decisions.md`. Spec set `Status: approved` (`28a0a1a`),
-`spec.html` re-rendered. `/to-tickets` produced `issues/01`–`05` (`109e0db`),
-user-approved breakdown: 01 ownership gate (S7) and 02 inbox script (S1–S3, S10)
-unblocked; 03 brief + helper worktree (S6, S11) after 01+02; 04 loop handles
-inbox (S4, S5) and 05 supervisor (S8, S9) after 02. Every ticket carries its
-S12 docs slice. README success criteria 1–5 all met; implementation is next.
-Nothing pushed.
-
-Suggested skills: `tdd` per ticket; `superpowers:dispatching-parallel-agents`
-for 01 + 02.
-
-# Session Handoff — 4 (2026-11-17): outside review, inbox folder, spec drafted
-
-Session `cdfc2966` (seq 4). No ledger block for seq 3 is on disk. At the user's
-request, three outside agents reviewed `research.md` read-only from one brief:
-Codex CLI (default model), Copilot CLI `gpt-6.1-terra`, Copilot CLI
-`gemini-3.8-flash` (Gemini 4 models refused as unavailable; Gemini CLI login is
-dead). All: "sound with changes". Reports and the orchestrator's code checks are
-in `external-reviews/` (`synthesis.md`). Confirmed in code: `--takeover` (`:866`)
-and `adopted` (`:880`) also let a helper take a supervised item; the hook's
-auto-register discards output (`context-budget-hook.sh:139-141`); entry ids could
-collide. The user chose the inbox **folder** (decision note 2026-11-17);
-`research.md` §A marked superseded, "External review" section added, stale
-Unverified line fixed, HTML re-rendered. The user confirmed the ruled-out case is
-two loops at the same time on one item (sequential loops are fine). Drafted
-`spec.md` (+ `spec.html`), Status: draft, S1–S10; the pre-tool deny hook moved to
-non-goals on reviewer advice. Success criteria 1-4 met; 5 needs the spec review.

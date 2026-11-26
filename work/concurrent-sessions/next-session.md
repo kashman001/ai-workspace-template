@@ -21,25 +21,40 @@ proving it end to end and closing the item.
    pending entry before the rest of START HERE (a pending `steer` overrides
    it). Close each with `inbox.sh done|decline` and name it in the ledger's
    `Inbox:` line.
-3. **Live helper trial — needs the user at a terminal** (code review is done,
-   s7). The loop's children are interactive `claude` TUIs, so the user runs
-   `session-loop.sh`; this session does the helper side. Interactive session:
-   ask the user whether they are at a terminal now; if not, checkpoint.
-   Sandbox (rebuild; s7's was in scratchpad):
-   `git archive HEAD | tar -x -C <SB>`, set `ROLLOVER_RELAUNCH=auto` in
-   `<SB>/context-budget.env`, add `work/trial/` (README, a stub `handoff.md`,
-   a launcher: register → inbox step → write+commit `round-1.md` → hands-off
-   rollover whose successor writes `round-2.md` and checkpoints), `git init`
-   + commit, then `scripts/inbox.sh helper trial`. User runs, in a fresh
-   terminal: `cd <SB> && scripts/session-loop.sh trial --max-sessions 2`.
-   Once child #1 is past its inbox step, run these from
-   `<SB>/.worktrees/helper-trial` with `TF_*` unset (this session may itself
-   carry the pair):
-   - `register --project trial` is refused with `reason=supervised`;
-   - `inbox.sh add --kind steer` lands in `<SB>/work/trial/inbox/`;
-   - `.session-loop.log` shows `inbox pending=1`;
-   - child #2 closes the entry and names it in its `Inbox:` line.
-   Record the results in the ledger; file any defect under `issues/`.
+3. **Live helper trial, attempt 2 — the user is at a terminal** (s7: code
+   review done; attempt 1 failed on setup, see ledger block 7). The loop's
+   children are interactive `claude` TUIs, so the user runs the loop and this
+   session does the helper side. First confirm the user is ready.
+   - **Sandbox** in a durable path, never the scratchpad (temp cleanup wiped
+     s7's): `SB=~/Developer/experiments/cs-trial-ws`; remove any old copy,
+     `mkdir -p $SB && git archive HEAD | tar -x -C $SB`, set
+     `ROLLOVER_RELAUNCH=auto` in `$SB/context-budget.env`.
+   - Add `work/trial/`: a README, a `handoff.md` holding only a title line, and
+     a launcher whose First actions are:
+     1. `register --project trial`;
+     2. the inbox step, copied from step 2 above;
+     3. **"Ask the user to type `go`; wait for it"**: this gate is the helper's
+        window, since attempt 1's child finished in 58s;
+     4. write and commit `round-1.md`;
+     5. a hands-off rollover whose successor keeps steps 1–2, writes and
+        commits `round-2.md`, and ends via `checkpoint`.
+   - Then `git -C $SB init`, commit, and `scripts/inbox.sh helper trial` (all
+     with `TF_*` unset).
+   - The user runs, in a fresh terminal:
+     `cd ~/Developer/experiments/cs-trial-ws && scripts/session-loop.sh trial --max-sessions 2 --min-lifetime 0`.
+   - While child #1 waits at `go`, run these from
+     `$SB/.worktrees/helper-trial`, with the four `TF_SESSION_*` variables
+     unset (this session carries its own pair):
+     - `scripts/context-budget.sh register --project trial` is refused with
+       `reason=supervised`;
+     - `scripts/inbox.sh add --project trial --kind steer "Before round 2,
+       create work/trial/steered.md containing 'steer received'"` lands in
+       `$SB/work/trial/inbox/`.
+   - Then the user types `go`. Check that `$SB/work/trial/.session-loop.log`
+     shows `inbox pending=1` before #2, and that child #2 writes `steered.md`,
+     closes the entry into `inbox/done/` and names it in its `Inbox:` line.
+   - Record results in the ledger; file any defect under `issues/`; delete
+     `$SB` afterwards.
 4. Later, only if the user asks: L105 (`test-jev.sh` stub timeout,
    `diagnosing-bugs`), L97 (revisit now that R1 is settled).
 5. When the trial is clean: README success criteria, close the item, and
@@ -61,7 +76,7 @@ proving it end to end and closing the item.
 
 ## State snapshot
 
-- Branch `work/concurrent-sessions-and-board`, clean after the s6 rollover commit.
+- Branch `work/concurrent-sessions-and-board`, clean after the s7 rollover commit.
 - Full `run-checks.sh` at s6: 46/47 (pre-existing L105). s7 suites: inbox 111/0, registry 306/0.
 
 ## Read these first, in order
