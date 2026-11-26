@@ -1,4 +1,4 @@
-# context-decay
+# context-decay — measure each session's context from disk, warn early, roll over by handoff
 
 **Status:** Dormant — all backlog findings resolved; remaining items externally gated
 

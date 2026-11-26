@@ -1,6 +1,6 @@
 # Workspace Board — one view of every work item, its session and what needs you
 
-**Status:** Scaffolded — unblocked: concurrent-sessions helper role shipped
+**Status:** Active — stage 1 board shipped (board.sh); stage 2 waits on the node-15 decisions
 
 Governing skill(s): `to-spec`, `plans`.
 

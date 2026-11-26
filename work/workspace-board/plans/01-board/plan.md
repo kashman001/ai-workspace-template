@@ -39,7 +39,7 @@ The spec's Non-goals: the one-loop-per-item rule, external trackers, UIs beyond 
 | 3 | 09-reconcile-w3 | reconcile | frontier | done |
 | 4 | 10-html | work | standard | done |
 | 4 | 11-reconcile-w4 | reconcile | frontier | done |
-| 5 | 12-stage1-wrapup | work | standard | todo |
+| 5 | 12-stage1-wrapup | work | standard | done |
 | 5 | 13-reconcile-w5 | reconcile | frontier | todo |
 | 6 | 14-review-stage1 | work | standard | todo |
 | 6 | 15-stage2-decisions | hitl | frontier | todo |
@@ -55,5 +55,5 @@ The spec's Non-goals: the one-loop-per-item rule, external trackers, UIs beyond 
 | 10 | 25-reconcile-w10 | reconcile | frontier | todo |
 | 11 | 26-review | work | standard | todo |
 | 11 | 27-reconcile-w11 | reconcile | frontier | todo |
-Frontier: 12-stage1-wrapup. Remaining: 16 of 27. Sessions used: 2.
+Frontier: 13-reconcile-w5. Remaining: 15 of 27. Sessions used: 2.
 <!-- plan:end board -->

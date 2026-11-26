@@ -1,11 +1,11 @@
 ---
 id: 12-stage1-wrapup
 title: Ticket 08 — Stage 1 wrap-up: skills, docs, L97
-status: todo
+status: done
 kind: work
 wave: 5
 blocked_by: [08-needs-me, 05-provenance, 06-write-readme, 10-html]
-sessions: []
+sessions: [4]
 ---
 
 ## Goal
@@ -17,9 +17,12 @@ Spec: S16
 
 ## Acceptance
 
-- [ ] Skill edits follow `writing-for-agents`; skill-description check passes
-- [ ] `run-checks.sh --fast` runs `test-board.sh` green
-- [ ] L97 moved to the archive with `Fixed:`; new card added per the backlog's rules
-- [ ] CONTEXT.md / docs index mention `board.sh` in one line each
+- [x] Skill edits follow `writing-for-agents`; skill-description check passes
+- [x] `run-checks.sh --fast` runs `test-board.sh` green
+- [x] L97 moved to the archive with `Fixed:`; new card added per the backlog's rules
+- [x] CONTEXT.md / docs index mention `board.sh` in one line each
 
 ## Log
+- s4 · started, tier standard
+- s4 · delegated to a subagent, verified in-session. checkpoint + session-rollover now point at the item's `**Status:**` line then `board.sh --write-readme`; CONTEXT.md, docs/README.md, workspace-structure.md (+ html rebuild) name board.sh; run-checks.sh needed no edit (runs every scripts/tests/test-*; `--fast` 37/0, test-board included, ~50s unmarked-slow). L97 archived with `Fixed:`; new cards L106 (something-died check), L107 (plan.sh plans --json unknown-status bug), L108 (fleet.sh text parsing) — clears the three s3 plan.md notes. context-decay + template-maintenance got H1 subtitles; `--write-readme` cutover run, diff confined to the marker block; stale workspace-board/template-maintenance status lines updated. check-skill-descriptions rc 0.
+- s4 · done

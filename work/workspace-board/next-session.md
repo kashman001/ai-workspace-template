@@ -55,6 +55,6 @@ L97. Run hands-off up to the hitl node `15-stage2-decisions`, then stop.
 ## Position
 
 <!-- plan:begin position -->
-Position: plan 01-board, open, wave 5 of 11, done 11/27, doing 0, todo 16, blocked 0, dropped 0, sessions 2.
-Frontier: 12-stage1-wrapup. Remaining: 16 of 27 — wave 5: 12-stage1-wrapup todo, 13-reconcile-w5 todo.
+Position: plan 01-board, open, wave 5 of 11, done 12/27, doing 0, todo 15, blocked 0, dropped 0, sessions 2.
+Frontier: 13-reconcile-w5. Remaining: 15 of 27 — wave 5: 13-reconcile-w5 todo.
 <!-- plan:end position -->

@@ -1,6 +1,6 @@
 # 08: Stage 1 wrap-up: skills, docs, L97
 
-**Status:** ready-for-agent
+**Status:** resolved
 **Spec:** S16
 **Blocked by:** 04, 05, 06, 07
 

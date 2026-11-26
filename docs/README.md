@@ -24,6 +24,7 @@ why loading less is the point).
 | Measure context and roll sessions over | [`context-budget.md`](context-budget.md) |
 | Plan a work item as a node graph and drive it with `plan.sh` | [`plans.md`](plans.md) |
 | Leave a steer or review for a running loop from a helper session (`inbox.sh`) | [`inbox.md`](inbox.md) |
+| See every work item's status, owner, plan, and what needs you (`board.sh`) | [`scripts/board.sh`](../scripts/board.sh) header comment (`--json`, `--needs-me`, `--write-readme`, `--html`) |
 | Decide how much process a change needs — which skills, by size and risk | [`stakes-to-ceremony.md`](stakes-to-ceremony.md) |
 | Authenticate to services / add a credential | [`service-access.md`](service-access.md) + [`runbooks/authentication.md`](runbooks/authentication.md) |
 | Configure MCP servers (lean-by-default) | [`mcp-setup.md`](mcp-setup.md) |

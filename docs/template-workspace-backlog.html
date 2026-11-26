@@ -75,8 +75,8 @@
 <main class="wrap">
 
   <div class="scorecards">
-    <div class="sc"><div class="num">2</div><div class="lab">Open</div></div>
-    <div class="sc green"><div class="num">159</div><div class="lab">Resolved</div></div>
+    <div class="sc"><div class="num">4</div><div class="lab">Open</div></div>
+    <div class="sc green"><div class="num">160</div><div class="lab">Resolved</div></div>
     <div class="sc blue"><div class="num">5</div><div class="lab">Decided</div></div>
     <div class="sc"><div class="num">0</div><div class="lab">Won't fix</div></div>
     <div class="sc green"><div class="num">6</div><div class="lab">Strengths</div></div>
@@ -150,21 +150,36 @@
   <h2>Low</h2>
 
   <div class="find low">
-    <h3><span class="id">L97</span> One &ldquo;needs me&rdquo; view across hitl nodes, BLOCKED returns and open dispatches
-      <span class="sev low">Low</span><span class="status open">Open</span><span class="area">scripts/plan.sh, scripts/fleet.sh</span></h3>
-    <p><span class="k">Evidence</span> &mdash; R5 (<code>work/external-tools-review/synthesis.md</code>, T3), accepted as later.</p>
-    <p><span class="k">Impact</span> &mdash; Low today; grows if R1 (one owner, helpers report back) brings more parallel workers.</p>
-    <p><span class="k">Fix</span> &mdash; Revisit after <code>work/concurrent-sessions/</code> settles R1.</p>
-    <p><span class="k">Update</span> &mdash; 2026-11-26 (<code>work/template-maintenance</code> s29): owned by <code>work/workspace-board/</code>, whose stage-1 board has a &ldquo;needs me&rdquo; column. Resolve this card from there. This session's answers from the user (small view; hitl nodes, unresumed interactive pauses, BLOCKED returns) went to that item's inbox as a steer, since they differ from its own column decision.</p>
-  </div>
-
-  <div class="find low">
     <h3><span class="id">L105</span> <code>test-jev.sh</code> aborts: a stub server misses its 5&thinsp;s start window
       <span class="sev low">Low</span><span class="status open">Open</span><span class="area">scripts/tests/test-jev.sh</span></h3>
     <p><span class="k">Evidence</span> &mdash; 2026-11-18, concurrent-sessions s6: <code>run-checks.sh</code> FAIL on <code>test-jev.sh</code> with &ldquo;stub server malformed did not start&rdquo;, then &ldquo;stub server requests did not start&rdquo; on rerun &mdash; a different stub each run, earlier stubs fine. Fails the same with the working tree stashed, so not caused by that session's changes.</p>
     <p><span class="k">Impact</span> &mdash; Full <code>run-checks.sh</code> is red on this machine, masking real failures; <code>--fast</code> is unaffected.</p>
     <p><span class="k">Fix</span> &mdash; Diagnose why <code>start_stub</code>'s 50&times;0.1&thinsp;s poll misses (slow <code>python3</code> start, port bind under sandbox?) before widening the window.</p>
     <p><span class="k">Update</span> &mdash; 2026-11-26 (<code>work/template-maintenance</code> s28): not reproducible. 3 solo runs, 8 parallel runs and a full <code>run-checks.sh</code> (47/0) were all green; <code>python3</code> starts in 0.03&thinsp;s. <code>start_stub</code> threw away the stub's stderr, so the s6 failure left no clue. It now keeps it and says whether the stub <em>exited</em> (with its stderr) or is <em>still running</em> (a slow start); both branches were forced on a throwaway copy. On the next red run, read that line, then fix: a crash means find the cause, a slow start means widen the window.</p>
+  </div>
+
+  <div class="find low">
+    <h3><span class="id">L106</span> No check finds an open dispatch whose child died
+      <span class="sev low">Low</span><span class="status open">Open</span><span class="area">scripts/fleet.sh, scripts/board.sh</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-11-26, <code>work/workspace-board</code> (L97 fix): <code>board.sh</code> counts only BLOCKED / NEEDS_CONTEXT returns as needs-me. An open <code>.agent-dispatch</code> record whose child crashed (no live process) looks the same as a child still working.</p>
+    <p><span class="k">Impact</span> &mdash; A dead child stays &ldquo;open&rdquo; with nobody told; the parent waits or forgets it.</p>
+    <p><span class="k">Fix</span> &mdash; A separate &ldquo;something died&rdquo; check: list open dispatch generations with no live process (checked with session-lib&rsquo;s liveness rule, not the recorded pid alone) and report them. Kept out of needs-me by the workspace-board spec.</p>
+  </div>
+
+  <div class="find low">
+    <h3><span class="id">L107</span> <code>plan.sh plans --json</code> prints <code>[]</code> and exits 0 when a plan has an unknown status
+      <span class="sev low">Low</span><span class="status open">Open</span><span class="area">scripts/plan.sh</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-11-26, <code>work/workspace-board</code>: with any <code>plan.md</code> whose <code>status:</code> is not <code>open</code>/<code>closed</code>, <code>plans --json</code> prints <code>[]</code> with a jq parse error and exit 0. <code>plan_status</code>&rsquo;s <code>die</code> runs inside a <code>$(&hellip;)</code> command substitution, so it exits only that subshell and the caller carries on.</p>
+    <p><span class="k">Impact</span> &mdash; Every plan disappears from callers such as <code>board.sh</code>&rsquo;s plan column, with no error row and a success exit.</p>
+    <p><span class="k">Fix</span> &mdash; Check <code>plan_status</code>&rsquo;s exit at each call site (or have <code>cmd_plans</code> turn it into an error row); add a <code>test-plan.sh</code> case with a bad status, seen red first.</p>
+  </div>
+
+  <div class="find low">
+    <h3><span class="id">L108</span> <code>board.sh</code> parses <code>fleet.sh dispatch-list</code> text; no <code>--json</code> form
+      <span class="sev low">Low</span><span class="status open">Open</span><span class="area">scripts/fleet.sh, scripts/board.sh</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-11-26, <code>work/workspace-board</code>: <code>board.sh</code> finds BLOCKED / NEEDS_CONTEXT returns by matching <code>task=&hellip; gen=N status=&hellip;</code> lines with <code>sed</code>, because <code>dispatch-list</code> has no JSON output.</p>
+    <p><span class="k">Impact</span> &mdash; A change to that line format silently stops the board counting dispatch returns as needs-me; nothing fails.</p>
+    <p><span class="k">Fix</span> &mdash; Give <code>fleet.sh dispatch-list</code> a <code>--json</code> form and switch <code>board.sh</code> to it; until then, a <code>test-board.sh</code> case that runs the real <code>fleet.sh</code> would catch a format change.</p>
   </div>
 
   <!-- ========================= DECISIONS ========================= -->
@@ -342,6 +357,7 @@
       <tr><td>2026-11-26</td><td>Added M52 (<code>checkpoint</code> skips the <code>close</code> stop door; found by the concurrent-sessions live trial).</td></tr>
       <tr><td>2026-11-26</td><td>Resolved <strong>M52</strong>: <code>checkpoint</code> step 4 leaves through the stop door (<code>context-budget.sh close --check</code>, then <code>close</code>) when the session is bound to a work item; the <code>/checkpoint</code> wrapper lists five steps. Card moved to the archive. Scorecard now 2/159/5/0/6.</td></tr>
       <tr><td>2026-11-26</td><td>L105 (still open): not reproducible on this machine; <code>test-jev.sh</code> <code>start_stub</code> now reports <em>exited</em> + the stub&rsquo;s stderr or <em>still running</em>, so the next failure names its cause. No scorecard change.</td></tr>
+      <tr><td>2026-11-26</td><td>Resolved <strong>L97</strong> from <code>work/workspace-board</code> (plan <code>01-board</code>, node 12): <code>scripts/board.sh</code> and its needs-me view; <code>checkpoint</code>/<code>session-rollover</code> update the item&rsquo;s <code>**Status:**</code> line; card moved to the archive. Added L106 (no check for an open dispatch whose child died), L107 (<code>plan.sh plans --json</code> hides a bad plan status), L108 (<code>board.sh</code> parses <code>dispatch-list</code> text). Scorecard now 4/160/5/0/6.</td></tr>
     </tbody>
   </table>
 

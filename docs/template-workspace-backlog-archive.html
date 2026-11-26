@@ -1058,6 +1058,16 @@
   <h2>Low</h2>
 
   <div class="find low resolved">
+    <h3><span class="id">L97</span> One &ldquo;needs me&rdquo; view across hitl nodes, BLOCKED returns and open dispatches
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/plan.sh, scripts/fleet.sh</span></h3>
+    <p><span class="k">Evidence</span> &mdash; R5 (<code>work/external-tools-review/synthesis.md</code>, T3), accepted as later.</p>
+    <p><span class="k">Impact</span> &mdash; Low today; grows if R1 (one owner, helpers report back) brings more parallel workers.</p>
+    <p><span class="k">Fix</span> &mdash; Revisit after <code>work/concurrent-sessions/</code> settles R1.</p>
+    <p><span class="k">Update</span> &mdash; 2026-11-26 (<code>work/template-maintenance</code> s29): owned by <code>work/workspace-board/</code>, whose stage-1 board has a &ldquo;needs me&rdquo; column. Resolve this card from there. This session's answers from the user (small view; hitl nodes, unresumed interactive pauses, BLOCKED returns) went to that item's inbox as a steer, since they differ from its own column decision.</p>
+    <p><span class="fix">Fixed:</span> 2026-11-26. <code>work/workspace-board</code> (plan <code>01-board</code>, node 12): <code>scripts/board.sh</code> is the board, and its needs-me column and <code>--needs-me</code> view count hitl nodes on each open plan&rsquo;s frontier, unresumed interactive pauses, and BLOCKED / NEEDS_CONTEXT returns from <code>fleet.sh dispatch-list</code>; inbox entries are a separate column. <code>checkpoint</code> and <code>session-rollover</code> now update the item&rsquo;s <code>**Status:**</code> line, and <code>--write-readme</code> generates the <code>work/README.md</code> table. Suite: <code>test-board.sh</code>, run by <code>run-checks.sh --fast</code>. Open dispatches whose child died are not counted here; see L106.</p>
+  </div>
+
+  <div class="find low resolved">
     <h3><span class="id">L104</span> Closing a plan breaks the session chain with <code>plan_invalid leg=sync</code>
       <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/session-loop.sh</span></h3>
     <p><span class="k">Evidence</span> &mdash; Seen downstream (mac-gaming, orta-recomp s56): the session that closed the plan rolled over with a new launcher and, following session-rollover (&ldquo;When a plan is open, keep the position block&rdquo;), left out the <code>&lt;!-- plan:begin position --&gt;</code> markers. The supervisor still had the closed plan bound, ran <code>plan.sh sync</code> before its closed-plan check, and broke: <code>session-loop: broken reason=plan_invalid leg=sync</code>.</p>
