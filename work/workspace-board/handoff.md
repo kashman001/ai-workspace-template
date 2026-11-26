@@ -6,6 +6,27 @@ Read the TOP block only; older blocks are in handoff-archive.md. Forward
 Convention: docs/work-directory-conventions.md.
 -->
 
+# Session Handoff — 3 (2026-11-26)
+
+**Summary:** Executed plan 01-board waves 1–3 (nodes 01–09). `scripts/board.sh` now prints item, needs-me, inbox, loop, owner, plan, created-by and status columns, with `--json`, `--needs-me` and `--write-readme`; test-board 84/0. Rolled over proactively at 117K at the wave-3 boundary.
+
+**Shipped (branch `work/workspace-board`, not pushed):** 56b56b5 node 01 (`**Status:**` lines in 25 READMEs + create-work-item template), 7d9fc39 node 02 (tracer), 3391686 reconcile w1, 9c77206 nodes 04–06, b17f46c reconcile w2, 68a5495 nodes 08–09. Work nodes were built by subagents test-first; each verified on disk (tests under bash and /bin/bash; run-checks 48/0 in wave 1).
+
+**Decisions:** `decisions.md` 2026-11-26 — liveness reuse via `session_owner_live`; plan selection rule + deferred README cutover.
+
+**Current state:** frontier `10-html`. `work/README.md` has `board:begin/end items` markers but the table is still hand-kept (cutover in node 12). Plan notes (`plan.md` → Notes) queue three items for node 12: plan.sh `plans --json` unknown-status bug (needs a backlog card), H1 subtitles for context-decay and template-maintenance before cutover, fleet.sh text parsing fragility.
+
+**Open questions:** none for the user yet; node 15 (hitl) holds the stage-2 questions.
+
+**Suggested skills:** `tdd`, `plans` (reconcile), `writing-for-agents` (node 12 skill edits).
+
+**Key files:** `scripts/board.sh`, `scripts/tests/test-board.sh`, `work/workspace-board/spec.md`, `plans/01-board/`.
+
+Learnings:
+- `git add a b ignored-path` errors on the ignored path but still stages the others — a following `&&` step (e.g. `git reset`) then never runs.
+
+Inbox: none closed
+
 # Session Handoff — 2 (2026-11-26)
 
 **Summary.** Design session done. Settled the board's columns, outputs, status
@@ -35,11 +56,3 @@ Learnings:
 - concurrent-sessions' record still says `launch.mode: interactive` with a dead owner although the item is closed — the board's "unresumed pause" source (S7) will flag it; its chain may want closing.
 - The user asked why "PostToolUse:AskUserQuestion hook reported a problem" appears: that is the context-budget WARN injection (exit 2 is the only way to reach the model). The label reads like a failure; worth a backlog card if it confuses again.
 
-# Session Handoff — 2026-11-15 (session 1: scaffolded from the concurrent-sessions proposal)
-
-Created the item from a proposal that split the user's two areas: concurrency
-inside one item stays in `work/concurrent-sessions/`; tracking and
-orchestration across items is new and lives here. Recorded the one-loop rule
-in `work/concurrent-sessions/decisions.md`. No design work yet. Next: the
-interactive design session in `next-session.md`, after concurrent-sessions
-settles the helper role.
