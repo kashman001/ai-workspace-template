@@ -69,13 +69,13 @@
   <p class="lede">An adversarial pass over the template as a reusable, public starting point — plus a tracked
   backlog of the issues it surfaced. This file is the source of truth for template-improvement work; keep it current
   (see <a href="#maintaining">Maintaining this backlog</a>).</p>
-  <p class="meta">Reviewed 2026-06-24 · re-reviewed 2026-06-25 · Last updated 2026-11-08 · scope: all tracked files · repo: kashman001/ai-workspace-template (public)</p>
+  <p class="meta">Reviewed 2026-06-24 · re-reviewed 2026-06-25 · Last updated 2026-11-26 · scope: all tracked files · repo: kashman001/ai-workspace-template (public)</p>
 </div></header>
 
 <main class="wrap">
 
   <div class="scorecards">
-    <div class="sc"><div class="num">1</div><div class="lab">Open</div></div>
+    <div class="sc"><div class="num">3</div><div class="lab">Open</div></div>
     <div class="sc green"><div class="num">158</div><div class="lab">Resolved</div></div>
     <div class="sc blue"><div class="num">5</div><div class="lab">Decided</div></div>
     <div class="sc"><div class="num">0</div><div class="lab">Won't fix</div></div>
@@ -140,6 +140,14 @@
   <!-- ========================= MEDIUM ========================= -->
   <h2>Medium</h2>
 
+  <div class="find med">
+    <h3><span class="id">M52</span> <code>checkpoint</code> never runs <code>context-budget.sh close</code>, so the stop door is unused
+      <span class="sev med">Medium</span><span class="status open">Open</span><span class="area">skills/checkpoint/SKILL.md</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-11-26, concurrent-sessions s8 live trial: a loop child ended through the <code>checkpoint</code> skill and the supervisor logged <code>verdict=quit_plain</code>. <code>docs/context-budget.md</code> (&ldquo;Two doors out&rdquo;) and <code>skills/session-rollover/SKILL.md</code> say <code>checkpoint</code> ends through <code>scripts/context-budget.sh close</code>, which sets <code>session.ended.door = stop</code> (read as <code>quit_stop</code>); neither <code>skills/checkpoint/SKILL.md</code> nor the global <code>~/.claude/skills/checkpoint/SKILL.md</code> has that step. Calling <code>close</code> by hand gave <code>close: ok &hellip; door=stop</code> and <code>verdict=quit_stop</code>. Also: the workspace skill sets <code>disable-model-invocation: true</code>, so a Claude child's Skill call loaded the older global copy instead.</p>
+    <p><span class="k">Impact</span> &mdash; A deliberate stop is recorded as a plain quit: the ledger checks <code>close</code> runs are skipped, and the next <code>register</code> treats the session as abandoned instead of finished.</p>
+    <p><span class="k">Fix</span> &mdash; Add a final <code>close --check</code> / <code>close</code> step to <code>skills/checkpoint/SKILL.md</code> (when the session owns a work item); decide whether a loop child may invoke it (<code>disable-model-invocation</code>) and whether the global copy should be refreshed.</p>
+  </div>
+
 
 
 
@@ -154,6 +162,14 @@
     <p><span class="k">Evidence</span> &mdash; R5 (<code>work/external-tools-review/synthesis.md</code>, T3), accepted as later.</p>
     <p><span class="k">Impact</span> &mdash; Low today; grows if R1 (one owner, helpers report back) brings more parallel workers.</p>
     <p><span class="k">Fix</span> &mdash; Revisit after <code>work/concurrent-sessions/</code> settles R1.</p>
+  </div>
+
+  <div class="find low">
+    <h3><span class="id">L105</span> <code>test-jev.sh</code> aborts: a stub server misses its 5&thinsp;s start window
+      <span class="sev low">Low</span><span class="status open">Open</span><span class="area">scripts/tests/test-jev.sh</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-11-18, concurrent-sessions s6: <code>run-checks.sh</code> FAIL on <code>test-jev.sh</code> with &ldquo;stub server malformed did not start&rdquo;, then &ldquo;stub server requests did not start&rdquo; on rerun &mdash; a different stub each run, earlier stubs fine. Fails the same with the working tree stashed, so not caused by that session's changes.</p>
+    <p><span class="k">Impact</span> &mdash; Full <code>run-checks.sh</code> is red on this machine, masking real failures; <code>--fast</code> is unaffected.</p>
+    <p><span class="k">Fix</span> &mdash; Diagnose why <code>start_stub</code>'s 50&times;0.1&thinsp;s poll misses (slow <code>python3</code> start, port bind under sandbox?) before widening the window.</p>
   </div>
 
   <!-- ========================= DECISIONS ========================= -->
@@ -327,7 +343,9 @@
       <tr><td>2026-11-07</td><td>Refreshed every vendored upstream: Matt Pocock <code>49dd158</code> &rarr; <code>4ae2317</code>, Addy Osmani <code>1be8e34</code> &rarr; <code>353ae84</code>, pstack <code>978ca6e</code> &rarr; <code>c742dd6</code>, TypeSafe <code>65a39f3</code> &rarr; <code>302eea6</code> (v0.6.2, hand re-copy). No new stable skills taken. Two patches (<code>constraint-driven-development</code>, <code>create-verification-skill</code>) regenerated against the moved upstream text, same edits. The <code>code-review</code> patch stays: <code>mattpocock/skills#1242</code> closed <em>not planned</em>, so the sync&rsquo;s &ldquo;may have landed&rdquo; note is a false alarm. <code>why</code> re-checked by hand; upstream changes are poteto-mode/Cursor-only.</td></tr>
       <tr><td>2026-11-07</td><td>Vendored three new user-invoked pstack skills at <code>c742dd6</code>: <code>create-formal-verification-skill</code> (patched: no <code>statechart</code> dependency, generated skill at <code>skills/formal-verify-&lt;area&gt;/</code>), <code>maintain-formal-verification-skill</code>, <code>sharpen</code>; slash wrappers and Codex <code>openai.yaml</code> switches. Five other new upstream skills evaluated and left (<code>skill-packs-analysis.md</code> &rarr; &ldquo;Refresh evaluation&rdquo;). Always-loaded cost: +291 bytes of slash-command descriptions; model-invoked budget unchanged (7078/7500).</td></tr>
       <tr><td>2026-11-08</td><td>Pulled from origin without a card (PRs #67, #68): a reopened chain drops a closed <code>chain.plan</code> even when no other plan is open, so it no longer ends at once with <code>plan_closed</code> (<code>8247462</code>, P5e/P5f seen red first); the watchdog re-reads the record each tick, so a live child no longer pages <code>staged_alive</code> every interval (<code>0484174</code>, A3c seen red first). On pull, the binding rule's wording in the <code>session-loop.sh</code> header and <code>docs/context-budget.md</code> was brought in line. Loop suite 164/0. No scorecard change.</td></tr>
-</tbody>
+      <tr><td>2026-11-18</td><td>Added L105 (<code>test-jev.sh</code> stub-server start timeout, pre-existing).</td></tr>
+      <tr><td>2026-11-26</td><td>Added M52 (<code>checkpoint</code> skips the <code>close</code> stop door; found by the concurrent-sessions live trial).</td></tr>
+    </tbody>
   </table>
 
 </main>

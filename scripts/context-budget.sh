@@ -764,6 +764,11 @@ session_block_json() {  # $1 = seq -> this session's `session` block
      + {artifact:$af, registered_at:$ts, launcher_hash:$lh, user:$user, ended:null}'
 }
 
+# S7 refusal line. $1 = the action refused; reads the caller's $cur record.
+supervised_refusal() {
+  note "register: reason=supervised supervisor=$(printf '%s' "$cur" | jq -r '.chain.supervisor.pid // "?"') — work/$PROJECT is run by a live session loop; not bound ($1 refused). A helper: scripts/inbox.sh brief $PROJECT. To take over: stop the supervisor first (Ctrl-C the loop), then register --takeover"
+}
+
 # Liveness of a recorded owner: the pid is running AND started when the record
 # says (pids recycle). A record without a pid (registered from outside the
 # process tree: copilot-vscode, gemini, or a hook whose walk found nothing)
@@ -870,7 +875,11 @@ bind_record() {  # $1 = via (project|env|pending), $2 = seq the env demands or e
            && [ "$(printf '%s' "$owner" | jq -r '.pid_start // empty')" = "$RUNTIME_PID_START" ]; then
         action="adopted"     # same process, new session id: an in-place restart
       elif owner_live "$owner"; then
-        note "register: reason=owner_live owner=$loser — work/$PROJECT is measured, not owned by $RUNTIME-$SESSION_ID (--takeover to override)"
+        if ( QUIET=1 cmd_supervised ) >/dev/null 2>&1; then
+          supervised_refusal "bind"   # S7: --takeover would be refused too
+        else
+          note "register: reason=owner_live owner=$loser — work/$PROJECT is measured, not owned by $RUNTIME-$SESSION_ID (--takeover to override). A helper: scripts/inbox.sh brief $PROJECT"
+        fi
         return 0
       elif [ "$(printf '%s' "$owner" | jq -r '.ended.door // empty')" = stop ]; then
         action="minted"      # owner closed through the stop door: its session is
@@ -879,6 +888,15 @@ bind_record() {  # $1 = via (project|env|pending), $2 = seq the env demands or e
         action="adopted"     # owner dead: the number is kept, the slot is taken
       fi
     fi
+  fi
+  # S7 — while the item's supervisor is live (cmd_supervised's exit 0, nothing
+  # weaker), only the supervisor's own child — the TF_SESSION_PROJECT/
+  # TF_SESSION_SEQ pair it exports, matching this record — may change the owner.
+  # The owner refreshing itself is not a change. No override flag, by design.
+  if [ "$action" != refreshed ] && ( QUIET=1 cmd_supervised ) >/dev/null 2>&1 \
+     && ! { [ "${TF_SESSION_PROJECT:-}" = "$PROJECT" ] && [ "${TF_SESSION_SEQ:-}" = "$seen_seq" ]; }; then
+    supervised_refusal "$action"
+    return 0
   fi
   block=$(session_block_json "$seq")
   # Compare-and-set on what was just read: a record that moved in between is a
@@ -895,7 +913,12 @@ bind_record() {  # $1 = via (project|env|pending), $2 = seq the env demands or e
          takeover|adopted|minted) note "register: reason=$action loser=$loser seq=$seq" ;;
        esac
        note "register: bound work/$PROJECT seq=$seq via=$1 ($action)"
-       [ -n "$prompt" ] && [ "$QUIET" -eq 0 ] && printf '%s\n' "$prompt" ;;
+       [ -n "$prompt" ] && [ "$QUIET" -eq 0 ] && printf '%s\n' "$prompt"
+       # Backup signal only (concurrent-sessions S4): the launcher's inbox
+       # step is the mechanism, since the auto-register hook discards stdout.
+       local n=0 f
+       for f in "$WORKSPACE_ROOT/work/$PROJECT/inbox/"*.md; do [ -f "$f" ] && n=$((n + 1)); done
+       [ "$n" -gt 0 ] && echo "inbox: pending=$n" ;;
     1) note "register: work/$PROJECT/session-state.json changed underneath — not bound" ;;
     *) note "register: could not write work/$PROJECT/session-state.json — not bound" ;;
   esac

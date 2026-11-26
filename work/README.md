@@ -19,6 +19,7 @@ excluded by rule, not by oversight.
 
 | Work item | What it is | Status |
 |---|---|---|
+| [`workspace-board`](workspace-board/README.md) | One view of every work item: status, live session, loop, plan position, what needs you (absorbs L97) | Scaffolded — unblocked: concurrent-sessions helper role shipped |
 | [`automatic-session-rollover`](automatic-session-rollover/README.md) | Hands-free successor relaunch after a context-budget rollover | Dormant — shipped and merged; decision map fully drained |
 | [`jev-integration`](jev-integration/README.md) | Evaluate and, if it fits, integrate TypeSafe's Jev typed-decision model into the template | Finished (2026-09-27, s16) — shipped gated on a key, plan closed 18/18, spec approved, tickets 01–07 resolved |
 | [`kimi-k3-agent-integration`](kimi-k3-agent-integration/README.md) | Bring Kimi K3 (Moonshot) in as an agent runtime | Stalled since 2026-08-10 — waiting on the user's runtime choice (4 options in its launcher) |
@@ -27,7 +28,7 @@ excluded by rule, not by oversight.
 | [`context-memory-hardening`](context-memory-hardening/README.md) | Ship the accepted context/memory-engineering recommendations (L49, L50, M43, L51, D5) | Finished — tickets 01–05 done (L49, L50, M43, L51 resolved; D5 decided as ADR-0013); follow-up L52 on the backlog |
 | [`backlog-sweep`](backlog-sweep/README.md) | Close the open template backlog cards an agent can close (L85, L95, L96, L98; L86 via the user) as one parallel plan | Closed — plan 01-open-cards closed; L99 pruned, L100 kept |
 | [`clear-session-loop`](clear-session-loop/README.md) | Research whether `/clear` can drive the session loop across runtimes; spec it if so | Finished (2026-10-15, s6) — S13 shipped (L90), S4 retired, `/clear` probe FAIL ×2 → docs say "press `/clear`, then type `go`" (L92); follow-up L91 open |
-| [`concurrent-sessions`](concurrent-sessions/README.md) | Research whether several sessions can own parts of one work item at once | Scaffolded — research not started |
+| [`concurrent-sessions`](concurrent-sessions/README.md) | Research whether several sessions can own parts of one work item at once | Finished (2026-11-26, s8) — inbox + helper role shipped (S1–S12), live trial passed; found M52 (`checkpoint` skips `close`) |
 | [`html-kit`](html-kit/README.md) | Prototype a shared HTML kit so agents write content-only pages | Reopened 2026-10-21 for L103 (guide generator onto the kit); plans 01–04 closed, kit adopted in `docs/kit/` (TADR-0015) |
 | [`external-tools-review`](external-tools-review/README.md) | Evaluate REA, CLI-Anything, Claude Code redesigned Projects and Phonon-2 for what the template could adopt; one holistic synthesis | Scaffolded — research tracks T1–T4 next (s1) |
 | [`deep-seek-harness-eval`](deep-seek-harness-eval/README.md) | Study DeepSeek Harness (`deepseek-ai/deepseek-harness`) for practices this template could adopt | Finished (2026-10-08, s3) — all seven recommendations accepted, filed as backlog cards M46, M47, L66–L70 |

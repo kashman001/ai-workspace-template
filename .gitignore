@@ -45,6 +45,9 @@ work/*/.agent-dispatch/
 # A human's mode override for the next rollover (scripts/launch-next-session.sh).
 work/*/.hands-off
 work/*/.interactive
+# A half-written inbox entry (scripts/inbox.sh add writes .tmp-<id>.md, then
+# links it to <id>.md); a crash mid-write must never look like an entry.
+work/*/inbox/.tmp-*
 
 
 # Gemini CLI local telemetry (token counts for context-budget; grows per session)
@@ -72,6 +75,9 @@ graphify-out/
 # Session worktrees. These are nested git worktrees of THIS repo — tracking
 # them would commit a checkout into its own history.
 .claude/worktrees/
+# Helper worktrees (scripts/inbox.sh helper <item>), same reason; a neutral
+# name because helpers run on every runtime.
+.worktrees/
 
 # Office lock / owner files, written beside a document while it is open.
 # PowerPoint leaves them behind after a render.

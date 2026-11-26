@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc 3.14" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Concurrent Sessions — Research</title>
+  <style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    html {
+      color: #1a1a1a;
+      color: light-dark(#1a1a1a, #fdfdfd);
+      background-color: #fdfdfd;
+      background-color: light-dark(#fdfdfd, #1a1a1a);
+      color-scheme: light dark;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a, a:visited {
+      color: inherit;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid;
+      border-color: #e6e6e6;
+      border-color: light-dark(#e6e6e6, #4c4c4c);
+      color: #606060;
+      color: light-dark(#606060, #b6b6b6);
+    }
+    code {
+      white-space: pre-wrap;
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid currentColor;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid currentColor;
+      border-bottom: 1px solid currentColor;
+    }
+    th {
+      border-top: 1px solid currentColor;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    span.smallcaps{font-variant: small-caps;}
+    em, em em em, em em em em em {
+      font-style: italic;
+    }
+    em em, em em em em {
+      font-style: normal;
+    }
+    div.columns{display: flex; gap: 1.5em;}
+    div.column{flex: auto;}
+    @media screen {
+    div.columns{gap: min(4vw, 1.5em);}
+    div.column{overflow-x: auto;}
+    }
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    @media print {
+      html {
+        color-scheme: light only;
+      }
+      html, body, pre, code {
+        background-color: transparent;
+      }
+      body, a, a:visited, blockquote {
+        color: black;
+      }
+      pre, code {
+        padding: 0;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }  </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Concurrent Sessions — Research</h1>
+</header>
+<h1 id="research-the-helper-role-and-the-per-item-inbox">Research — the
+helper role and the per-item inbox</h1>
+<p>Work item: <code>work/concurrent-sessions/</code>. Drafted 2026-11-15
+(session 2 dispatch). Line numbers were re-read in the current files on
+that date.</p>
+<h2 id="summary">Summary</h2>
+<ul>
+<li>One loop per work item stays the rule. Anyone else looking at that
+item is a <strong>helper</strong>: it may read anything and may write to
+one file only, <code>work/&lt;item&gt;/inbox.md</code>.</li>
+<li>Helpers add short entries (a steer, a review finding, a note)
+through a small script. Nobody rewrites the file; the loop marks an
+entry done by adding a line.</li>
+<li>The loop’s next session sees the entries at start. Two hooks for
+that already reach every runtime: the bootstrap prompt, and the
+<code>register</code> call each session runs first.</li>
+<li>A steer added mid-session waits for the next session. Showing it
+sooner is possible on some runtimes but is left out of the first
+build.</li>
+<li>Main risk found: a helper that runs <code>register --project</code>
+while the loop is between sessions takes the empty slot and stops the
+loop. The first build must close that gap.</li>
+<li>The guard: tell the helper the rule, close the <code>register</code>
+gap, and add one Claude Code hook that refuses edits to owner files.
+Plan-state and other-runtime guards come later.</li>
+</ul>
+<h2 id="decided-constraints-not-re-opened-here">Decided constraints (not
+re-opened here)</h2>
+<p>From <code>decisions.md</code> (three 2026-11-15 notes):</p>
+<ol type="1">
+<li>At most one session loop per work item. Parallel streams become
+separate work items or isolated subagents.</li>
+<li>Helper sessions exist to (a) watch and steer a running loop and (c)
+review its output. One role: read anything, write only to one per-item
+inbox file. The loop’s next session reads the inbox at start. Helpers
+never write <code>next-session.md</code>, <code>handoff.md</code>,
+<code>session-state.json</code> or plan state.</li>
+<li>A loop’s plan stays optional; <code>session-loop.sh</code> is not
+changed for that.</li>
+</ol>
+<p>So this is no longer a go / no-go on several owners per item. That
+answer is already <strong>no-go</strong>, for the reasons in decision
+note 1. This document designs the helper role and the inbox. README
+success criterion 1 asks for the one-owner parts, so they are covered
+next: each part, and what the helper rule needs from it.</p>
+<h2 id="the-use-case">The use case</h2>
+<p>The user runs loops overnight without watching them. Later they want
+to look at a loop, change its direction, or review what it did, without
+stopping it. Today the only way to steer is to edit
+<code>next-session.md</code>, and every rollover replaces that file
+(<code>docs/work-directory-conventions.md:28</code>, “Replace —
+rewritten each rollover”). An edit made during a session is lost when
+the session rewrites the launcher. Subagents cannot fill this gap: a
+subagent belongs to the owner session and ends with it, while a helper
+is started by the user and works next to the loop.</p>
+<h2 id="the-one-owner-parts-and-what-the-helper-rule-means-for-each">The
+one-owner parts, and what the helper rule means for each</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Part</th>
+<th>Assumes one owner because</th>
+<th>What the helper rule needs</th>
+<th>Evidence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Record <code>session</code> / <code>seq</code></td>
+<td>one <code>session</code> block; <code>register</code> keeps a live
+owner and the second session is “measured, not owned”</td>
+<td>Nothing new while the owner is alive. <strong>Gap:</strong> between
+children the slot is empty, so a helper’s
+<code>register --project</code> fills it (see C)</td>
+<td><code>scripts/context-budget.sh:858,872-874</code>;
+<code>scripts/launch-next-session.sh:431</code></td>
+</tr>
+<tr>
+<td>Launcher <code>next-session.md</code></td>
+<td>replaced each rollover</td>
+<td>Helpers never write it. A steer goes to the inbox</td>
+<td><code>docs/work-directory-conventions.md:28,40-49</code></td>
+</tr>
+<tr>
+<td>Ledger <code>handoff.md</code></td>
+<td>top block must be this session’s number</td>
+<td>Helpers never write it. The owner records the entries it took in its
+own block</td>
+<td><code>scripts/launch-next-session.sh:380</code>;
+<code>scripts/context-budget.sh:1105</code></td>
+</tr>
+<tr>
+<td>Rollover (launcher)</td>
+<td>refuses <code>owner_live</code> / <code>not_owner</code></td>
+<td>Already safe: a helper cannot roll the item over</td>
+<td><code>scripts/launch-next-session.sh:266-273</code></td>
+</tr>
+<tr>
+<td><code>plan.sh start</code> and other state verbs</td>
+<td>write <code>status:</code> with no owner check</td>
+<td>Helpers never run them. Today nothing stops one (see D)</td>
+<td><code>scripts/plan.sh:502-523</code>
+(<code>fm_set … status doing</code> at :520)</td>
+</tr>
+<tr>
+<td><code>session-loop.sh</code></td>
+<td>one supervisor (<code>supervisor_live</code>), one child at a
+time</td>
+<td>Helpers never start or stop it. It is a natural place to print the
+count of unread entries</td>
+<td><code>scripts/session-loop.sh:127,375,481-486</code></td>
+</tr>
+<tr>
+<td>Stall guard</td>
+<td>counts any change under <code>work/&lt;item&gt;/</code> except
+README, launcher and ledger as progress</td>
+<td><code>inbox.md</code> must be excluded too, or a helper’s entry
+would hide a stalled session</td>
+<td><code>scripts/session-loop.sh:318-325,331-335</code></td>
+</tr>
+<tr>
+<td>One checkout</td>
+<td>shared git index and branch</td>
+<td>Helpers never <code>git add</code> or <code>git commit</code>; the
+owner commits <code>inbox.md</code> with its rollover</td>
+<td><code>work/workspace-board/decisions.md</code> (open
+requirement)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="a.-inbox-shape">A. Inbox shape</h2>
+<blockquote>
+<p><strong>Superseded 2026-11-17</strong> (<code>decisions.md</code>):
+the inbox is a folder, <code>work/&lt;item&gt;/inbox/</code>, one file
+per entry; handled entries move to <code>inbox/done/</code>. The
+single-file design below is kept for the record. See “External review”
+at the end.</p>
+</blockquote>
+<p><strong>Recommendation:</strong> use one file,
+<code>work/&lt;item&gt;/inbox.md</code>, tracked in git. Every writer,
+the owner included, only appends. All writes go through
+<code>scripts/inbox.sh</code> and take the existing <code>mkdir</code>
+lock.</p>
+<ul>
+<li><p><strong>Location:</strong>
+<code>work/&lt;item&gt;/inbox.md</code>, next to the launcher. A helper
+in a worktree must write to the main checkout’s copy. Resolve the path
+the same way the record is resolved
+(<code>scripts/context-budget.sh:26-40</code>,
+<code>resolve_workspace_root</code> via
+<code>git rev-parse --git-common-dir</code>). If not, the loop never
+sees the entry.</p></li>
+<li><p><strong>Entry format.</strong> Each entry is a block with a
+header line a script can parse:</p>
+<pre><code>### 20261115T221504Z-696beffa · steer · claude-696beffa
+Skip the HTML twin this session; the user will review the markdown first.</code></pre>
+<p>The id is the UTC time plus the first 8 characters of the writer’s
+session id. The kinds are <code>steer</code>, <code>review</code> and
+<code>note</code>. A <code>steer</code> asks the loop to change what it
+does next. A <code>review</code> is a finding on work already done. A
+<code>note</code> is for information only.</p></li>
+<li><p><strong>How an entry is marked done.</strong> The owner appends
+one line and does not edit the entry:
+<code>- consumed 20261115T221504Z-696beffa by #12: dropped the HTML step</code>.
+An entry is unread when its id has no <code>consumed</code>
+line.</p></li>
+<li><p><strong>Why not rewrite or move entries:</strong> moving an entry
+out means rewriting the file. A rewrite that overlaps a helper’s append
+loses the entry. An editor tool such as Claude’s Write or Edit rewrites
+the whole file even when the change looks like an append. So
+“append-only by convention” is not safe by itself. The script makes it
+safe.</p></li>
+<li><p><strong>Lock:</strong>
+<code>_session_record_lock &lt;path&gt;</code> locks
+<code>"$1.lock"</code> and is not tied to the record file
+(<code>scripts/lib/session-lib.sh:58-83</code>; poll 0.05 s, stale after
+10 s, <code>:45-49</code>). <code>inbox.sh</code> can lock
+<code>inbox.md.lock</code> with it. One caveat: its refusal text says
+“record” (<code>:54-56</code>). With only appends, the lock just stops
+two appends from mixing their text. It costs nothing, so take it rather
+than rely on <code>&gt;&gt;</code> alone (see Unverified).</p></li>
+<li><p><strong>Archive:</strong> not in the first build. Steers are
+written by hand and the file grows slowly. Later, the stop door
+(<code>close</code>) could move fully read entries to
+<code>inbox-archive.md</code> under the same lock.</p></li>
+</ul>
+<p>Rejected: one file per entry under <code>inbox/</code> with a move to
+<code>inbox/read/</code>. It needs no lock, but decision note 2 says “a
+single per-item inbox file”. It is the fallback if the user drops that
+wording. A <code>consumed:</code> field inside each entry was also
+rejected because it needs a rewrite.</p>
+<h2 id="b.-read-point">B. Read point</h2>
+<p>There are four candidates. The test is that it must reach the next
+loop session on all five runtimes.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Candidate</th>
+<th>Reaches</th>
+<th>Problem</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1. Bootstrap prompt (<code>launch-next-session.sh:393</code>)</td>
+<td>Every launched successor, every runtime (<code>:397-402</code>), and
+the hand-pasted prompt (<code>:411</code>)</td>
+<td>The wording is load-bearing (TADR-0003). Changing it means amending
+that ADR and two test suites that pin the text
+(<code>scripts/tests/test-launch-next-session.sh</code>,
+<code>test-emit-mode.sh</code>)</td>
+</tr>
+<tr>
+<td>2. <code>register</code>’s bind output</td>
+<td>Every session: step 1 of every launcher is
+<code>register --project</code>
+(<code>skills/session-rollover/SKILL.md:162-166</code>), so the agent
+sees its output on every runtime</td>
+<td>Messages go to stderr (<code>context-budget.sh:103</code>). Claude’s
+SessionStart hook keeps only stdout (<code>:898</code> prints the
+<code>/clear</code> prompt there). The count line must go to stdout as
+well</td>
+</tr>
+<tr>
+<td>3. SessionStart hook injection</td>
+<td>Claude; Copilot CLI/VS Code
+(<code>sessionStart</code>/<code>SessionStart</code> envelopes)</td>
+<td>Codex skips untrusted hooks silently
+(<code>docs/context-budget.md</code> “Vendor hook deployments”). Gemini
+and agy have no session-start event (adapters.conf). Not universal</td>
+</tr>
+<tr>
+<td>4. Supervisor between children (<code>session-loop.sh</code> after
+:455)</td>
+<td>The human watching the log</td>
+<td>The supervisor “never talks to a model” (<code>:10</code>), so it
+cannot tell the agent</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Recommendation:</strong> use 2 as the mechanism and add a
+short line to 1.</p>
+<ul>
+<li><code>register</code>, on a successful bind
+(<code>context-budget.sh:893-898</code>), prints
+<code>inbox: unread=&lt;n&gt; file=work/&lt;item&gt;/inbox.md — read and consume these before First actions step 2</code>
+to stdout when n &gt; 0. It costs one <code>grep</code>, stays
+non-blocking, and needs no ADR.</li>
+<li>The prompt adds a clause such as “…and continue from <strong>First
+actions</strong>, after any unread entries in
+<code>work/&lt;item&gt;/inbox.md</code>.” It covers sessions where
+register’s output scrolls by or is skipped. Ship this only with the
+TADR-0003 amendment; it is not needed for the first build.</li>
+<li>4 is a log line for the human:
+<code>session-loop: inbox unread=&lt;n&gt;</code>, printed before each
+child.</li>
+</ul>
+<p><strong>A steer that arrives mid-session</strong> waits for the next
+session. That is the decided behaviour (“the loop’s next session reads
+the inbox at start”). Sooner pickup through the per-turn check hook is
+possible on some runtimes (table below). But the hooks are
+escalation-only by design: one WARN and one STOP per session
+(<code>scripts/hooks/context-budget-hook-lib.sh:8,57</code>;
+<code>docs/context-budget.md</code> “Vendor hook deployments”). On Codex
+the check hook fires only at prompt submit. On Copilot it fires only at
+session start. Leave it for a later slice. If it is built, it needs its
+own once-per-entry stamp so it never uses up the WARN/STOP slot.</p>
+<h2 id="c.-helper-identity">C. Helper identity</h2>
+<p><strong>Recommendation:</strong> do not store a role. A helper is any
+session that is not the record’s <code>session</code>. TADR-0010 removed
+stored roles (<code>primary</code>/<code>auxiliary</code>/…) on purpose:
+“There are no roles, no locks and no stamps”
+(<code>docs/template-adr/0010-…md:35</code>; the <code>auxiliary</code>
+role was TADR-0005’s helper). So add no <code>register --helper</code>
+flag. Use the facts already on disk:</p>
+<ul>
+<li><strong>While the owner is alive,</strong>
+<code>register --project</code> already says so:
+<code>register: reason=owner_live … is measured, not owned by …</code>
+(<code>context-budget.sh:873</code>), and it returns without binding
+(<code>:874</code>). Add to that message: “you are a helper:
+<code>scripts/inbox.sh brief &lt;item&gt;</code>”.</li>
+<li><strong>Between two loop children the slot is empty, and this is the
+gap.</strong> At the bump the launcher writes
+<code>.session = null</code> (<code>launch-next-session.sh:431</code>).
+The supervisor consumes <code>staged</code> and only then starts the
+child (<code>session-loop.sh:369-375</code>). During the interactive
+pause, <code>staged</code> is still set and <code>session</code> is null
+(<code>:481-486</code>). In either window a helper’s
+<code>register --project</code> gets <code>filled</code>
+(<code>context-budget.sh:858</code>) and owns the loop’s number. When
+the loop’s own child starts, the supervisor refuses with
+<code>staged_invalid leg=spent</code>
+(<code>session-loop.sh:362-366</code>), or the child cannot bind, and
+the chain stops. <code>--project</code> comes before the env pair
+(<code>context-budget.sh:793-797</code>), so the env pair cannot rescue
+it. <strong>Fix:</strong> in <code>bind_record</code>, refuse
+<code>filled</code> when <code>chain.supervisor</code> is live (the same
+test as <code>cmd_supervised</code>, <code>:1025-1040</code>) unless
+<code>TF_SESSION_PROJECT</code>/<code>TF_SESSION_SEQ</code> match the
+record. The supervisor exports that pair to its child
+(<code>session-loop.sh:375</code>); a helper started by the user does
+not have it. The new note is <code>register: reason=supervised …</code>
+plus the helper pointer.</li>
+<li><strong>Gemini has no per-session id.</strong> It uses the fixed id
+<code>workspace</code> (<code>context-budget.sh:464</code>;
+<code>docs/context-budget.md:896</code>). A Gemini helper next to a
+Gemini owner reads as the owner (<code>refreshed</code>,
+<code>:864-865</code>). Rule: a helper must not run on Gemini when the
+owner does.</li>
+<li><strong>What the helper is told:</strong> the text is printed by
+<code>scripts/inbox.sh brief &lt;item&gt;</code>. It is one fixed
+string, kept in one place like the bootstrap prompt. It says: you are a
+helper on <code>&lt;item&gt;</code>; read anything; do not follow
+<code>next-session.md</code>’s START HERE (it belongs to the loop); do
+not run <code>register --project</code>,
+<code>launch-next-session.sh</code>, <code>session-loop.sh</code>,
+<code>plan.sh</code> state verbs,
+<code>context-budget.sh close|release</code>, or
+<code>git add|commit</code>; write only with
+<code>scripts/inbox.sh add --kind steer|review|note "&lt;text&gt;"</code>;
+to see whether a loop is running, use
+<code>context-budget.sh supervised --project &lt;item&gt;</code> and
+<code>plan.sh status</code>. <code>CONTEXT.md</code> gets a one-line
+pointer to it.</li>
+</ul>
+<h2 id="d.-guard-against-helper-writes-to-owner-files">D. Guard against
+helper writes to owner files</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Option</th>
+<th>Catches</th>
+<th>Misses</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Advisory brief (C)</td>
+<td>nothing on its own</td>
+<td>everything</td>
+<td>none; needed anyway</td>
+</tr>
+<tr>
+<td>Pre-commit / run-checks writer check</td>
+<td>—</td>
+<td>Helpers should not commit. Commits do not record which session made
+them. The hook is opt-in and is off here
+(<code>scripts/git-hooks/pre-commit:3-6</code>;
+<code>git config --get core.hooksPath</code> exits 1)</td>
+<td>low, but catches nothing</td>
+</tr>
+<tr>
+<td><code>register</code> <code>filled</code> fix (C)</td>
+<td>a helper taking the record slot, on any runtime</td>
+<td>—</td>
+<td>~10 lines + one test</td>
+</tr>
+<tr>
+<td><code>plan.sh</code> owner gate on state verbs</td>
+<td>a helper’s <code>start/done/…</code> on any runtime</td>
+<td>—</td>
+<td>moderate: plan.sh must work out which session is calling</td>
+</tr>
+<tr>
+<td>Claude <code>PreToolUse</code> deny hook on
+Write/Edit/MultiEdit/NotebookEdit</td>
+<td>a Claude helper editing <code>next-session.md</code>,
+<code>handoff.md</code>, <code>session-state.json</code>,
+<code>plans/**</code> while another session owns the item or a
+supervisor is live</td>
+<td>writes through Bash; other runtimes</td>
+<td>one shim + one <code>.claude/settings.json</code> entry, through the
+existing dispatcher</td>
+</tr>
+<tr>
+<td>Supervisor hash check at the interactive pause</td>
+<td>an owner file changed during the pause</td>
+<td>in-session writes; hands-off gaps last seconds</td>
+<td>low; weak</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Recommendation (cheapest set that catches
+something):</strong> the brief, the <code>register</code> fix and the
+Claude <code>PreToolUse</code> hook in the first build; the
+<code>plan.sh</code> gate in the second. The owner’s own subagents send
+the parent’s <code>session_id</code> (the dispatcher already relies on
+this for sidechains,
+<code>scripts/hooks/context-budget-hook.sh:110-111</code>), so they
+pass. The rule is “deny when the payload’s session id ≠ record
+<code>session.session_id</code> and (owner live or supervisor live)”.
+With no owner and no supervisor it allows the edit, so a person can
+still pick up an idle item.</p>
+<p><strong>How it is seen to fail on a bad case:</strong> add fixture
+tests in <code>scripts/tests/</code>. (1) Pipe a <code>PreToolUse</code>
+payload for session B, with
+<code>file_path=work/x/next-session.md</code>, into the hook against a
+record owned by a live session A. Expect a deny. The same payload for A
+expects allow. (2) Use a record with <code>chain.supervisor</code> set
+to a live pid, <code>session: null</code> and <code>staged</code> set,
+then run <code>register --project x</code> without the env pair. Expect
+“not bound” and the record unchanged. With the env pair, expect
+<code>filled</code>. Each test must first fail on current
+<code>main</code> (CONTEXT.md principle 4).</p>
+<h2 id="e.-the-interactive-pause-and-workspace-board">E. The interactive
+pause and workspace-board</h2>
+<ul>
+<li><strong>Interactive pause</strong>
+(<code>session-loop.sh:481-486</code>): this is when the user is most
+likely to steer, because nothing is running. An entry written now is
+read by the next child, so there is no race. Two changes: print
+<code>inbox unread=&lt;n&gt;</code> before “Press Enter…”, and rely on
+the C fix, because the pause is exactly when <code>session</code> is
+null and <code>staged</code> is set. A plan with only HITL nodes forces
+this mode (<code>:448-451</code>). That is when a review helper is most
+useful.</li>
+<li><strong>workspace-board:</strong> its stage-1 “needs me” list
+(<code>work/workspace-board/README.md</code>, Success criteria) can
+count unread entries with one parse. Unread <code>^### &lt;id&gt;</code>
+headers minus <code>- consumed &lt;id&gt;</code> lines need no lock to
+read. The two cases mean different things, so show them differently.
+While a loop is live, an unread entry is <strong>waiting for the
+loop</strong> (“steer pending”), not for the user. When there is no live
+owner and no supervisor, nothing will pick the entry up, so it is truly
+<strong>needs me</strong>. The <code>consumed … by #&lt;n&gt;</code>
+line lets the board show “taken by #12” as an acknowledgement. Stage 2’s
+“pause after current session” is the same pause, so the same rules
+apply.</li>
+</ul>
+<h2 id="f.-smallest-buildable-slice-tracer-bullet">F. Smallest buildable
+slice (tracer bullet)</h2>
+<ol type="1">
+<li><code>scripts/inbox.sh</code> with
+<code>add --project &lt;p&gt; --kind &lt;k&gt; &lt;text&gt;</code>,
+<code>list --project &lt;p&gt; [--unread]</code>,
+<code>consume --project &lt;p&gt; &lt;id&gt; --note &lt;text&gt;</code>
+and <code>brief &lt;p&gt;</code>. It resolves the root through the git
+common dir and appends under <code>_session_record_lock</code>. →
+verify: a test suite. Two <code>add</code> calls run in parallel give
+two whole entries. <code>consume</code> makes <code>list --unread</code>
+drop the entry. Run from a worktree, the script writes the main
+checkout’s file.</li>
+<li><code>register</code> prints <code>inbox: unread=&lt;n&gt;</code> to
+stdout on bind, and refuses <code>filled</code> under a live supervisor
+without the env pair. The owner_live note points to the brief. → verify:
+fixture (D-2), seen to fail first.</li>
+<li><code>session-loop.sh</code>: exclude <code>inbox.md</code> from
+both progress lists (:322, :334), and log
+<code>inbox unread=&lt;n&gt;</code> before each child and at the pause.
+→ verify: an extended <code>test-session-loop.sh</code> case, where a
+session that only adds an inbox entry still counts as a stall.</li>
+<li><code>skills/session-rollover/SKILL.md</code> First actions: “after
+<code>register</code>, take unread inbox entries; record each with
+<code>inbox.sh consume</code>; name them in the ledger block.”
+CONTEXT.md gets a one-line helper pointer.</li>
+<li>The Claude <code>PreToolUse</code> deny hook. → verify: fixture
+(D-1), seen to fail first.</li>
+</ol>
+<p>Later: the <code>plan.sh</code> owner gate, the TADR-0003 prompt
+clause, mid-session surfacing on runtimes with a per-turn hook,
+archiving at <code>close</code>, and pre-tool hooks on other
+runtimes.</p>
+<h2 id="per-runtime-table">Per-runtime table</h2>
+<table>
+<colgroup>
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+<col style="width: 20%" />
+</colgroup>
+<thead>
+<tr>
+<th>Runtime</th>
+<th>Session id for the entry stamp / helper test</th>
+<th>Next-session read (register line; prompt)</th>
+<th>Mid-session surfacing (check hook)</th>
+<th>Pre-write deny hook</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Claude Code</td>
+<td><code>CLAUDE_CODE_SESSION_ID</code> / payload
+<code>.session_id</code></td>
+<td>yes (SessionStart stdout + agent’s register)</td>
+<td><code>PostToolUse</code>, every tool call</td>
+<td><code>PreToolUse</code>: verified in vendor docs only, not in this
+repo</td>
+</tr>
+<tr>
+<td>Codex</td>
+<td><code>CODEX_THREAD_ID</code></td>
+<td>yes (agent’s register; SessionStart hook if trusted)</td>
+<td><code>UserPromptSubmit</code>: user prompts only, so not
+hands-off</td>
+<td>unverified</td>
+</tr>
+<tr>
+<td>Copilot CLI</td>
+<td><code>COPILOT_AGENT_SESSION_ID</code> / <code>.sessionId</code></td>
+<td>yes</td>
+<td><code>sessionStart</code> only, so no</td>
+<td>unverified</td>
+</tr>
+<tr>
+<td>Copilot VS Code</td>
+<td><code>VSCODE_TARGET_SESSION_LOG</code> basename</td>
+<td>yes (attended only)</td>
+<td><code>SessionStart</code> only, so no</td>
+<td>unverified</td>
+</tr>
+<tr>
+<td>Gemini CLI</td>
+<td>none: fixed <code>workspace</code></td>
+<td>yes (attended only)</td>
+<td><code>BeforeAgent</code>, per turn</td>
+<td>unverified; a Gemini helper next to a Gemini owner is not
+allowed</td>
+</tr>
+<tr>
+<td>opencode</td>
+<td><code>OPENCODE_SESSION_ID</code></td>
+<td>yes</td>
+<td><code>chat.message</code>, per message</td>
+<td>unverified</td>
+</tr>
+<tr>
+<td>Antigravity</td>
+<td><code>ANTIGRAVITY_CONVERSATION_ID</code></td>
+<td>yes (attended only)</td>
+<td><code>PreInvocation</code>, per invocation</td>
+<td>unverified</td>
+</tr>
+</tbody>
+</table>
+<p>Sources: <code>scripts/hooks/context-budget-adapters.conf</code>
+(rows), <code>docs/context-budget.md:892-896</code> (id vars), “Vendor
+hook deployments” (envelopes, trust, attended-only runtimes).</p>
+<h2 id="recommendation">Recommendation</h2>
+<p>Build the inbox as an append-only file written only through
+<code>scripts/inbox.sh</code>. Make <code>register</code> the read
+point. Treat “helper” as “not the record’s session”, with no stored
+role. Close the <code>register</code> <code>filled</code> gap under a
+live supervisor before anything else: it is the one way a well-meaning
+helper can stop a loop today. Guard owner files with the brief plus a
+Claude <code>PreToolUse</code> deny hook. Leave mid-session surfacing,
+the prompt change and the <code>plan.sh</code> gate for later. Next
+step: <code>/to-spec</code> from section F.</p>
+<h2 id="verification">Verification</h2>
+<p>Checked in this dispatch, read-only (<code>sed -n</code> /
+<code>grep -n</code> on the current tree):</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Claim</th>
+<th>Checked with</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Second session is “measured, not owned” and not bound</td>
+<td><code>sed -n 840,905p scripts/context-budget.sh</code></td>
+<td><code>:873</code> note, <code>:874</code> <code>return 0</code></td>
+</tr>
+<tr>
+<td><code>filled</code> when the record has no <code>session</code></td>
+<td>same</td>
+<td><code>:857-858</code></td>
+</tr>
+<tr>
+<td>Bump nulls <code>session</code></td>
+<td><code>grep -n '\.session = null' scripts/launch-next-session.sh</code></td>
+<td><code>431:   \| .session = null</code></td>
+</tr>
+<tr>
+<td>Supervisor refuses an owned successor number</td>
+<td><code>grep -n 'leg=spent' scripts/session-loop.sh</code></td>
+<td><code>:366</code> (check at <code>:364-366</code>)</td>
+</tr>
+<tr>
+<td><code>--project</code> comes before the env pair</td>
+<td><code>sed -n 783,800p scripts/context-budget.sh</code></td>
+<td><code>:795-797</code></td>
+</tr>
+<tr>
+<td>Supervisor exports the env pair to the child</td>
+<td><code>grep -n 'export TF_SESSION_PROJECT' scripts/session-loop.sh</code></td>
+<td><code>375</code></td>
+</tr>
+<tr>
+<td>Lock is generic <code>&lt;path&gt;.lock</code> via
+<code>mkdir</code></td>
+<td><code>grep -n lock scripts/lib/session-lib.sh</code></td>
+<td><code>:58-83</code>, doc <code>:45-49</code></td>
+</tr>
+<tr>
+<td>Launcher refuses a live non-owner</td>
+<td><code>sed -n 250,280p scripts/launch-next-session.sh</code></td>
+<td><code>:266-267</code> <code>owner_live</code>, <code>:273</code>
+<code>not_owner</code></td>
+</tr>
+<tr>
+<td>Bootstrap prompt text and per-runtime use</td>
+<td><code>grep -n prompt scripts/launch-next-session.sh</code></td>
+<td><code>:393</code>, <code>:397-402</code>, <code>:411</code></td>
+</tr>
+<tr>
+<td>Prompt is pinned by tests</td>
+<td><code>grep -rln 'continue from \*\*First actions' scripts/tests</code></td>
+<td><code>test-launch-next-session.sh</code>,
+<code>test-emit-mode.sh</code></td>
+</tr>
+<tr>
+<td>Stall guard ignores only README/launcher/ledger</td>
+<td><code>grep -n '"\$d/README.md"' scripts/session-loop.sh</code></td>
+<td><code>:322</code>, <code>:334</code></td>
+</tr>
+<tr>
+<td>Interactive pause and HITL switch</td>
+<td><code>grep -n 'Press Enter\|all(.kind == "hitl")' scripts/session-loop.sh</code></td>
+<td><code>:484</code>, <code>:448</code></td>
+</tr>
+<tr>
+<td><code>plan.sh start</code> has no owner check</td>
+<td><code>grep -n 'owner' scripts/plan.sh</code> → none;
+<code>sed -n 502,523p</code></td>
+<td>no match; <code>fm_set … doing</code> at <code>:520</code></td>
+</tr>
+<tr>
+<td>Register messages go to stderr; <code>/clear</code> prompt to
+stdout</td>
+<td><code>grep -n '^note()' …; sed -n 893-898</code></td>
+<td><code>:103</code> stderr; <code>:898</code> stdout</td>
+</tr>
+<tr>
+<td>Gemini fixed id</td>
+<td><code>grep -n '"workspace"' scripts/context-budget.sh</code></td>
+<td><code>464:    gemini)  echo "workspace"</code></td>
+</tr>
+<tr>
+<td>Hooks are escalation-only, 60 s throttle</td>
+<td><code>grep -n 'CHECK_EVERY\|escalat' scripts/hooks/context-budget-hook-lib.sh</code></td>
+<td><code>:8</code>, <code>:31</code>, <code>:57</code></td>
+</tr>
+<tr>
+<td>Check-hook events per runtime</td>
+<td><code>cat scripts/hooks/context-budget-adapters.conf</code></td>
+<td>rows as in the per-runtime table</td>
+</tr>
+<tr>
+<td>TADR-0010 dropped roles</td>
+<td><code>grep -n 'no roles' docs/template-adr/0010-…md</code></td>
+<td><code>:35</code></td>
+</tr>
+<tr>
+<td>Pre-commit is opt-in and off here</td>
+<td><code>scripts/git-hooks/pre-commit:3-6</code>;
+<code>git config --get core.hooksPath</code></td>
+<td>exit 1 (unset)</td>
+</tr>
+<tr>
+<td>Record is git-ignored (machine-local)</td>
+<td><code>git check-ignore -v work/concurrent-sessions/session-state.json</code></td>
+<td><code>.gitignore:36</code></td>
+</tr>
+<tr>
+<td>No inbox concept exists yet</td>
+<td><code>grep -rln inbox docs skills scripts</code></td>
+<td>only <code>scripts/tests/test-fleet-dispatch-records.sh</code>
+(unrelated)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="unverified">Unverified</h2>
+<ul>
+<li><del>The <code>filled</code> gap was found by reading the code, not
+by running it.</del> Since reproduced in a sandbox (see “Orchestrator
+spot-check”).</li>
+<li>The claim that a single <code>&gt;&gt;</code> append of a small
+block never mixes with another writer’s on local macOS/Linux files.
+POSIX guarantees this only for pipes, which is why the recommendation
+takes the lock anyway.</li>
+<li>Claude Code <code>PreToolUse</code> can deny a Write/Edit by exiting
+2 or returning a deny decision. This comes from vendor documentation and
+is not probed in this repo. The pre-tool hooks for Codex, Copilot,
+Gemini, opencode and Antigravity are not researched.</li>
+<li>Whether Claude subagent hook payloads always carry the parent’s
+<code>session_id</code>. This is inferred from the dispatcher’s
+sidechain comment (<code>context-budget-hook.sh:110-111</code>).</li>
+<li>Whether a Codex agent reliably sees <code>register</code>’s stdout
+or stderr in its tool output. This is assumed from the general
+shell-tool behaviour.</li>
+<li>The board’s two meanings for “unread” (steer pending vs needs me)
+are a proposal. The workspace-board item has not decided them.</li>
+</ul>
+<h2 id="orchestrator-spot-check-2026-11-15">Orchestrator spot-check
+(2026-11-15)</h2>
+<p>Re-checked by the orchestrating session (README success criterion
+2):</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Claim</th>
+<th>How checked</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bump nulls <code>session</code></td>
+<td><code>sed -n 428,433p scripts/launch-next-session.sh</code></td>
+<td><code>.session = null</code> at <code>:431</code> — confirmed</td>
+</tr>
+<tr>
+<td>Register fills an empty owner slot</td>
+<td><code>sed -n 852,862p scripts/context-budget.sh</code></td>
+<td><code>action="filled"</code> at <code>:858</code> — confirmed</td>
+</tr>
+<tr>
+<td><strong>The <code>filled</code> gap, run</strong></td>
+<td>Sandbox repo (copies of the scripts, <code>git init</code>, record
+with <code>.session = null</code>, <code>seq = 3</code>), then
+<code>context-budget.sh register --project probe</code> from an
+unrelated session</td>
+<td><code>register: bound work/probe seq=3 via=project (filled)</code>;
+record owner became that session — <strong>reproduced</strong></td>
+</tr>
+<tr>
+<td>The loop then refuses</td>
+<td>Existing test <code>scripts/tests/test-session-loop.sh</code> R6
+(record with an owned successor)</td>
+<td><code>exit 4</code>, <code>staged_invalid leg=spent</code> —
+confirmed by the test’s assertion</td>
+</tr>
+<tr>
+<td>Stall guard exclusions</td>
+<td><code>sed -n 320,336p scripts/session-loop.sh</code></td>
+<td>only README / next-session / handoff / handoff-archive excluded —
+confirmed</td>
+</tr>
+<tr>
+<td>Gemini fixed id</td>
+<td><code>sed -n 462,466p scripts/context-budget.sh</code></td>
+<td><code>gemini) echo "workspace"</code> at <code>:464</code> —
+confirmed</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Correction:</strong> the lock is <code>mkdir</code> on
+<code>main</code> (<code>scripts/lib/session-lib.sh:62</code>), but the
+unmerged branch <code>fix/session-lock-noclobber</code>
+(<code>005f835</code>) replaces it with a noclobber lock file.
+<code>scripts/inbox.sh</code> should call the session-lib lock helper,
+not <code>mkdir</code> directly, so it is right on either branch.</p>
+<p><strong>Gotcha found while checking:</strong> a
+<code>git worktree</code> is not a sandbox for these scripts —
+<code>resolve_workspace_root</code> follows
+<code>--git-common-dir</code> back to the main checkout
+(<code>scripts/context-budget.sh:32-43</code>), so <code>register</code>
+in a worktree acts on the main repo’s <code>work/</code>. Probes need a
+separate <code>git init</code> copy, as the test suites do.</p>
+<h2 id="external-review-2026-11-17">External review (2026-11-17)</h2>
+<p>Three outside agents reviewed this document read-only: Codex CLI,
+Copilot CLI with <code>gpt-6.1-terra</code>, and Copilot CLI with
+<code>gemini-3.8-flash</code>. All three: “sound with changes”.
+Findings, the orchestrator’s code checks and runtime-table corrections
+are in <code>external-reviews/synthesis.md</code>; raw reports are
+beside it. Changes the spec takes on:</p>
+<ol type="1">
+<li>Under a live supervisor, refuse <strong>every</strong> ownership
+change (<code>filled</code>, <code>adopted</code>,
+<code>takeover</code>, <code>minted</code>), not only
+<code>filled</code>, unless the caller has the supervisor’s env pair
+(<code>scripts/context-budget.sh:866,880</code>).</li>
+<li>An entry is marked done only once acted on, not when the session
+starts.</li>
+<li>The inbox check is its own startup step (bootstrap prompt / First
+actions), not only the <code>register</code> output, which the
+auto-register hook discards
+(<code>context-budget-hook.sh:139-141</code>).</li>
+<li>Unread steers override the launcher’s plan.</li>
+<li>The guard is advisory on most runtimes and does not stop shell
+writes; the brief says so.</li>
+<li>Inbox is a folder, one file per entry (decision 2026-11-17), which
+removes the lock, parser, id-collision and lock-file findings.</li>
+<li>Copilot CLI has <code>preToolUse</code> (deny),
+<code>postToolUse</code> and <code>userPromptSubmitted</code> per the
+reviewers’ reading of its docs — unverified here; the per-runtime table
+above predates this.</li>
+</ol>
+</body>
+</html>

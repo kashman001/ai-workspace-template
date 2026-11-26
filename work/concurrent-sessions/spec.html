@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc 3.14" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Concurrent Sessions — Spec</title>
+  <style>
+    /* Default styles provided by pandoc.
+    ** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+    */
+    html {
+      color: #1a1a1a;
+      color: light-dark(#1a1a1a, #fdfdfd);
+      background-color: #fdfdfd;
+      background-color: light-dark(#fdfdfd, #1a1a1a);
+      color-scheme: light dark;
+    }
+    body {
+      margin: 0 auto;
+      max-width: 36em;
+      padding-left: 50px;
+      padding-right: 50px;
+      padding-top: 50px;
+      padding-bottom: 50px;
+      hyphens: auto;
+      overflow-wrap: break-word;
+      text-rendering: optimizeLegibility;
+      font-kerning: normal;
+    }
+    @media (max-width: 600px) {
+      body {
+        font-size: 0.9em;
+        padding: 12px;
+      }
+      h1 {
+        font-size: 1.8em;
+      }
+    }
+    p {
+      margin: 1em 0;
+    }
+    a, a:visited {
+      color: inherit;
+    }
+    img {
+      max-width: 100%;
+    }
+    svg {
+      height: auto;
+      max-width: 100%;
+    }
+    h1, h2, h3, h4, h5, h6 {
+      margin-top: 1.4em;
+    }
+    h5, h6 {
+      font-size: 1em;
+      font-style: italic;
+    }
+    h6 {
+      font-weight: normal;
+    }
+    ol, ul {
+      padding-left: 1.7em;
+      margin-top: 1em;
+    }
+    li > ol, li > ul {
+      margin-top: 0;
+    }
+    blockquote {
+      margin: 1em 0 1em 1.7em;
+      padding-left: 1em;
+      border-left: 2px solid;
+      border-color: #e6e6e6;
+      border-color: light-dark(#e6e6e6, #4c4c4c);
+      color: #606060;
+      color: light-dark(#606060, #b6b6b6);
+    }
+    code {
+      white-space: pre-wrap;
+      font-family: Menlo, Monaco, Consolas, 'Lucida Console', monospace;
+      font-size: 85%;
+      margin: 0;
+      hyphens: manual;
+    }
+    pre {
+      margin: 1em 0;
+      overflow: auto;
+    }
+    pre code {
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: normal;
+    }
+    .sourceCode {
+     background-color: transparent;
+     overflow: visible;
+    }
+    hr {
+      border: none;
+      border-top: 1px solid currentColor;
+      height: 1px;
+      margin: 1em 0;
+    }
+    table {
+      margin: 1em 0;
+      border-collapse: collapse;
+      width: 100%;
+      overflow-x: auto;
+      display: block;
+      font-variant-numeric: lining-nums tabular-nums;
+    }
+    table caption {
+      margin-bottom: 0.75em;
+    }
+    tbody {
+      margin-top: 0.5em;
+      border-top: 1px solid currentColor;
+      border-bottom: 1px solid currentColor;
+    }
+    th {
+      border-top: 1px solid currentColor;
+      padding: 0.25em 0.5em 0.25em 0.5em;
+    }
+    td {
+      padding: 0.125em 0.5em 0.25em 0.5em;
+    }
+    header {
+      margin-bottom: 4em;
+      text-align: center;
+    }
+    #TOC li {
+      list-style: none;
+    }
+    #TOC ul {
+      padding-left: 1.3em;
+    }
+    #TOC > ul {
+      padding-left: 0;
+    }
+    #TOC a:not(:hover) {
+      text-decoration: none;
+    }
+    span.smallcaps{font-variant: small-caps;}
+    em, em em em, em em em em em {
+      font-style: italic;
+    }
+    em em, em em em em {
+      font-style: normal;
+    }
+    div.columns{display: flex; gap: 1.5em;}
+    div.column{flex: auto;}
+    @media screen {
+    div.columns{gap: min(4vw, 1.5em);}
+    div.column{overflow-x: auto;}
+    }
+    div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+    /* The extra [class] is a hack that increases specificity enough to
+       override a similar rule in reveal.js */
+    ul.task-list[class]{list-style: none;}
+    ul.task-list li input[type="checkbox"] {
+      font-size: inherit;
+      width: 0.8em;
+      margin: 0 0.8em 0.2em -1.6em;
+      vertical-align: middle;
+    }
+    @media print {
+      html {
+        color-scheme: light only;
+      }
+      html, body, pre, code {
+        background-color: transparent;
+      }
+      body, a, a:visited, blockquote {
+        color: black;
+      }
+      pre, code {
+        padding: 0;
+      }
+      p, h2, h3 {
+        orphans: 3;
+        widows: 3;
+      }
+      h2, h3, h4 {
+        page-break-after: avoid;
+      }
+    }  </style>
+</head>
+<body>
+<header id="title-block-header">
+<h1 class="title">Concurrent Sessions — Spec</h1>
+</header>
+<!--
+Effort-level spec for work/concurrent-sessions/ — distinct from root SPEC.md
+(product-level Z0). Convention: docs/agents/issue-tracker.md → "Spec conventions".
+-->
+<h1 id="spec-helper-sessions-and-the-per-item-inbox">Spec — Helper
+sessions and the per-item inbox</h1>
+<p>Status: approved Approved-by: Kashif Siddiqui (2026-11-17, session 5)
+Date: 2026-11-17 Spec-of-record: —</p>
+<p>Built on <code>research.md</code> (§F, plus “External review”) and
+<code>decisions.md</code>.</p>
+<h2 id="problem">Problem</h2>
+<p>The user runs session loops overnight without watching them. Later
+they want to open another session next to a running loop to
+<strong>watch it, steer it, or review its output</strong>, without
+stopping it. Today that fails in two ways:</p>
+<ol type="1">
+<li><strong>Steers get lost.</strong> The only steering channel is
+editing <code>next-session.md</code>, and every rollover replaces that
+file.</li>
+<li><strong>A helper can stop the loop.</strong> Under a running loop, a
+second session that runs
+<code>context-budget.sh register --project &lt;item&gt;</code> can
+become the owner: <code>filled</code> between children,
+<code>adopted</code> after a crash, or <code>takeover</code> with the
+flag. The supervisor then refuses
+(<code>staged_invalid leg=spent</code>) and the chain stops. Reproduced
+in a sandbox (<code>research.md</code>, “Orchestrator spot-check”).</li>
+</ol>
+<h2 id="decided-not-re-opened">Decided (not re-opened)</h2>
+<p>From <code>decisions.md</code>:</p>
+<ul>
+<li><strong>One loop per work item.</strong> Two loops running at the
+same time on one item is ruled out. Loops on different items still run
+side by side.</li>
+<li><strong>Helpers own nothing.</strong> A helper is any session that
+is not the item’s recorded owner. It may read anything and writes only
+to the item’s inbox.</li>
+<li><strong>The inbox is a folder,</strong> one file per entry.</li>
+<li>A loop’s plan stays optional.</li>
+</ul>
+<h2 id="terms">Terms</h2>
+<ul>
+<li><strong>Owner:</strong> the session named in
+<code>work/&lt;item&gt;/session-state.json</code>
+(<code>session</code>), or the child the supervisor is about to
+start.</li>
+<li><strong>Helper:</strong> any other session working on the item. No
+stored role: “not the owner” is the whole test (TADR-0010).</li>
+<li><strong>Entry:</strong> one file in
+<code>work/&lt;item&gt;/inbox/</code>, holding a <code>steer</code>,
+<code>review</code> or <code>note</code>.</li>
+<li><strong>Pending:</strong> an entry still in <code>inbox/</code> (not
+yet moved to <code>inbox/done/</code>).</li>
+</ul>
+<h2 id="requirements">Requirements</h2>
+<ul>
+<li><p><strong>S1 — Inbox folder.</strong> Entries live in
+<code>work/&lt;item&gt;/inbox/&lt;id&gt;.md</code>, tracked in git.
+<code>&lt;id&gt;</code> is
+<code>&lt;UTC yyyymmddThhmmssZ&gt;-&lt;first 8 chars of session id&gt;-&lt;4 random hex&gt;</code>.
+A file holds three header lines and the text:</p>
+<pre><code>kind: steer
+from: claude-696beffa
+created: 2026-11-17T22:15:04Z
+
+Skip the HTML twin this session; the user will review the markdown first.</code></pre>
+<p>Kinds: <code>steer</code> (change what the loop does next),
+<code>review</code> (a finding on finished work), <code>note</code>
+(information only).</p></li>
+<li><p><strong>S2 — <code>scripts/inbox.sh</code>.</strong> One script
+owns every inbox write. It resolves the workspace root through the git
+common dir, so a helper in a worktree writes to the main checkout’s
+inbox (same as <code>resolve_workspace_root</code>,
+<code>scripts/context-budget.sh:26-40</code>).</p>
+<ul>
+<li><code>add --project &lt;p&gt; --kind &lt;k&gt; &lt;text&gt;</code>:
+writes a temp file inside <code>inbox/</code>, then <code>mv</code>s it
+to <code>&lt;id&gt;.md</code>. No lock is needed: helpers only ever
+create new files.</li>
+<li><code>list --project &lt;p&gt; [--all]</code>: pending entries,
+oldest first (<code>--all</code> adds done ones).</li>
+<li><code>done --project &lt;p&gt; &lt;id&gt; --session &lt;n&gt; --note &lt;text&gt;</code>
+and
+<code>decline --project &lt;p&gt; &lt;id&gt; --session &lt;n&gt; --note &lt;text&gt;</code>:
+owner only. Appends one <code>done: #&lt;n&gt; — &lt;text&gt;</code> (or
+<code>declined: …</code>) line to the entry and moves it to
+<code>inbox/done/</code>.</li>
+<li><code>count --project &lt;p&gt;</code>: number of pending entries,
+for scripts and the board.</li>
+<li><code>brief &lt;p&gt;</code>: prints the helper brief (S6).</li>
+<li><code>helper &lt;p&gt;</code>: sets up the helper’s own checkout and
+prints where it is (S11).</li>
+</ul></li>
+<li><p><strong>S3 — An entry is closed only once it has been
+handled.</strong> The owner runs <code>done</code> or
+<code>decline</code> after it has acted on the entry (for example once
+the launcher or ledger reflects it), not when it reads the entry. An
+entry the session did not get to stays pending, and the next session
+sees it again.</p></li>
+<li><p><strong>S4 — Every loop session checks the inbox at start, as its
+own step.</strong></p>
+<ul>
+<li><code>skills/session-rollover/SKILL.md</code>: the launcher
+template’s First actions gains a step right after <code>register</code>,
+and this step is never skippable: “run
+<code>scripts/inbox.sh list --project &lt;item&gt;</code>; handle
+pending entries before START HERE”. The step must not depend on
+<code>register</code>’s output, because the auto-register hook discards
+it (<code>scripts/hooks/context-budget-hook.sh:139-141</code>) and
+launchers may skip <code>register</code>.</li>
+<li><code>register</code>, on a successful bind, also prints
+<code>inbox: pending=&lt;n&gt;</code> to <strong>stdout</strong> when n
+&gt; 0. That is a backup signal, not the mechanism.</li>
+<li>The ledger block names each entry the session closed, with its
+disposition.</li>
+</ul></li>
+<li><p><strong>S5 — Pending steers override the launcher.</strong> The
+rollover skill states that a pending <code>steer</code> takes priority
+over <code>next-session.md</code>’s START HERE. The session revises its
+own work for that session, and the next launcher it writes, to
+match.</p></li>
+<li><p><strong>S6 — Helper brief.</strong>
+<code>scripts/inbox.sh brief &lt;item&gt;</code> prints one fixed text,
+kept in one place. It says: you are a helper on
+<code>&lt;item&gt;</code>; read anything; do not follow
+<code>next-session.md</code> (it belongs to the loop); do not run
+<code>register --project</code>, <code>launch-next-session.sh</code>,
+<code>session-loop.sh</code>, <code>plan.sh</code> state verbs,
+<code>context-budget.sh close|release</code>, or
+<code>git add|commit</code>; work in the checkout
+<code>inbox.sh helper &lt;item&gt;</code> gives you (S11); write only
+with <code>scripts/inbox.sh add</code>; read code in the main checkout,
+because a worktree may be behind; check the loop with
+<code>context-budget.sh supervised --project &lt;item&gt;</code>. The
+brief says plainly that <strong>these rules are advisory</strong>: on
+most runtimes nothing stops a helper from writing other files.
+<code>register</code>’s <code>owner_live</code> note and the new
+<code>supervised</code> note (S7) both point to the brief.
+<code>CONTEXT.md</code> gets a one-line pointer.</p></li>
+<li><p><strong>S7 — No helper can become owner of a supervised
+item.</strong> In <code>bind_record</code>, while
+<code>chain.supervisor</code> is live (the same test as
+<code>cmd_supervised</code>), refuse <strong>every</strong> change of
+owner (<code>filled</code>, <code>adopted</code>, <code>minted</code>,
+<code>takeover</code>) unless the caller carries
+<code>TF_SESSION_PROJECT</code>/<code>TF_SESSION_SEQ</code> matching the
+record (the pair the supervisor exports to its child,
+<code>scripts/session-loop.sh:375</code>). <code>refreshed</code> (the
+owner itself) stays allowed. The refusal prints
+<code>register: reason=supervised …</code>, the brief pointer, and “stop
+the supervisor first to take over”. The record is unchanged. There is no
+override flag, deliberately: to take over by hand, stop the supervisor
+(Ctrl-C the loop) and run <code>register --takeover</code>. A flag would
+be one a helper could copy.</p></li>
+<li><p><strong>S8 — Supervisor.</strong>
+<code>session-loop.sh</code>:</p>
+<ul>
+<li>excludes <code>work/&lt;item&gt;/inbox/</code> from both progress
+checks (<code>:322</code>, <code>:334</code>), so a helper’s entry never
+hides a stalled session. A session whose only output is closing inbox
+entries counts as a stall, the same as one that only touches the
+launcher and ledger.</li>
+<li>logs <code>inbox pending=&lt;n&gt;</code> before each child and
+before “Press Enter…” at the interactive pause.</li>
+</ul></li>
+<li><p><strong>S9 — Commits.</strong> Helpers never stage or commit. The
+owner commits <code>inbox/</code> changes with its rollover commit. An
+entry added after the owner’s <code>git add</code> stays uncommitted and
+is picked up by the next commit; that is accepted.</p></li>
+<li><p><strong>S10 — Git hygiene.</strong> <code>.gitignore</code>
+ignores the temp files <code>inbox.sh add</code> writes, so a crash
+mid-write never shows up as an entry or as progress.</p></li>
+<li><p><strong>S11 — Helpers work in their own checkout.</strong>
+<code>scripts/inbox.sh helper &lt;item&gt;</code> gives the helper a
+separate git worktree at <code>.worktrees/helper-&lt;item&gt;/</code> (a
+neutral name, since helpers run on any runtime; <code>.gitignore</code>
+gains <code>.worktrees/</code>), detached at the main checkout’s current
+<code>HEAD</code>, and prints its path and the brief. Start the helper
+session in that directory. An edit the helper makes by mistake lands in
+that copy, never in the loop’s checkout; <code>inbox.sh add</code> still
+writes to the main checkout’s inbox (S2). This works the same on every
+runtime, with no hooks.</p>
+<ul>
+<li>If the worktree exists and has no local changes, it is moved to the
+current <code>HEAD</code>. If it has local changes, it is left alone and
+the command says so; it never discards them.</li>
+<li>It does not stop a helper that writes into the main checkout by full
+path; that stays advisory (Known limits). The coordination scripts still
+resolve the worktree to the main checkout, so S7 still guards
+<code>register</code>.</li>
+</ul></li>
+<li><p><strong>S12 — Usage docs.</strong> The new script and behaviour
+are documented where the workspace keeps subsystem references
+(<code>docs/</code>, indexed in <code>docs/README.md</code>):</p>
+<ul>
+<li><strong>New <code>docs/inbox.md</code></strong> — what the inbox and
+helpers are; every <code>inbox.sh</code> verb with an example
+(<code>add</code>, <code>list</code>, <code>done</code>,
+<code>decline</code>, <code>count</code>, <code>brief</code>,
+<code>helper</code>); the entry format and id; how to start a helper
+(<code>inbox.sh helper &lt;item&gt;</code>); what the loop does with
+entries (S3–S5); the advisory limits and the Gemini limit.</li>
+<li><strong><code>docs/context-budget.md</code></strong> — “Who owns a
+work item” and “Verbs and reason codes” gain the S7 refusal
+(<code>reason=supervised</code>) and how to take over (stop the
+supervisor first); “The supervisor” gains the inbox exclusion and the
+<code>inbox pending=</code> log line (S8); <code>register</code>’s
+<code>inbox: pending=&lt;n&gt;</code> line is listed.</li>
+<li><strong><code>docs/README.md</code></strong> lists
+<code>docs/inbox.md</code>; <code>docs/workspace-structure.md</code>
+lists <code>scripts/inbox.sh</code> and <code>inbox/</code> in the
+work-directory layout; <code>docs/work-directory-conventions.md</code>
+“Required and optional files” lists <code>inbox/</code>.</li>
+<li><strong><code>scripts/inbox.sh --help</code></strong> prints the
+verbs, and the header comment lists exit codes, per the agent-facing CLI
+contract in <code>docs/workspace-structure.md</code>.</li>
+</ul></li>
+</ul>
+<h2 id="known-limits-documented-not-fixed-here">Known limits
+(documented, not fixed here)</h2>
+<ul>
+<li><strong>Gemini cannot tell a helper from an owner.</strong> Gemini
+CLI uses the fixed session id <code>workspace</code>
+(<code>scripts/context-budget.sh:464</code>). The brief says: do not run
+a Gemini helper next to a Gemini owner.</li>
+<li><strong>The helper rules are advisory</strong> except S7. S11 keeps
+a helper’s accidental edits out of the loop’s checkout, but a helper
+that writes there by full path is not stopped, on any runtime.</li>
+</ul>
+<h2 id="non-goals-later-slices">Non-goals (later slices)</h2>
+<ul>
+<li>A pre-tool deny hook against helper edits to owner files (the
+research’s Claude <code>PreToolUse</code> hook). Left out of the first
+slice: two reviewers advised it, it misses shell writes and other
+runtimes, and Copilot CLI may load the same hook (unverified). S11
+covers the accidental case portably. Revisit with a probe.</li>
+<li>A supervisor check that pauses when files outside
+<code>inbox/</code> changed between sessions (catches helper edits after
+the fact; misses edits made while an owner session runs).</li>
+<li>A <code>plan.sh</code> owner gate on state verbs.</li>
+<li>Showing a steer mid-session through per-turn hooks.</li>
+<li>A bootstrap-prompt clause about the inbox (needs a TADR-0003
+amendment and changes to two pinned test suites).</li>
+<li>Archiving <code>inbox/done/</code> when a work item closes.</li>
+<li>The workspace-board display (“steer pending” vs “needs me”). The
+board uses <code>inbox.sh count</code>.</li>
+</ul>
+<h2 id="testability">Testability</h2>
+<p>Each check is seen to fail on current <code>main</code> before the
+change (CONTEXT.md principle 4). Probes run in a copied sandbox
+(<code>git init</code> copy), never a worktree: the scripts resolve a
+worktree back to the main checkout.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Req</th>
+<th>Check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S1, S2</td>
+<td><code>scripts/tests/test-inbox.sh</code>: <code>add</code> writes
+one well-formed file; 20 parallel <code>add</code>s give 20 distinct
+files; two <code>add</code>s from one session in the same second get
+different ids; <code>done</code> moves the entry and <code>list</code>
+drops it; run from a worktree, the entry lands in the main checkout</td>
+</tr>
+<tr>
+<td>S3</td>
+<td>test: an entry with no <code>done</code>/<code>decline</code> is
+still listed by a second <code>list</code></td>
+</tr>
+<tr>
+<td>S4, S5</td>
+<td>rollover skill and launcher template contain the step;
+<code>register</code> with one pending entry prints
+<code>inbox: pending=1</code> on stdout (test)</td>
+</tr>
+<tr>
+<td>S6</td>
+<td><code>inbox.sh brief x</code> output names <code>inbox.sh add</code>
+and the word “advisory” (test)</td>
+</tr>
+<tr>
+<td>S7</td>
+<td><code>test-context-budget</code> cases: live supervisor +
+<code>session: null</code> + no env pair → not bound, record unchanged;
+same with the env pair → <code>filled</code>; dead owner + live
+supervisor → not bound; <code>--takeover</code> + live supervisor → not
+bound</td>
+</tr>
+<tr>
+<td>S8</td>
+<td><code>test-session-loop.sh</code> case: a child that only adds an
+inbox entry counts as a stall; log contains
+<code>inbox pending=</code></td>
+</tr>
+<tr>
+<td>S10</td>
+<td><code>git check-ignore</code> matches a temp file name and
+<code>.worktrees/helper-x/</code></td>
+</tr>
+<tr>
+<td>S11</td>
+<td><code>test-inbox.sh</code>: <code>helper x</code> creates a worktree
+at the main checkout’s <code>HEAD</code>; a file written there does not
+appear in the main checkout; <code>inbox.sh add</code> run there lands
+in the main checkout’s inbox; a second <code>helper x</code> with a
+local change in the worktree keeps the change</td>
+</tr>
+<tr>
+<td>S12</td>
+<td><code>inbox.sh --help</code> exits 0 and names every verb (test);
+<code>docs/inbox.md</code> names every verb <code>--help</code> lists
+(test greps both); <code>docs/README.md</code> links
+<code>inbox.md</code></td>
+</tr>
+</tbody>
+</table>
+</body>
+</html>

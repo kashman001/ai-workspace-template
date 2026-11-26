@@ -178,6 +178,7 @@ a gap the next session notes. Under `session-loop.sh`, a quit closes the chain
 | `spec.md` | Required when "done" is debatable | The effort's spec/PRD — skeleton, when-required rule, approval flow, and external-tracker (spec-of-record) handling: `docs/agents/issue-tracker.md` → "Spec conventions". Distinct from root `SPEC.md` (product-level Z0). **No spec → success criteria go in a `## Success criteria` section of `README.md`.** |
 | `verification.md` | Recommended when there's anything to verify | The evidence behind "done": test plan (before) + results (after) in one file (skeleton below). |
 | `uat.md` | Recommended when a human other than the author must judge the result | The **validation** evidence: who tests, against which spec items, and the verdict (skeleton below). |
+| `inbox/` (+ `inbox/done/`) | Optional | Entries from helper sessions for the loop owner, one file each, written only by `scripts/inbox.sh`; closed entries move to `done/`. See `docs/inbox.md`. |
 | `briefs/<audience>-vN.md` | Optional | Sealed, versioned export of project state to an out-of-workspace agent (see "Portable agent brief" below). |
 
 Keep everything else (state trackers, registries, run logs, specs) named for

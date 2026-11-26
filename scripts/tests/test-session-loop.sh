@@ -96,7 +96,7 @@ bump() {  # $1 = delta, $2 = disposition, $3 = staged.by ("" = nothing staged)
     --arg d "$1" --arg me "$me" --arg disp "$2" --arg by "$3"
 }
 case "${STUB_BEHAVIOUR:-quit}" in
-  stage|stage-commit|stage-bookkeeping|stage-plan|stage-edit)
+  stage|stage-commit|stage-bookkeeping|stage-plan|stage-edit|stage-inbox-add|stage-inbox-close)
     register
     printf '# launcher (session %s, %s)\n' "$me" "$RANDOM$RANDOM" > "$W/next-session.md"
     # stage-plan keeps the launcher's position markers: what the supervisor's `plan.sh sync` writes between
@@ -105,7 +105,15 @@ case "${STUB_BEHAVIOUR:-quit}" in
     [ "$STUB_BEHAVIOUR" = stage-commit ] && printf 'work %s\n' "$me" >> "$STUB_MAIN/src.txt"
     # stage-edit: the work is a file in the work directory, left uncommitted (a planning session)
     [ "$STUB_BEHAVIOUR" = stage-edit ] && printf 'decision %s\n' "$me" >> "$W/decisions.md"
-    case "$STUB_BEHAVIOUR" in stage-commit|stage-bookkeeping) git -C "$STUB_MAIN" add -A; git -C "$STUB_MAIN" commit -qm "session $me" ;; esac
+    # stage-inbox-add: a helper's entry lands, uncommitted, while the session runs
+    [ "$STUB_BEHAVIOUR" = stage-inbox-add ] && mkdir -p "$W/inbox" \
+      && printf 'kind: note\nfrom: claude-helper\ncreated: x\n\nnote %s\n' "$me" > "$W/inbox/20260101T00000${me}Z-helper-abcd.md"
+    # stage-inbox-close: the session's only work is closing one pending entry, committed
+    if [ "$STUB_BEHAVIOUR" = stage-inbox-close ]; then
+      e="$(ls "$W/inbox/"*.md | head -1)"; mkdir -p "$W/inbox/done"
+      printf 'done: #%s — handled\n' "$me" >> "$e"; mv "$e" "$W/inbox/done/"
+    fi
+    case "$STUB_BEHAVIOUR" in stage-commit|stage-bookkeeping|stage-inbox-close) git -C "$STUB_MAIN" add -A; git -C "$STUB_MAIN" commit -qm "session $me" ;; esac
     CLAUDE_CODE_SESSION_ID="sid-$me" "$STUB_MAIN/scripts/launch-next-session.sh" testproj --emit --skip-freshness \
       >"$STUB_DIR/launcher-$me.log" 2>&1 || { echo "stub: launcher rc=$? $(cat "$STUB_DIR/launcher-$me.log")" >&2; exit 9; }
     kill -TERM $$ ;;                  # what the turn-end hook does to a session that staged
@@ -279,6 +287,30 @@ reset; seed sid-7 interactive; export STUB_BEHAVIOUR=stage-bookkeeping   # #8 ru
 "$SL" testproj --max-sessions 5 --min-lifetime 0 --stall-limit 1 >"$TMP/out" 2>&1 </dev/null; RC=$?; OUT="$(cat "$TMP/out")"
 assert_eq "B7j: a session is judged by the mode it ran in — interactive #8 is not counted" "$(verdicts)" "staged seq=8 staged seq=9"
 assert_eq "B7k: the hands-off #9 is"  "$(broken)" "stall"
+
+echo "B8: the inbox — a helper's entry or closing entries is not progress; the supervisor logs the pending count"
+inbox_entry() { mkdir -p "$W/inbox"; printf 'kind: note\nfrom: claude-helper\ncreated: x\n\n%s\n' "$1" > "$W/inbox/$1.md"; }
+reset; export STUB_BEHAVIOUR=stage-inbox-add
+"$SL" testproj --max-sessions 5 --min-lifetime 0 --stall-limit 2 >"$TMP/out" 2>&1 </dev/null; RC=$?; OUT="$(cat "$TMP/out")"
+assert_eq "B8a: a child that only adds an inbox entry is a stall" "$(broken)" "stall"
+assert_eq "B8b: two sessions ran"  "$(verdicts)" "staged seq=8 staged seq=9"
+reset; inbox_entry e1; inbox_entry e2; inbox_entry e3; export STUB_BEHAVIOUR=stage-inbox-close
+"$SL" testproj --max-sessions 5 --min-lifetime 0 --stall-limit 2 >"$TMP/out" 2>&1 </dev/null; RC=$?; OUT="$(cat "$TMP/out")"
+assert_eq "B8c: a child that only closes inbox entries (committed) is a stall" "$(broken)" "stall"
+assert_eq "B8d: two sessions ran"  "$(verdicts)" "staged seq=8 staged seq=9"
+git -C "$MAIN" rm -rqf "work/testproj/inbox" && git -C "$MAIN" commit -qm "drop B8c inbox"   # the stub committed it; later cases start empty
+reset; inbox_entry e1; inbox_entry e2; mkdir -p "$W/inbox/done"; inbox_entry e0; mv "$W/inbox/e0.md" "$W/inbox/done/"
+: > "$W/inbox/.tmp-half.md"; export STUB_BEHAVIOUR=stage
+run --max-sessions 2
+assert_eq "B8e: 'inbox pending=' before each child (closed and temp files not counted)" \
+  "$(printf '%s\n' "$OUT" | grep -o 'inbox pending=[0-9]*\|starting session #[0-9]*' | tr '\n' ' ' | sed 's/ $//')" \
+  "inbox pending=2 starting session #8 inbox pending=2 starting session #9"
+assert_contains "B8f: the line is in the log file too" "$(cat "$W/.session-loop.log")" "inbox pending=2"
+reset; touch "$W/.interactive"; inbox_entry e1; export STUB_BEHAVIOUR=stage   # the child stages with mode=interactive
+run --max-sessions 5
+assert_eq "B8g: 'inbox pending=' after the child and before the pause" \
+  "$(printf '%s\n' "$OUT" | grep -o 'inbox pending=[0-9]*\|ended rc=\|Press Enter' | tr '\n' ' ' | sed 's/ $//')" \
+  "inbox pending=1 ended rc= inbox pending=1 Press Enter"
 
 # ---------------------------------------------------------------------------
 echo "R1/R2: a start refuses an unreadable or foreign-schema record"

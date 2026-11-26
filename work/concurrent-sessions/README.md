@@ -29,6 +29,9 @@ the subagent answer we already have. It came out of `work/clear-session-loop/`
    If no-go: no spec; the reason is in `research.md` and the ledger.
 4. Each document has a self-contained HTML twin for the user to read.
 5. The user has reviewed the research (and the spec, if any).
+6. The spec is implemented (tickets 01–05) and a live helper trial beside a
+   running loop passes: refused `register`, steer delivered, handled by the
+   next child, closed and named on its `Inbox:` line. Met s8; item closed.
 
 ## Files
 
@@ -37,4 +40,5 @@ the subagent answer we already have. It came out of `work/clear-session-loop/`
   to `handoff-archive.md` when it exceeds the two most recent sessions.
 - `research.md`, `research.html` — research findings and reading copy (to be written).
 - `input-external-tools-review.md` — outside input: the "workers own nothing" design (Projects), external-tools-review R1.
-- `spec.md`, `spec.html` — only if the research recommends go.
+- `spec.md`, `spec.html` — approved spec (S1–S12).
+- `issues/` — implementation tickets 01–05 from the spec; all done (s6).

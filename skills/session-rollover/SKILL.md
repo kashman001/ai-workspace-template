@@ -145,7 +145,9 @@ signal only arrives when you run `record` — in an extended discussion, run
    decisions, current state, open questions, next steps, key files). Contract:
    reference artifacts by path/URL (never duplicate their content); a
    **suggested skills** section for the next session; optional `Learnings:`
-   line-list (step 2); redact secrets/PII.
+   line-list (step 2); an `Inbox:` line naming each inbox entry this session
+   closed and its disposition (`done` or `declined`, with the note), or
+   `Inbox: none closed`; redact secrets/PII.
 
 5. **Write `work/<project>/next-session.md`** — *forward-looking and deliberately
    pruned*, REPLACING the old content (the launcher refuses `launcher_unchanged`
@@ -162,9 +164,16 @@ signal only arrives when you run `record` — in an extended discussion, run
    - **First actions** — step 1 is always
      `scripts/context-budget.sh register --project <project>` (the successor
      started by the launcher is already bound by the env pair; an explicit
-     register is harmless and is the only way an ad-hoc start binds); then the
-     concrete next steps. **Anything mandatory goes here, not only in Mission** —
-     the bootstrap prompt sends the successor to this block.
+     register is harmless and is the only way an ad-hoc start binds). Step 2,
+     never skipped, is the inbox: run `scripts/inbox.sh list --project <project>`
+     and handle every pending entry before the rest of START HERE. Write it as
+     its own step, independent of `register` — the auto-register hook discards
+     `register`'s output. Copy this rule into the step too: a pending `steer`
+     overrides START HERE; the session changes its own work to match, and the
+     next launcher it writes. Then the concrete next steps. **Anything
+     mandatory goes here, not only in Mission** — the bootstrap prompt sends
+     the successor to this block. What the loop does with each kind of entry,
+     and when to close it: `docs/inbox.md` → "What the loop does with entries".
 
    Under `handsoff` mode the launcher must carry only **position** — "ticket 4 of
    9, 3 done" against a named spec, plan, or ticket path. Over a 10-session
