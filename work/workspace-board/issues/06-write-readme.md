@@ -1,6 +1,6 @@
 # 06: --write-readme regenerates the work/README.md table
 
-**Status:** ready-for-agent
+**Status:** resolved
 **Spec:** S12
 **Blocked by:** 01, 02
 

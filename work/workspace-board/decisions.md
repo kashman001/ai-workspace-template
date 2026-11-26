@@ -49,3 +49,9 @@ Tier-2 decision notes (skills/decision-log/SKILL.md). Append-only, newest last.
 **Because:** `supervisor_live` lives in `session-loop.sh`, which can't be sourced; the spec forbids re-implementing liveness.
 **Rejected:** copying `supervisor_live` into board.sh (a second liveness rule); moving it into session-lib now (out of node scope — worth doing if a third caller appears).
 **Promote?:** no
+
+## 2026-11-26 — Plan column picks one plan per item; regeneration waits for the stage 1 wrap-up
+**Chose:** The plan column shows `error` if any of an item's plans fails to load, else the bound open plan (`chain.plan`), else the latest open, else the latest closed (`closed`). `created_by` is the `work/<parent>` token from `Created by:`, else the text before ` — `. `--write-readme` ships with its markers in `work/README.md` but the table is not regenerated until node 12, after the two subtitle-less READMEs get H1 subtitles. Session 3, nodes 04–06.
+**Because:** Regeneration rewrites every purpose cell (to H1 subtitles) and sorts rows; doing it before the READMEs are tidied would commit two paragraph-long cells.
+**Rejected:** showing every open plan in one cell (unreadable); regenerating the table now.
+**Promote?:** no

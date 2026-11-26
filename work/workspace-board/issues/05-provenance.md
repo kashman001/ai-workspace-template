@@ -1,6 +1,6 @@
 # 05: Created-not-started and parent link
 
-**Status:** ready-for-agent
+**Status:** resolved
 **Spec:** S10
 **Blocked by:** 01, 02
 

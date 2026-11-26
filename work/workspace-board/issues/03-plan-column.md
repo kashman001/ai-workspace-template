@@ -1,6 +1,6 @@
 # 03: Plan column
 
-**Status:** ready-for-agent
+**Status:** resolved
 **Spec:** S6
 **Blocked by:** 02
 
