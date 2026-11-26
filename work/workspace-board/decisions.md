@@ -43,3 +43,9 @@ Tier-2 decision notes (skills/decision-log/SKILL.md). Append-only, newest last.
 **Because:** The view is for the morning check after overnight loops. Open dispatches are mostly crash noise and belong in a separate "something died" check; inbox entries are addressed to the item's owner, not to the person.
 **Rejected:** the five-source list in the "Board rows" note (adds open dispatches and inbox); dropping the inbox count from the board entirely.
 **Promote?:** no
+
+## 2026-11-26 — board.sh checks loop liveness through `session_owner_live`
+**Chose:** The chain supervisor block (`{pid, pid_start}`) goes through session-lib's `session_owner_live` — the same `kill -0` + start-time check `session-loop.sh`'s `supervisor_live` does. In `--json`, `owner`/`loop` are `null` when the record has no such block and `{live:false, …}` when a dead block exists. Session 3, node 02.
+**Because:** `supervisor_live` lives in `session-loop.sh`, which can't be sourced; the spec forbids re-implementing liveness.
+**Rejected:** copying `supervisor_live` into board.sh (a second liveness rule); moving it into session-lib now (out of node scope — worth doing if a third caller appears).
+**Promote?:** no

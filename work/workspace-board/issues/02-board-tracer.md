@@ -1,6 +1,6 @@
 # 02: Board tracer bullet: item, status, owner, loop
 
-**Status:** ready-for-agent
+**Status:** resolved
 **Spec:** S1, S2, S4, S5, S11, S14
 **Blocked by:** None (can start immediately)
 

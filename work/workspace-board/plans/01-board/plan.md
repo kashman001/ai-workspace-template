@@ -14,6 +14,7 @@ Ship `scripts/board.sh` per `work/workspace-board/spec.md`: stage 1 (S1–S16, t
 ## Not yet specified
 
 - Stage 2 queue-drain trigger, terminal handling, and loop-worktree lifetime — settled by the ticket-09 hitl node.
+- s3 · board.sh table: item names >24 chars misalign the fixed-width columns (4 real items); size the ITEM column when nodes 04/08 add columns.
 
 ## Out of scope
 
@@ -26,7 +27,7 @@ The spec's Non-goals: the one-loop-per-item rule, external trackers, UIs beyond 
 |---|---|---|---|---|
 | 1 | 01-status-lines | work | standard | done |
 | 1 | 02-board-tracer | work | standard | done |
-| 1 | 03-reconcile-w1 | reconcile | frontier | todo |
+| 1 | 03-reconcile-w1 | reconcile | frontier | done |
 | 2 | 04-plan-column | work | standard | todo |
 | 2 | 05-provenance | work | standard | todo |
 | 2 | 06-write-readme | work | standard | todo |
@@ -51,5 +52,5 @@ The spec's Non-goals: the one-loop-per-item rule, external trackers, UIs beyond 
 | 10 | 25-reconcile-w10 | reconcile | frontier | todo |
 | 11 | 26-review | work | standard | todo |
 | 11 | 27-reconcile-w11 | reconcile | frontier | todo |
-Frontier: 03-reconcile-w1. Remaining: 25 of 27. Sessions used: 1.
+Frontier: 04-plan-column, 05-provenance, 06-write-readme. Remaining: 24 of 27. Sessions used: 1.
 <!-- plan:end board -->

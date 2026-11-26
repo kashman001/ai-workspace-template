@@ -1,6 +1,6 @@
 # 01: Status lines exist in every item README
 
-**Status:** ready-for-agent
+**Status:** resolved
 **Spec:** S3, S15
 **Blocked by:** None (can start immediately)
 
