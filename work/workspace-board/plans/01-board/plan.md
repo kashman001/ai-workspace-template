@@ -1,0 +1,55 @@
+---
+plan: 01-board
+status: open
+replan: local
+default_tier: standard
+---
+
+# Plan 01 — Workspace board (stage 1 read-only view, stage 2 loop control)
+
+## Goal
+
+Ship `scripts/board.sh` per `work/workspace-board/spec.md`: stage 1 (S1–S16, tickets 01–08) is the read-only board with a needs-me view that resolves L97; stage 2 (S17–S26, tickets 10–14) adds start/stop/pause and cap-and-queue with a worktree per loop. Ticket 09 is a hitl gate: stage 2 starts only after the user has used stage 1 and settled its open questions.
+
+## Not yet specified
+
+- Stage 2 queue-drain trigger, terminal handling, and loop-worktree lifetime — settled by the ticket-09 hitl node.
+
+## Out of scope
+
+The spec's Non-goals: the one-loop-per-item rule, external trackers, UIs beyond terminal/README/HTML, merging or pushing loop branches, legacy single-file plans, the "something died" check.
+
+## Replans
+
+<!-- plan:begin board -->
+| Wave | Node | Kind | Tier | Status |
+|---|---|---|---|---|
+| 1 | 01-status-lines | work | standard | todo |
+| 1 | 02-board-tracer | work | standard | todo |
+| 1 | 03-reconcile-w1 | reconcile | frontier | todo |
+| 2 | 04-plan-column | work | standard | todo |
+| 2 | 05-provenance | work | standard | todo |
+| 2 | 06-write-readme | work | standard | todo |
+| 2 | 07-reconcile-w2 | reconcile | frontier | todo |
+| 3 | 08-needs-me | work | standard | todo |
+| 3 | 09-reconcile-w3 | reconcile | frontier | todo |
+| 4 | 10-html | work | standard | todo |
+| 4 | 11-reconcile-w4 | reconcile | frontier | todo |
+| 5 | 12-stage1-wrapup | work | standard | todo |
+| 5 | 13-reconcile-w5 | reconcile | frontier | todo |
+| 6 | 14-review-stage1 | work | standard | todo |
+| 6 | 15-stage2-decisions | hitl | frontier | todo |
+| 6 | 16-reconcile-w6 | reconcile | frontier | todo |
+| 7 | 17-start-worktree | work | standard | todo |
+| 7 | 18-reconcile-w7 | reconcile | frontier | todo |
+| 8 | 19-worktree-columns | work | standard | todo |
+| 8 | 20-stop-pause | work | standard | todo |
+| 8 | 21-reconcile-w8 | reconcile | frontier | todo |
+| 9 | 22-cap-queue | work | standard | todo |
+| 9 | 23-reconcile-w9 | reconcile | frontier | todo |
+| 10 | 24-stage2-wrapup | work | standard | todo |
+| 10 | 25-reconcile-w10 | reconcile | frontier | todo |
+| 11 | 26-review | work | standard | todo |
+| 11 | 27-reconcile-w11 | reconcile | frontier | todo |
+Frontier: 01-status-lines, 02-board-tracer. Remaining: 27 of 27. Sessions used: 0.
+<!-- plan:end board -->

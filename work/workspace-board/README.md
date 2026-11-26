@@ -43,7 +43,7 @@ files, so it can proceed in parallel once that rule is settled.
 
 ## Success criteria
 
-<!-- Replace with spec.md once /to-spec has run. -->
+See `spec.md` (S1–S26). Plan: `plans/01-board`.
 
 - One command prints a row per work item with: status, live owner session (or
   none), loop running (y/n), bound plan + position, and "needs me" items

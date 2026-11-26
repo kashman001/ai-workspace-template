@@ -16,3 +16,30 @@ Tier-2 decision notes (skills/decision-log/SKILL.md). Append-only, newest last.
 **Rejected:** Allow it after the creator rolls over or checkpoints its own item — a switch the provenance line can't show and the board can't track cleanly; allow owning both — breaks the one-owner assumption in `session-state.json`.
 **Blast radius:** `skills/create-work-item/SKILL.md` README template (add `Created by:`); board rows show parent/child links and "created, not started"; first-ledger-block wording.
 **Promote?:** maybe — with the cap-and-queue note.
+
+## 2026-11-26 — Board rows show status, owner + loop, plan + position, needs me
+**Chose:** Four columns: status; live owner session and loop running (y/n), from `session-state.json` checked with `session_owner_live`; bound/open plan with wave and done/blocked counts, from `plan.sh`; needs me — hitl frontier nodes, BLOCKED returns, open dispatches (`fleet.sh dispatch-list` per item) and pending inbox entries. L97 resolves through this item. Decided with the user in session 2.
+**Rejected:** a narrower row without needs me — that is L97's whole point.
+**Promote?:** no
+
+## 2026-11-26 — Three outputs: terminal, regenerated work/README.md, static HTML
+**Chose:** The board prints to the terminal, regenerates the `work/README.md` table (ending hand edits; live columns stay out of the committed file), and writes a gitignored static HTML page on the docs/kit. Decided with the user in session 2.
+**Rejected:** terminal only (README keeps drifting); terminal + one of the two (user wanted both).
+**Promote?:** no
+
+## 2026-11-26 — Each item's status lives in a `**Status:**` line in its own README
+**Chose:** `work/<item>/README.md` carries a `**Status:** …` line; checkpoint and session-rollover update it there instead of the table row. A one-time migration copies today's table statuses in; a missing line shows `—`. Decided with the user in session 2.
+**Because:** Once `work/README.md` is generated it cannot also be the status source.
+**Rejected:** a field in `session-state.json` (6 items have none; runtime state, not prose); keeping the table hand-kept and rewriting only other columns (two sources of truth).
+**Promote?:** no
+
+## 2026-11-26 — Stage 2 runs each loop in its own worktree, `.worktrees/loop-<item>/`
+**Chose:** A board-started loop runs in `.worktrees/loop-<item>/` (`<item>` = the work item's directory name) on its own branch; coordination state already resolves to the main checkout via git's common dir. The user merges each branch back (push/merge of main stays theirs). Settles the open requirement in the 2026-11-15 cap-and-queue note. Decided with the user in session 2.
+**Rejected:** a commit lock on the shared checkout — loops still see each other's uncommitted edits and a stray `git add -A` sweeps another loop's files; deferring the choice to stage 2.
+**Promote?:** maybe — TADR together with the cap-and-queue note once stage 2 ships.
+
+## 2026-11-26 — Needs me = hitl nodes, unresumed interactive pauses, BLOCKED/NEEDS_CONTEXT returns
+**Chose:** The needs-me column (L97) counts only three sources: hitl frontier nodes, loops paused in interactive mode that nobody resumed, and BLOCKED / NEEDS_CONTEXT subagent returns. Pending inbox entries get their own column. Revises the "Board rows" note above. Decided with the user in session 2, from their answers in the template-maintenance s29 L97 grill (inbox steer 20261126T153129Z-c8ccc5eb-9c96).
+**Because:** The view is for the morning check after overnight loops. Open dispatches are mostly crash noise and belong in a separate "something died" check; inbox entries are addressed to the item's owner, not to the person.
+**Rejected:** the five-source list in the "Board rows" note (adds open dispatches and inbox); dropping the inbox count from the board entirely.
+**Promote?:** no

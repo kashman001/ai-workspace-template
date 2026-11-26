@@ -1,49 +1,47 @@
 # Catchup prompt — Workspace Board (paste into a new agent session)
 
-We're resuming workspace-board. Works in any runtime (Claude Code, Codex,
-Gemini, OpenCode) — all read `CONTEXT.md` via their entrypoint.
-
 > **This file is the LAUNCHER (catch-up prompt).** Forward-only, and REPLACED
-> at each rollover: it holds what to do next, still-binding constraints, and
-> pointers — never session history. Past-tense provenance lives in
-> `handoff.md` (the append-only ledger). Convention:
-> docs/work-directory-conventions.md.
+> at each rollover. Convention: docs/work-directory-conventions.md.
 
-## >>> START HERE <<<
+## Mission
 
-Objective: an interactive design session that ends in a spec, tickets and a
-plan, so this item can run under `scripts/session-loop.sh workspace-board`.
+Execute plan `plans/01-board` against `spec.md`; stage 1 (nodes 01–13) is
+L97. Run hands-off up to the hitl node `15-stage2-decisions`, then stop.
 
-1. `scripts/context-budget.sh register --project workspace-board` (skip if
-   the SessionStart hook already bound this item).
-2. Check `work/concurrent-sessions/` first: if its helper-role decision is not
-   settled, tell the user and stop — the board's rows depend on it.
-3. Inventory the sources the board would read (re-read each before relying on
-   it): `work/*/session-state.json`, `work/*/plans/`, `scripts/plan.sh plans`,
-   `scripts/fleet.sh dispatch-list` (does it span items?), `work/README.md`,
-   backlog card L97 (`docs/template-workspace-backlog.html`, grep `L97`).
-4. Ask the user, one question at a time: which columns matter; output format
-   (terminal, static HTML, regenerate `work/README.md`); how concurrent
-   loops avoid sharing one git checkout (worktree per loop vs commit lock).
-5. `/to-spec` → `/to-tickets` → `/plan` (creates the plan and the position
-   block below). Then the user can start the loop.
+## >>> START HERE (First actions) <<<
 
-## Constraints already decided (do not re-litigate)
+1. `scripts/context-budget.sh register --project workspace-board`.
+2. `scripts/inbox.sh list --project workspace-board` — handle every pending
+   entry first. A pending `steer` overrides this START HERE; change your work
+   to match it, and the next launcher you write. Close each with
+   `inbox.sh done|decline` and name it in the ledger's `Inbox:` line.
+3. `scripts/plan.sh frontier --project workspace-board`; work frontier nodes
+   in order (`start` → build test-first with `tdd` → verify → `done` → `sync`);
+   run reconcile nodes per `skills/plans/SKILL.md`. Commit per node on a
+   branch `work/workspace-board`; do not push or merge main.
+4. **No human in the loop:** at `15-stage2-decisions` (hitl), do not answer
+   it. Finish node 14 (review) and the work before it, commit, write the
+   launcher with the node-15 questions verbatim from its Goal, and end the
+   chain (`--loop-mode interactive` rollover or quit).
 
-- One session loop per work item; helpers own nothing
-  (`work/concurrent-sessions/decisions.md`, 2026-11-15). The board shows at
-  most one loop per item.
-- Stage 1 is read-only — it never writes another item's files.
-- Scope includes stage 2: start / stop / pause-after-session, cap-and-queue,
-  default cap 4 (`decisions.md`, 2026-11-15).
+## Read these, in order
 
-## Read these first, in order
+1. `work/workspace-board/spec.md`
+2. the node file `plan.sh frontier` names (its `Ticket:` line points to the ticket)
 
-1. `work/workspace-board/README.md`
-2. `work/workspace-board/handoff.md` (top block)
-3. `work/concurrent-sessions/decisions.md`
+## Do NOT reload
+
+- Design questions (columns, outputs, status source, worktree per loop,
+  needs-me sources) — settled in `decisions.md` 2026-11-26.
+
+## State snapshot
+
+- Branch `work/workspace-board` holds session 2's commit; main untouched.
+- Spec `Status: draft`.
 
 ## Position
 
 <!-- plan:begin position -->
+Position: plan 01-board, open, wave 1 of 11, done 0/27, doing 0, todo 27, blocked 0, dropped 0, sessions 0.
+Frontier: 01-status-lines, 02-board-tracer. Remaining: 27 of 27 — wave 1: 01-status-lines todo, 02-board-tracer todo, 03-reconcile-w1 todo.
 <!-- plan:end position -->
