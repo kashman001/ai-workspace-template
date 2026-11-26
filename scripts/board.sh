@@ -11,13 +11,23 @@
 #          column from `plan.sh plans --json` (legacy single-file plans are
 #          not read). No session record or seq 0 is `created, not started`;
 #          created_by is the parent from the README's `Created by:` line.
-#          One row model, two renderers (table, --json). Writes no files,
+#          Needs me counts hitl nodes on each open plan's frontier (`plan.sh
+#          frontier --json`), an unresumed interactive pause (the record's
+#          launch.mode is interactive, no live owner, no live supervisor,
+#          chain not closed) and BLOCKED / NEEDS_CONTEXT returns as the last
+#          generation in `fleet.sh dispatch-list`; inbox is the pending
+#          work/<item>/inbox/*.md count (inbox.sh count's rule), not needs-me.
+#          Rows sort needs-me first, then live loops, then the rest, each
+#          group by item; --needs-me prints `<item> <kind> <pointer>` per
+#          entry (kind hitl|pause|blocked|needs_context).
+#          One row model, three renderers (table, --json, --needs-me). Writes no files,
 #          except --write-readme: it rewrites only the block between
 #          `<!-- board:begin items -->` / `<!-- board:end items -->` in
-#          work/README.md (item, purpose, status; git-ignored items left out).
-#          Spec: work/workspace-board/spec.md S1-S6, S10-S12, S14.
+#          work/README.md (item, purpose, status; git-ignored items left out;
+#          alphabetical, not the board's sort).
+#          Spec: work/workspace-board/spec.md S1-S12, S14.
 #          Test: scripts/tests/test-board.sh.
-# Usage:   board.sh [--json | --write-readme]
+# Usage:   board.sh [--json | --needs-me | --write-readme]
 # Exit:    0 OK; 1 work/README.md lacks a marker (nothing written); 2 usage.
 set -u
 export LC_ALL=C   # items sort byte-wise
@@ -25,12 +35,13 @@ export LC_ALL=C   # items sort byte-wise
 WORKSPACE_ROOT="$(cd "$(dirname "$0")/.." && pwd -P)"
 . "$WORKSPACE_ROOT/scripts/lib/session-lib.sh"
 
-JSON=0 WRITE=0
+JSON=0 WRITE=0 NEEDS=0
 for a in "$@"; do
   case "$a" in
     --json) JSON=1 ;;
+    --needs-me) NEEDS=1 ;;
     --write-readme) WRITE=1 ;;
-    -h|--help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,31p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "board.sh: unknown argument: $a" >&2; exit 2 ;;
   esac
 done
@@ -45,20 +56,39 @@ printf '%s' "$plans" | jq -e 'type == "array"' >/dev/null 2>&1 \
        jq -nc --arg item "${i##*/}" --arg plan "${f##*/}" '{item: $item, plan: $plan, error: "plan.sh plans gave no JSON"}'; done | jq -s -c .)"
 
 row_json() { # <item dir>; prints one row object
-  local dir="$1" status rec blk owner="null" sup loop="null" live bound created seq purpose
+  local dir="$1" item="${1##*/}" status rec blk owner="null" sup loop="null" live owner_live=false loop_live=false
+  local bound created seq purpose entries="" slug f n inbox=0
   status="$(sed -n 's/^[[:space:]]*\(- \)\{0,1\}\*\*Status:\*\*[[:space:]]*//p' "$dir/README.md" 2>/dev/null | head -1 | sed 's/[[:space:]]*$//')"
   [ -n "$status" ] || status="—"
   rec="$dir/session-state.json"
   if blk="$(session_record_owner "$rec")"; then
-    live=false; session_owner_live "$blk" && live=true
+    live=false; session_owner_live "$blk" && live=true; owner_live=$live
     owner="$(printf '%s' "$blk" | jq -c --argjson live "$live" '{live:$live, runtime, seq}')"
   fi
   sup="$(jq -c '.chain.supervisor // empty | select(type == "object")' "$rec" 2>/dev/null)"
   if [ -n "$sup" ]; then
-    live=false; session_owner_live "$sup" && live=true
+    live=false; session_owner_live "$sup" && live=true; loop_live=$live
     loop="{\"live\":$live,\"worktree\":null,\"branch\":null,\"ahead\":null}"
   fi
   bound="$(jq -r '.chain.plan // empty' "$rec" 2>/dev/null)"
+  # Needs me, one JSON entry per line: hitl nodes on each open plan's frontier,
+  # an unresumed interactive pause, BLOCKED / NEEDS_CONTEXT dispatch returns.
+  for slug in $(printf '%s' "$plans" | jq -r --arg i "$item" '.[] | select(.item == $i and .status == "open") | .plan'); do
+    entries="$entries$("$WORKSPACE_ROOT/scripts/plan.sh" frontier --json --project "$item" --plan "$slug" 2>/dev/null \
+      | jq -c --arg root "$WORKSPACE_ROOT/" '.[]? | select(.kind == "hitl") | {kind: "hitl", pointer: (.path | ltrimstr($root))}' 2>/dev/null)
+"
+  done
+  [ "$owner_live" = false ] && [ "$loop_live" = false ] \
+    && jq -e '.launch.mode == "interactive" and .chain.closed == null' "$rec" >/dev/null 2>&1 \
+    && entries="$entries{\"kind\":\"pause\",\"pointer\":\"work/$item\"}
+"
+  [ -d "$dir/.agent-dispatch" ] && entries="$entries$("$WORKSPACE_ROOT/scripts/fleet.sh" dispatch-list --project "$item" 2>/dev/null \
+    | sed -nE 's/^task=([^ ]*) gen=[0-9]+ status=(BLOCKED|NEEDS_CONTEXT) .*/\1 \2/p' \
+    | while read -r f n; do
+        jq -nc --arg p "work/$item/.agent-dispatch/$f.json" --arg k "$(printf '%s' "$n" | tr 'A-Z' 'a-z')" '{kind: $k, pointer: $p}'
+      done)"
+  for f in "$dir"/inbox/*.md; do [ -f "$f" ] && inbox=$((inbox + 1)); done
+  entries="$(printf '%s' "$entries" | jq -s -c .)"
   seq="$(jq -r '.seq // 0' "$rec" 2>/dev/null)"
   # Purpose: the H1 text after ` — `, else the first paragraph past the
   # Status / Created by lines, joined into one line.
@@ -71,7 +101,7 @@ row_json() { # <item dir>; prints one row object
   created="$(sed -n 's/^[[:space:]]*\(- \)\{0,1\}Created by:[[:space:]]*//p' "$dir/README.md" 2>/dev/null | head -1)"
   # Plan: an error if any plan fails to load; else the bound open plan, else
   # the latest open one, else the latest (closed) one; null when none.
-  jq -nc --arg item "${dir##*/}" --arg status "$status" --argjson owner "$owner" --argjson loop "$loop" \
+  jq -nc --arg item "$item" --argjson entries "$entries" --argjson inbox "$inbox" --arg status "$status" --argjson owner "$owner" --argjson loop "$loop" \
     --argjson plans "$plans" --arg bound "$bound" --arg seq "${seq:-0}" --arg created "$created" --arg purpose "$purpose" '
     ($plans | map(select(.item == $item))) as $p
     | ([$p[] | select(.status == "open")]) as $open
@@ -86,7 +116,11 @@ row_json() { # <item dir>; prints one row object
     | ($created | if . == "" then null else (split(" — ")[0] | gsub("`"; "") | sub("[[:space:]]+$"; "")) as $h
         | ($h | capture("(?<w>work/[^ ]+)").w // $h) end) as $created_by
     | {item:$item, status:$status, purpose:(if $purpose == "" then null else $purpose end), created_by:$created_by, started:($seq != "0" and $seq != ""),
-      owner:$owner, loop:$loop, plan:$plan, needs_me:null, inbox:null}'
+      owner:$owner, loop:$loop, plan:$plan,
+      needs_me:{hitl: ($entries | map(select(.kind == "hitl")) | length),
+        unresumed_pause: ($entries | map(select(.kind == "pause")) | length),
+        blocked_returns: ($entries | map(select(.kind == "blocked" or .kind == "needs_context")) | length),
+        entries: $entries}, inbox:$inbox}'
 }
 
 rows="$(for d in "$WORKSPACE_ROOT"/work/*/; do [ -d "$d" ] && row_json "${d%/}"; done | jq -s -c .)"
@@ -107,6 +141,12 @@ if [ "$WRITE" -eq 1 ]; then
     $0 == b { skip = 1 }' "$R" > "$R.tmp.$$" && mv "$R.tmp.$$" "$R"
   exit 0
 fi
+# The board's order (S9): needs me, then a live loop, then the rest.
+rows="$(printf '%s' "$rows" | jq -c 'sort_by([(if (.needs_me.entries | length) > 0 then 0 elif .loop.live then 1 else 2 end), .item])')"
+if [ "$NEEDS" -eq 1 ]; then
+  printf '%s' "$rows" | jq -r '.[] | .item as $i | .needs_me.entries[] | "\($i) \(.kind) \(.pointer)"'
+  exit 0
+fi
 if [ "$JSON" -eq 1 ]; then
   printf '%s\n' "$rows" | jq .
   exit 0
@@ -115,8 +155,8 @@ fi
 # characters, so — is one column wide).
 printf '%s' "$rows" | jq -r '
   def pad($n): . + (" " * ($n - length));
-  [["ITEM", "LOOP", "OWNER", "PLAN", "CREATED BY", "STATUS"]]
-  + map([.item,
+  [["ITEM", "NEEDS ME", "INBOX", "LOOP", "OWNER", "PLAN", "CREATED BY", "STATUS"]]
+  + map([.item, (.needs_me.entries | length | tostring), (.inbox | tostring),
       (if .loop.live then "y" else "n" end),
       (if .owner.live then "\(.owner.runtime) \(.owner.seq)" elif .started | not then "created, not started" else "none" end),
       (.plan | if . == null then "—" elif .state == "error" then "error" elif .state == "closed" then "closed"

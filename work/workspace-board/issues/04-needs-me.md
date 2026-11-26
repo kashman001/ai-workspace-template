@@ -1,6 +1,6 @@
 # 04: Needs me, inbox column, --needs-me and sort
 
-**Status:** ready-for-agent
+**Status:** resolved
 **Spec:** S7, S7a, S8, S9
 **Blocked by:** 03
 

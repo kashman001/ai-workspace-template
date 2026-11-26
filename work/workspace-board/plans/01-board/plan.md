@@ -17,6 +17,7 @@ Ship `scripts/board.sh` per `work/workspace-board/spec.md`: stage 1 (S1–S16, t
 - s3 · board.sh table: item names >24 chars misalign the fixed-width columns (4 real items); size the ITEM column when nodes 04/08 add columns.
 - s3 · plan.sh bug: `plans --json` prints [] (exit 0, jq parse error) when any plan.md has an unknown status — plan_status's die exits only its $(…). Needs a backlog card (node 12).
 - s3 · Before --write-readme cutover (node 12): give context-decay and template-maintenance READMEs an H1 subtitle; purposes will switch to H1 subtitles and rows to alphabetical order.
+- s3 · board.sh parses fleet.sh dispatch-list text lines (no --json form); a format change would silently stop counting dispatch returns.
 
 ## Out of scope
 
@@ -34,8 +35,8 @@ The spec's Non-goals: the one-loop-per-item rule, external trackers, UIs beyond 
 | 2 | 05-provenance | work | standard | done |
 | 2 | 06-write-readme | work | standard | done |
 | 2 | 07-reconcile-w2 | reconcile | frontier | done |
-| 3 | 08-needs-me | work | standard | todo |
-| 3 | 09-reconcile-w3 | reconcile | frontier | todo |
+| 3 | 08-needs-me | work | standard | done |
+| 3 | 09-reconcile-w3 | reconcile | frontier | done |
 | 4 | 10-html | work | standard | todo |
 | 4 | 11-reconcile-w4 | reconcile | frontier | todo |
 | 5 | 12-stage1-wrapup | work | standard | todo |
@@ -54,5 +55,5 @@ The spec's Non-goals: the one-loop-per-item rule, external trackers, UIs beyond 
 | 10 | 25-reconcile-w10 | reconcile | frontier | todo |
 | 11 | 26-review | work | standard | todo |
 | 11 | 27-reconcile-w11 | reconcile | frontier | todo |
-Frontier: 08-needs-me. Remaining: 20 of 27. Sessions used: 1.
+Frontier: 10-html. Remaining: 18 of 27. Sessions used: 1.
 <!-- plan:end board -->

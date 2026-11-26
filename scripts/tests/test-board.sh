@@ -10,7 +10,11 @@
 #          created_by from `Created by:`; `--json` gives the same rows per the
 #          spec's row model; a default run leaves every file byte-identical;
 #          `--write-readme` rewrites only the marked block of work/README.md,
-#          idempotently, leaving git-ignored items out.
+#          idempotently, leaving git-ignored items out. Needs me (S7-S9,
+#          ticket 04): hitl frontier nodes, an unresumed interactive pause and
+#          BLOCKED / NEEDS_CONTEXT dispatch returns count; open dispatches and
+#          pending inbox files (the INBOX column) do not; `--needs-me` lists
+#          each entry with a pointer; rows sort needs-me, live loop, rest.
 #          Self-contained: throwaway workspace in mktemp -d.
 set -u
 SRC_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -27,7 +31,7 @@ assert_eq() { [ "$2" = "$3" ] && ok "$1" || bad "$1 (want [$3] got [$2])"; }
 # file, not an item), and one item per state.
 mkdir -p "$TMP/scripts/lib" "$TMP/work"
 [ -f "$SRC_ROOT/scripts/board.sh" ] && cp "$SRC_ROOT/scripts/board.sh" "$TMP/scripts/"
-cp "$SRC_ROOT/scripts/plan.sh" "$TMP/scripts/"
+cp "$SRC_ROOT/scripts/plan.sh" "$SRC_ROOT/scripts/fleet.sh" "$TMP/scripts/"
 cp "$SRC_ROOT/scripts/lib/session-lib.sh" "$TMP/scripts/lib/"
 BOARD="$TMP/scripts/board.sh"
 echo "# Work index" > "$TMP/work/README.md"
@@ -89,6 +93,47 @@ printf '%s\n' '# romeo-nosub' '' '**Status:** Standing' '' 'Created by: free ses
 item sierra-pipe '**Status:** a | b'
 item papa-local  '**Status:** private'
 item quebec-excluded '**Status:** private too'
+# Needs me (S7, S7a): a hitl frontier node; an interactive pause nobody
+# resumed, and four that do not count (chain closed, handsoff, live
+# supervisor, live owner); dispatch returns BLOCKED and NEEDS_CONTEXT (count)
+# beside DONE, open, and BLOCKED-then-reopened (do not); pending inbox files
+# (inbox column only; .tmp- and done/ are not pending).
+hitl_front() { # <item>: 07-spec done, so the frontier is 08-tickets made hitl
+  local n="$TMP/work/$1/plans/01-concept/nodes"
+  sed 's/^status: doing$/status: done/' "$n/07-spec.md" > "$n/x" && mv "$n/x" "$n/07-spec.md"
+  sed 's/^kind: work$/kind: hitl/' "$n/08-tickets.md" > "$n/x" && mv "$n/x" "$n/08-tickets.md"
+}
+prec() { # <session pid> <supervisor pid or ""> <launch mode> <closed 0|1>
+  jq -n --arg p "$1" --arg sp "$2" --arg m "$3" --arg c "$4" --arg ps "$LIVE_START" \
+    '{schema:1, seq:3,
+      session:{seq:3, runtime:"codex", session_id:"sid", pid:($p|tonumber), pid_start:$ps, ended:null},
+      launch:{mode:$m},
+      chain:({closed:(if $c == "1" then {at:"t", by_seq:3, reason:"quit_stop"} else null end)}
+             + (if $sp == "" then {} else {supervisor:{pid:($sp|tonumber), pid_start:$ps}} end))}'
+}
+item tango-hitl '**Status:** waits on me'; plan_fix tango-hitl 01-concept; hitl_front tango-hitl
+item uniform-paused   '**Status:** paused for me' "$(prec "$DEAD_PID" "" interactive 0)"
+item victor-closed    '**Status:** quit'          "$(prec "$DEAD_PID" "" interactive 1)"
+item whiskey-handsoff '**Status:** crashed'       "$(prec "$DEAD_PID" "" handsoff 0)"
+item yankee-supervised '**Status:** supervised'   "$(prec "$DEAD_PID" "$LIVE_PID" interactive 0)"
+item zulu-owned       '**Status:** resumed'       "$(prec "$LIVE_PID" "" interactive 0)"
+item xray-dispatch '**Status:** dispatching'
+disp() { # <item> <task> <status>...: one record, a generation per status
+  mkdir -p "$TMP/work/$1/.agent-dispatch"; local i="$1" t="$2"; shift 2
+  printf '%s\n' "$@" | jq -R . | jq -s --arg t "$t" --arg i "$i" \
+    '{task:$t, project:$i, report:"r.md", generations:(to_entries | map({gen:(.key + 1), status:.value}))}' \
+    > "$TMP/work/$i/.agent-dispatch/$t.json"
+}
+disp xray-dispatch t-blocked BLOCKED
+disp xray-dispatch t-context ROLLOVER_NEEDED NEEDS_CONTEXT
+disp xray-dispatch t-done DONE
+disp xray-dispatch t-open open
+disp xray-dispatch t-was-blocked BLOCKED open
+mkdir -p "$TMP/work/xray-dispatch/inbox/done" "$TMP/work/bravo-dead/inbox"
+for f in xray-dispatch/inbox/20261126T000000Z-aaaa-0001.md xray-dispatch/inbox/20261126T000001Z-aaaa-0002.md \
+  xray-dispatch/inbox/done/20261125T000000Z-aaaa-0003.md xray-dispatch/inbox/.tmp-20261126T000002Z-aaaa-0004.md \
+  bravo-dead/inbox/20261126T000000Z-bbbb-0001.md; do echo "steer" > "$TMP/work/$f"; done
+
 (cd "$TMP" && git init -q . && echo 'work/papa-local/' > .gitignore && echo 'work/quebec-excluded/' >> .git/info/exclude)
 printf '%s\n' '# Work index' '' 'Hand-written preamble.' '' '<!-- board:begin items -->' '| OLDROW | table | row |' \
   '<!-- board:end items -->' '' 'Trailer text.' > "$TMP/work/README.md"
@@ -96,13 +141,14 @@ printf '%s\n' '# Work index' '' 'Hand-written preamble.' '' '<!-- board:begin it
 snapshot() { (cd "$TMP" && find . -type f | LC_ALL=C sort | while read -r f; do cksum "$f"; done; find . | LC_ALL=C sort); }
 BEFORE="$(snapshot)"
 
+ORDER="tango-hitl uniform-paused xray-dispatch alpha-live yankee-supervised bravo-dead charlie-stale delta-recycled echo-norecord foxtrot-nostatus golf-open hotel-bound india-closed juliet-legacy kilo-broken lima-an-item-name-longer-than-24 mike-seq0 november-child oscar-free papa-local quebec-excluded romeo-nosub sierra-pipe victor-closed whiskey-handsoff zulu-owned "
 echo "B1: --json is a valid array, one row per item directory (S1, S11)"
 json="$("$BOARD" --json 2>&1)"; rc=$?
 assert_eq "B1a: exit 0" "$rc" "0"
 printf '%s' "$json" | jq -e 'type == "array"' >/dev/null 2>&1 && ok "B1b: valid JSON array" || bad "B1b: not a JSON array: $json"
-assert_eq "B1c: items, sorted, index file not a row" \
+assert_eq "B1c: items sorted needs-me, live loop, rest (S9); index file not a row" \
   "$(printf '%s' "$json" | jq -r '.[].item' 2>/dev/null | tr '\n' ' ')" \
-  "alpha-live bravo-dead charlie-stale delta-recycled echo-norecord foxtrot-nostatus golf-open hotel-bound india-closed juliet-legacy kilo-broken lima-an-item-name-longer-than-24 mike-seq0 november-child oscar-free papa-local quebec-excluded romeo-nosub sierra-pipe "
+  "$ORDER"
 row() { printf '%s' "$json" | jq -c --arg i "$1" ".[] | select(.item == \$i) | $2" 2>/dev/null; }
 
 echo "B2: status from the **Status:** line, — when missing (S2, S3)"
@@ -122,21 +168,21 @@ assert_eq "B4b: stale supervisor pid"  "$(row charlie-stale .loop.live)"  'false
 assert_eq "B4c: recycled supervisor"   "$(row delta-recycled .loop.live)" 'false'
 assert_eq "B4d: no chain -> null"      "$(row bravo-dead .loop)"          'null'
 
-echo "B5: row model carries the later fields as null (S11)"
+echo "B5: row model carries the stage 2 fields as null (S11)"
 assert_eq "B5a: keys" "$(row alpha-live 'keys')" \
   '["created_by","inbox","item","loop","needs_me","owner","plan","purpose","started","status"]'
-assert_eq "B5b: later fields null" \
-  "$(row alpha-live '[.needs_me, .inbox, .loop.worktree, .loop.branch, .loop.ahead]')" \
-  '[null,null,null,null,null]'
+assert_eq "B5b: stage 2 fields null" \
+  "$(row alpha-live '[.loop.worktree, .loop.branch, .loop.ahead]')" \
+  '[null,null,null]'
 
 echo "B6: terminal rows match --json (S1, S11)"
 out="$("$BOARD" 2>&1)"; rc=$?
 assert_eq "B6a: exit 0" "$rc" "0"
 assert_eq "B6b: one body row per json row" "$(printf '%s\n' "$out" | sed 1d | grep -c .)" "$(printf '%s' "$json" | jq length)"
-assert_eq "B6c: header" "$(printf '%s\n' "$out" | sed -n 1p | tr -s ' ')" "ITEM LOOP OWNER PLAN CREATED BY STATUS"
-assert_eq "B6d: alpha row" "$(printf '%s\n' "$out" | grep '^alpha-live ' | tr -s ' ')" "alpha-live y claude 7 — — active — tracer"
-assert_eq "B6e: charlie row" "$(printf '%s\n' "$out" | grep '^charlie-stale ' | tr -s ' ')" "charlie-stale n none — — looping"
-assert_eq "B6f: foxtrot row" "$(printf '%s\n' "$out" | grep '^foxtrot-nostatus ' | tr -s ' ')" "foxtrot-nostatus n created, not started — — —"
+assert_eq "B6c: header" "$(printf '%s\n' "$out" | sed -n 1p | tr -s ' ')" "ITEM NEEDS ME INBOX LOOP OWNER PLAN CREATED BY STATUS"
+assert_eq "B6d: alpha row" "$(printf '%s\n' "$out" | grep '^alpha-live ' | tr -s ' ')" "alpha-live 0 0 y claude 7 — — active — tracer"
+assert_eq "B6e: charlie row" "$(printf '%s\n' "$out" | grep '^charlie-stale ' | tr -s ' ')" "charlie-stale 0 0 n none — — looping"
+assert_eq "B6f: foxtrot row" "$(printf '%s\n' "$out" | grep '^foxtrot-nostatus ' | tr -s ' ')" "foxtrot-nostatus 0 0 n created, not started — — —"
 assert_eq "B6g: columns align past the longest item" \
   "$(printf '%s\n' "$out" | awk '{ match($0, /^[^ ]+ +/); print RLENGTH }' | sort -u)" "33"
 starts="$(printf '%s' "$json" | jq -r '.[] | "\(.item)\t\(.status)"' | while IFS="$(printf '\t')" read -r i st; do
@@ -153,10 +199,10 @@ assert_eq "B9c: all closed -> closed" "$(row india-closed .plan.state)" '"closed
 assert_eq "B9d: legacy single-file plan -> null" "$(row juliet-legacy .plan)" 'null'
 assert_eq "B9e: no plans -> null" "$(row alpha-live .plan)" 'null'
 assert_eq "B9f: unloadable plan -> error" "$(row kilo-broken .plan.state)" '"error"'
-assert_eq "B9g: golf terminal" "$(printf '%s\n' "$out" | grep '^golf-open ' | tr -s ' ')" "golf-open n created, not started 01-concept w3/3 6/9 0blk — planning"
-assert_eq "B9h: india terminal" "$(printf '%s\n' "$out" | grep '^india-closed ' | tr -s ' ')" "india-closed n created, not started closed — done"
-assert_eq "B9i: juliet terminal" "$(printf '%s\n' "$out" | grep '^juliet-legacy ' | tr -s ' ')" "juliet-legacy n created, not started — — old"
-assert_eq "B9j: kilo terminal, error marker" "$(printf '%s\n' "$out" | grep '^kilo-broken ' | tr -s ' ')" "kilo-broken n created, not started error — broken"
+assert_eq "B9g: golf terminal" "$(printf '%s\n' "$out" | grep '^golf-open ' | tr -s ' ')" "golf-open 0 0 n created, not started 01-concept w3/3 6/9 0blk — planning"
+assert_eq "B9h: india terminal" "$(printf '%s\n' "$out" | grep '^india-closed ' | tr -s ' ')" "india-closed 0 0 n created, not started closed — done"
+assert_eq "B9i: juliet terminal" "$(printf '%s\n' "$out" | grep '^juliet-legacy ' | tr -s ' ')" "juliet-legacy 0 0 n created, not started — — old"
+assert_eq "B9j: kilo terminal, error marker" "$(printf '%s\n' "$out" | grep '^kilo-broken ' | tr -s ' ')" "kilo-broken 0 0 n created, not started error — broken"
 assert_eq "B9k: rows after the broken one still print" "$(printf '%s\n' "$out" | grep -c '^lima-')" "1"
 
 echo "B10: created, not started and the parent link (S10)"
@@ -167,10 +213,37 @@ assert_eq "B10d: started, owner dead"       "$(row bravo-dead .started)" 'true'
 assert_eq "B10e: parent from Created by:"   "$(row november-child .created_by)" '"work/golf-open"'
 assert_eq "B10f: free session"              "$(row oscar-free .created_by)" '"free session"'
 assert_eq "B10g: no line -> null"           "$(row alpha-live .created_by)" 'null'
-assert_eq "B10h: unstarted terminal row" "$(printf '%s\n' "$out" | grep '^echo-norecord ' | tr -s ' ')" "echo-norecord n created, not started — — new"
-assert_eq "B10i: seq 0 terminal row" "$(printf '%s\n' "$out" | grep '^mike-seq0 ' | tr -s ' ')" "mike-seq0 n created, not started — — Scaffolded — new"
-assert_eq "B10j: parent terminal row" "$(printf '%s\n' "$out" | grep '^november-child ' | tr -s ' ')" "november-child n created, not started — work/golf-open Scaffolded"
-assert_eq "B10k: started, dead owner stays none" "$(printf '%s\n' "$out" | grep '^bravo-dead ' | tr -s ' ')" "bravo-dead n none — — paused"
+assert_eq "B10h: unstarted terminal row" "$(printf '%s\n' "$out" | grep '^echo-norecord ' | tr -s ' ')" "echo-norecord 0 0 n created, not started — — new"
+assert_eq "B10i: seq 0 terminal row" "$(printf '%s\n' "$out" | grep '^mike-seq0 ' | tr -s ' ')" "mike-seq0 0 0 n created, not started — — Scaffolded — new"
+assert_eq "B10j: parent terminal row" "$(printf '%s\n' "$out" | grep '^november-child ' | tr -s ' ')" "november-child 0 0 n created, not started — work/golf-open Scaffolded"
+assert_eq "B10k: started, dead owner stays none" "$(printf '%s\n' "$out" | grep '^bravo-dead ' | tr -s ' ')" "bravo-dead 0 1 n none — — paused"
+
+echo "B12: needs me and inbox (S7, S7a, S8)"
+nm() { row "$1" '.needs_me | [.hitl, .unresumed_pause, .blocked_returns, (.entries | length)]'; }
+assert_eq "B12a: hitl frontier node" "$(row tango-hitl .needs_me)" \
+  '{"hitl":1,"unresumed_pause":0,"blocked_returns":0,"entries":[{"kind":"hitl","pointer":"work/tango-hitl/plans/01-concept/nodes/08-tickets.md"}]}'
+assert_eq "B12b: unresumed interactive pause" "$(row uniform-paused .needs_me)" \
+  '{"hitl":0,"unresumed_pause":1,"blocked_returns":0,"entries":[{"kind":"pause","pointer":"work/uniform-paused"}]}'
+assert_eq "B12c: BLOCKED and NEEDS_CONTEXT returns; DONE, open, reopened do not count" "$(row xray-dispatch .needs_me)" \
+  '{"hitl":0,"unresumed_pause":0,"blocked_returns":2,"entries":[{"kind":"blocked","pointer":"work/xray-dispatch/.agent-dispatch/t-blocked.json"},{"kind":"needs_context","pointer":"work/xray-dispatch/.agent-dispatch/t-context.json"}]}'
+assert_eq "B12d: chain closed is not a pause"    "$(nm victor-closed)"     '[0,0,0,0]'
+assert_eq "B12e: handsoff launch is not a pause" "$(nm whiskey-handsoff)"  '[0,0,0,0]'
+assert_eq "B12f: live supervisor is not a pause" "$(nm yankee-supervised)" '[0,0,0,0]'
+assert_eq "B12g: live owner is not a pause"      "$(nm zulu-owned)"        '[0,0,0,0]'
+assert_eq "B12h: no sources -> zero counts"      "$(nm echo-norecord)"     '[0,0,0,0]'
+assert_eq "B12i: pending inbox counted (.tmp- and done/ not)" "$(row xray-dispatch .inbox)" '2'
+assert_eq "B12j: inbox alone is not needs-me"    "$(row bravo-dead '[.inbox, .needs_me.entries]')" '[1,[]]'
+assert_eq "B12k: no inbox folder -> 0"           "$(row alpha-live .inbox)" '0'
+assert_eq "B12l: xray terminal row" "$(printf '%s\n' "$out" | grep '^xray-dispatch ' | tr -s ' ')" "xray-dispatch 2 2 n created, not started — — dispatching"
+assert_eq "B12m: tango terminal row" "$(printf '%s\n' "$out" | grep '^tango-hitl ' | tr -s ' ')" "tango-hitl 1 0 n created, not started 01-concept w3/3 7/9 0blk — waits on me"
+assert_eq "B12n: terminal order = --json order (S9)" "$(printf '%s\n' "$out" | sed 1d | awk '{ printf "%s ", $1 }')" "$ORDER"
+nmout="$("$BOARD" --needs-me 2>&1)"; rc=$?
+assert_eq "B12o: --needs-me exit 0" "$rc" "0"
+assert_eq "B12p: --needs-me lists each entry with its pointer (S8)" "$nmout" "$(printf '%s\n' \
+  'tango-hitl hitl work/tango-hitl/plans/01-concept/nodes/08-tickets.md' \
+  'uniform-paused pause work/uniform-paused' \
+  'xray-dispatch blocked work/xray-dispatch/.agent-dispatch/t-blocked.json' \
+  'xray-dispatch needs_context work/xray-dispatch/.agent-dispatch/t-context.json')"
 
 echo "B7: a run writes nothing (S14)"
 assert_eq "B7a: fixture byte-identical" "$(snapshot)" "$BEFORE"
@@ -202,6 +275,20 @@ printf '# no markers\n' > "$R"
 "$BOARD" --write-readme >/dev/null 2>&1; rc=$?
 assert_eq "B11m: missing markers exit 1" "$rc" "1"
 assert_eq "B11n: ... and write nothing" "$(cat "$R")" "# no markers"
+
+echo "B13: the column changes when a hitl node appears or the pause is resumed (S7)"
+hitl_front golf-open
+item uniform-paused '**Status:** paused for me' "$(prec "$LIVE_PID" "" interactive 0)"
+json="$("$BOARD" --json 2>/dev/null)"; out="$("$BOARD" 2>/dev/null)"
+assert_eq "B13a: golf gains a hitl entry" "$(row golf-open '[.needs_me.hitl, .needs_me.entries[0].pointer]')" \
+  '[1,"work/golf-open/plans/01-concept/nodes/08-tickets.md"]'
+assert_eq "B13b: golf terminal NEEDS ME 1" "$(printf '%s\n' "$out" | grep '^golf-open ' | tr -s ' ' | cut -d' ' -f1-3)" "golf-open 1 0"
+assert_eq "B13c: resumed pause no longer counts" "$(nm uniform-paused)" '[0,0,0,0]'
+assert_eq "B13d: resumed terminal NEEDS ME 0" "$(printf '%s\n' "$out" | grep '^uniform-paused ' | tr -s ' ' | cut -d' ' -f1-3)" "uniform-paused 0 0"
+assert_eq "B13e: order follows (golf up, uniform down)" "$(printf '%s' "$json" | jq -r '.[].item' | head -5 | tr '\n' ' ')" \
+  "golf-open tango-hitl xray-dispatch alpha-live yankee-supervised "
+assert_eq "B13f: --needs-me follows" "$("$BOARD" --needs-me 2>/dev/null | cut -d' ' -f1,2 | tr '\n' ' ')" \
+  "golf-open hitl tango-hitl hitl xray-dispatch blocked xray-dispatch needs_context "
 
 echo
 echo "test-board: $PASS passed, $FAIL failed"
