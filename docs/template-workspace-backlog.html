@@ -163,6 +163,7 @@
     <p><span class="k">Evidence</span> &mdash; 2026-11-18, concurrent-sessions s6: <code>run-checks.sh</code> FAIL on <code>test-jev.sh</code> with &ldquo;stub server malformed did not start&rdquo;, then &ldquo;stub server requests did not start&rdquo; on rerun &mdash; a different stub each run, earlier stubs fine. Fails the same with the working tree stashed, so not caused by that session's changes.</p>
     <p><span class="k">Impact</span> &mdash; Full <code>run-checks.sh</code> is red on this machine, masking real failures; <code>--fast</code> is unaffected.</p>
     <p><span class="k">Fix</span> &mdash; Diagnose why <code>start_stub</code>'s 50&times;0.1&thinsp;s poll misses (slow <code>python3</code> start, port bind under sandbox?) before widening the window.</p>
+    <p><span class="k">Update</span> &mdash; 2026-11-26 (<code>work/template-maintenance</code> s28): not reproducible. 3 solo runs, 8 parallel runs and a full <code>run-checks.sh</code> (47/0) were all green; <code>python3</code> starts in 0.03&thinsp;s. <code>start_stub</code> threw away the stub's stderr, so the s6 failure left no clue. It now keeps it and says whether the stub <em>exited</em> (with its stderr) or is <em>still running</em> (a slow start); both branches were forced on a throwaway copy. On the next red run, read that line, then fix: a crash means find the cause, a slow start means widen the window.</p>
   </div>
 
   <!-- ========================= DECISIONS ========================= -->
@@ -339,6 +340,7 @@
       <tr><td>2026-11-18</td><td>Added L105 (<code>test-jev.sh</code> stub-server start timeout, pre-existing).</td></tr>
       <tr><td>2026-11-26</td><td>Added M52 (<code>checkpoint</code> skips the <code>close</code> stop door; found by the concurrent-sessions live trial).</td></tr>
       <tr><td>2026-11-26</td><td>Resolved <strong>M52</strong>: <code>checkpoint</code> step 4 leaves through the stop door (<code>context-budget.sh close --check</code>, then <code>close</code>) when the session is bound to a work item; the <code>/checkpoint</code> wrapper lists five steps. Card moved to the archive. Scorecard now 2/159/5/0/6.</td></tr>
+      <tr><td>2026-11-26</td><td>L105 (still open): not reproducible on this machine; <code>test-jev.sh</code> <code>start_stub</code> now reports <em>exited</em> + the stub&rsquo;s stderr or <em>still running</em>, so the next failure names its cause. No scorecard change.</td></tr>
     </tbody>
   </table>
 

@@ -8,17 +8,17 @@ Convention: docs/work-directory-conventions.md.
 
 # Session Handoff — 28 (2026-11-26): M52 fixed — checkpoint leaves through the stop door
 
-**Summary.** The supervisor reopened the chain (the s28 block above this one in time ended `quit_plain`). The launcher was stale: concurrent-sessions closed today, so three cards were open (M52, L97, L105). The user picked M52. `96aaa0b` adds checkpoint step 4, "Leave through the stop door" (`context-budget.sh close --check`, then `close`, for a session bound to a work item), adds a matching Verification line, and lists five steps in `.claude/commands/checkpoint.md`. M52 moved to the archive; scorecard 2/159/5/0/6. This session ended through the new step.
+**Summary.** The supervisor reopened the chain (the s28 block above this one in time ended `quit_plain`). The launcher was stale: concurrent-sessions closed today, so three cards were open (M52, L97, L105). The user picked M52. `96aaa0b` adds checkpoint step 4, "Leave through the stop door" (`context-budget.sh close --check`, then `close`, for a session bound to a work item), adds a matching Verification line, and lists five steps in `.claude/commands/checkpoint.md`. M52 moved to the archive; scorecard 2/159/5/0/6. The user then asked for L105: not reproducible (3 solo runs, 8 parallel, full `run-checks.sh` 47/0; `python3` starts in 0.03 s). `start_stub` in `test-jev.sh` now keeps the stub's stderr and says *exited* or *still running*; both branches forced on a throwaway copy. Card stays open with an Update line. The session ended through the new step twice (closed after M52, re-registered for L105).
 
 **Decisions.** Keep `disable-model-invocation: true` on `skills/checkpoint`. There is no `.claude/skills/`, so Claude Code never loads `skills/` as skills, and the flag did not cause the child to load the global copy (commit trailer).
 
-**Verification.** `run-checks.sh --fast` 36/0. `close --check` → `check ok seq=28`.
+**Verification.** `run-checks.sh --fast` 36/0; full `run-checks.sh` 47/0; `test-jev.sh` 182/0 after the change. `close` → `ok seq=28 door=stop`.
 
 **Open questions.** The global `~/.claude/skills/checkpoint/SKILL.md` is an older generic copy without the close step, and in Claude Code the name `checkpoint` resolves to it. It is the user's file: refresh it, or leave it? Numbering: the record said seq 27 for the session that wrote the earlier "28" block, so this block also says 28, matching the record.
 
 **Inbox.** none closed.
 
-**Suggested skills.** `diagnosing-bugs` for L105; `grill-with-docs` for L97.
+**Suggested skills.** `diagnosing-bugs` when `test-jev.sh` next goes red; `grill-with-docs` for L97.
 
 # Session Handoff — 28 (2026-11-08): stale launcher fixed; origin PRs #67/#68 integrated; pushed
 

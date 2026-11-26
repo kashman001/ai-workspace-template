@@ -5,10 +5,10 @@
 
 ## >>> START HERE <<<
 
-**Mission.** None queued. Open backlog cards: **L105** (`test-jev.sh` stub
-server start timeout; full `run-checks.sh` red) and **L97** (one "needs me"
-view; unblocked now that `work/concurrent-sessions/` is closed). Ask the user
-which, or new work.
+**Mission.** None queued. Open backlog cards: **L97** (one "needs me" view;
+unblocked now that `work/concurrent-sessions/` is closed) and **L105**
+(`test-jev.sh` stub start; not reproducible, now self-reporting — act only
+when it goes red again, from its `did not start: …` line). Ask the user.
 
 **No human in the loop:** do not pick new work; run `checkpoint` and stop
 with the question open.
@@ -31,5 +31,5 @@ with the question open.
 ## First actions
 
 1. `scripts/context-budget.sh register --project template-maintenance`
-2. Ask the user: L105, L97, or new work. Also open from s28: should the
+2. Ask the user: L97 or new work. Also open from s28: should the
    global `~/.claude/skills/checkpoint` copy get the close step?

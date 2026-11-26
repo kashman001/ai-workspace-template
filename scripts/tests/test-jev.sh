@@ -69,9 +69,14 @@ trap 'kill $STUB_PIDS 2>/dev/null; rm -rf "$TMP"' EXIT
 # the pid reaches the EXIT trap and a stub that never starts aborts the suite
 # instead of leaving <var> empty -- an empty JEV_ENDPOINT falls back to the live URL.
 start_stub() {
-  python3 "$TMP/stub.py" "$1" "$TMP/$2.jsonl" "$TMP/$2.port" >/dev/null 2>&1 & STUB_PIDS="$STUB_PIDS $!"; disown
+  local pid state
+  python3 "$TMP/stub.py" "$1" "$TMP/$2.jsonl" "$TMP/$2.port" >/dev/null 2>"$TMP/$2.err" & pid=$!; STUB_PIDS="$STUB_PIDS $pid"; disown
   for _ in $(seq 1 50); do [ -s "$TMP/$2.port" ] && break; sleep 0.1; done
-  [ -s "$TMP/$2.port" ] || { echo "stub server $2 did not start" >&2; exit 1; }
+  if [ ! -s "$TMP/$2.port" ]; then
+    # Say why (backlog L105): a crash keeps its stderr, a slow start is still running.
+    if kill -0 "$pid" 2>/dev/null; then state="still running after 5s, no port written"; else state="exited"; fi
+    echo "stub server $2 did not start: $state; stderr: $(cat "$TMP/$2.err")" >&2; exit 1
+  fi
   printf -v "$3" 'http://127.0.0.1:%s' "$(cat "$TMP/$2.port")"
 }
 start_stub "$FIX/choice-batch.json" requests ENDPOINT
