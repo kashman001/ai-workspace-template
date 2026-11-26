@@ -6,6 +6,21 @@ next" belongs in next-session.md, NOT here.
 Convention: docs/work-directory-conventions.md.
 -->
 
+# Session Handoff — 29 (2026-11-26): L97 handed to workspace-board
+
+**Summary.** Started the L97 grill with the user (one question at a time). Answers: build a small "needs me" view for the morning check after overnight loops; list hitl frontier nodes, interactive pauses nobody resumed, and BLOCKED/NEEDS_CONTEXT returns; leave out open dispatches (the user wanted a separate work item for them) and pending inbox entries. Before scaffolding that item, found `work/workspace-board/` already owns L97 (its README "absorbs L97"), with a live loop (`session-loop.sh workspace-board --reopen`) whose session 2 has uncommitted decisions today, including a broader "needs me" column. On the user's OK: no build here and no new work item. The user's answers went to workspace-board's inbox as steer `20261126T153129Z-c8ccc5eb-9c96`, and the L97 card got an Update line pointing there.
+
+**Decisions.** L97 is owned by workspace-board, not template-maintenance (one owner per piece of work). The open-dispatch work item is dropped; workspace-board settles it with the user.
+
+**Verification.** `inbox.sh add` printed the id; backlog edit is one `<p>` in the L97 card.
+
+**Open questions.** None here. The overlap came from the L97 card never naming workspace-board; it does now.
+
+**Inbox.** none closed.
+
+**Suggested skills.** `checkpoint` if nothing is queued; `diagnosing-bugs` when `test-jev.sh` next goes red (L105).
+
+
 # Session Handoff — 28 (2026-11-26): M52 fixed — checkpoint leaves through the stop door
 
 **Summary.** The supervisor reopened the chain (the s28 block above this one in time ended `quit_plain`). The launcher was stale: concurrent-sessions closed today, so three cards were open (M52, L97, L105). The user picked M52. `96aaa0b` adds checkpoint step 4, "Leave through the stop door" (`context-budget.sh close --check`, then `close`, for a session bound to a work item), adds a matching Verification line, and lists five steps in `.claude/commands/checkpoint.md`. M52 moved to the archive; scorecard 2/159/5/0/6. The user then asked for L105: not reproducible (3 solo runs, 8 parallel, full `run-checks.sh` 47/0; `python3` starts in 0.03 s). `start_stub` in `test-jev.sh` now keeps the stub's stderr and says *exited* or *still running*; both branches forced on a throwaway copy. Card stays open with an Update line. The session ended through the new step twice (closed after M52, re-registered for L105).

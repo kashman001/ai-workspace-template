@@ -5,15 +5,12 @@
 
 ## >>> START HERE <<<
 
-**Mission.** **L97** — one "needs me" view across hitl nodes, BLOCKED returns
-and open dispatches (user-chosen, s28; unblocked now that
-`work/concurrent-sessions/` is closed). Start with `grill-with-docs`. Also
-open: **L105**
-(`test-jev.sh` stub start; not reproducible, now self-reporting — act only
-when it goes red again, from its `did not start: …` line). Ask the user.
+**Mission.** None queued. Ask the user what to pick up. Open cards:
+**L97** belongs to `work/workspace-board/`, so don't work on it here. **L105**
+(`test-jev.sh` stub start) needs action only when it goes red again, starting
+from its `did not start: …` line.
 
-**No human in the loop:** do not pick new work; run `checkpoint` and stop
-with the question open.
+**No human in the loop:** do not pick new work; run `checkpoint` and stop.
 
 ## Read these, in order
 
@@ -21,9 +18,9 @@ with the question open.
 
 ## Do NOT reload
 
+- L97 design: the user's answers are in workspace-board's inbox
+  (`20261126T153129Z-c8ccc5eb-9c96`).
 - M52 (checkpoint stop door): fixed in `96aaa0b`, card in the archive.
-- Vendored-skill refresh (s27): `skill-packs-analysis.md` → "Refresh
-  evaluation (2026-11-07)". Keep `skills/code-review/workspace.patch`.
 
 ## State snapshot
 
@@ -33,5 +30,4 @@ with the question open.
 ## First actions
 
 1. `scripts/context-budget.sh register --project template-maintenance`
-2. Read the L97 card (`grep -n L97 docs/template-workspace-backlog.html`), then
-   run `grill-with-docs` on it with the user.
+2. Ask the user for the next card or task.
