@@ -29,6 +29,9 @@ the subagent answer we already have. It came out of `work/clear-session-loop/`
    If no-go: no spec; the reason is in `research.md` and the ledger.
 4. Each document has a self-contained HTML twin for the user to read.
 5. The user has reviewed the research (and the spec, if any).
+6. The spec is implemented (tickets 01–05) and a live helper trial beside a
+   running loop passes: refused `register`, steer delivered, handled by the
+   next child, closed and named on its `Inbox:` line. Met s8; item closed.
 
 ## Files
 
