@@ -5,9 +5,10 @@
 
 ## >>> START HERE <<<
 
-**Mission.** None queued. The only open backlog card is **L97** (one "needs me"
-view), deferred until `work/concurrent-sessions/` settles R1. The user's next
-stop is `work/concurrent-sessions/`, not this item. Ask the user what's next.
+**Mission.** None queued. Open backlog cards: **L105** (`test-jev.sh` stub
+server start timeout; full `run-checks.sh` red) and **L97** (one "needs me"
+view; unblocked now that `work/concurrent-sessions/` is closed). Ask the user
+which, or new work.
 
 **No human in the loop:** do not pick new work; run `checkpoint` and stop
 with the question open.
@@ -18,17 +19,17 @@ with the question open.
 
 ## Do NOT reload
 
-- Vendored-skill refresh (s27): recorded in `skill-packs-analysis.md` →
-  "Refresh evaluation (2026-11-07)". Keep `skills/code-review/workspace.patch`
-  (#1242 declined upstream).
-- Origin PRs #67/#68: integrated and recorded in the backlog (s28).
+- M52 (checkpoint stop door): fixed in `96aaa0b`, card in the archive.
+- Vendored-skill refresh (s27): `skill-packs-analysis.md` → "Refresh
+  evaluation (2026-11-07)". Keep `skills/code-review/workspace.patch`.
 
 ## State snapshot
 
-- Branch `main`, clean; origin at `affaf57` plus this checkpoint commit, not
-  pushed (push is the user's call).
+- Branch `main`; local commits ahead of origin, not pushed (push is the
+  user's call).
 
 ## First actions
 
 1. `scripts/context-budget.sh register --project template-maintenance`
-2. Ask the user what's next (L97 once R1 settles, or new work).
+2. Ask the user: L105, L97, or new work. Also open from s28: should the
+   global `~/.claude/skills/checkpoint` copy get the close step?

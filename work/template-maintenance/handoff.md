@@ -6,6 +6,20 @@ next" belongs in next-session.md, NOT here.
 Convention: docs/work-directory-conventions.md.
 -->
 
+# Session Handoff — 28 (2026-11-26): M52 fixed — checkpoint leaves through the stop door
+
+**Summary.** The supervisor reopened the chain (the s28 block above this one in time ended `quit_plain`). The launcher was stale: concurrent-sessions closed today, so three cards were open (M52, L97, L105). The user picked M52. `96aaa0b` adds checkpoint step 4, "Leave through the stop door" (`context-budget.sh close --check`, then `close`, for a session bound to a work item), adds a matching Verification line, and lists five steps in `.claude/commands/checkpoint.md`. M52 moved to the archive; scorecard 2/159/5/0/6. This session ended through the new step.
+
+**Decisions.** Keep `disable-model-invocation: true` on `skills/checkpoint`. There is no `.claude/skills/`, so Claude Code never loads `skills/` as skills, and the flag did not cause the child to load the global copy (commit trailer).
+
+**Verification.** `run-checks.sh --fast` 36/0. `close --check` → `check ok seq=28`.
+
+**Open questions.** The global `~/.claude/skills/checkpoint/SKILL.md` is an older generic copy without the close step, and in Claude Code the name `checkpoint` resolves to it. It is the user's file: refresh it, or leave it? Numbering: the record said seq 27 for the session that wrote the earlier "28" block, so this block also says 28, matching the record.
+
+**Inbox.** none closed.
+
+**Suggested skills.** `diagnosing-bugs` for L105; `grill-with-docs` for L97.
+
 # Session Handoff — 28 (2026-11-08): stale launcher fixed; origin PRs #67/#68 integrated; pushed
 
 **Summary.** Short session, no mission. The s27 launcher listed L85/L86 as open; both were resolved 2026-10-18, so the only open card is L97 (deferred on concurrent-sessions R1). `06fe147` fixed the launcher. On the user's push request origin had diverged (PRs #67, #68: session-loop closed-plan unbind, watchdog re-read); rebased the 4 unpushed commits onto it, then `affaf57` added the missing backlog row for both PRs and brought the plan-binding wording in the `session-loop.sh` header and `docs/context-budget.md` in line with #67. Pushed `9cbca15..affaf57`.
