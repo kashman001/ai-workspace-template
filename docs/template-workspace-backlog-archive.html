@@ -1039,6 +1039,22 @@
       points there, and the Dispatch verification line covers isolated nodes. Plan node files still never mention worktrees.</p>
   </div>
 
+  <div class="find med resolved">
+    <h3><span class="id">M52</span> <code>checkpoint</code> never runs <code>context-budget.sh close</code>, so the stop door is unused
+      <span class="sev med">Medium</span><span class="status resolved">Resolved</span><span class="area">skills/checkpoint/SKILL.md</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-11-26, concurrent-sessions s8 live trial: a loop child ended through the <code>checkpoint</code> skill and the supervisor logged <code>verdict=quit_plain</code>. <code>docs/context-budget.md</code> (&ldquo;Two doors out&rdquo;) and <code>skills/session-rollover/SKILL.md</code> say <code>checkpoint</code> ends through <code>scripts/context-budget.sh close</code>, which sets <code>session.ended.door = stop</code> (read as <code>quit_stop</code>); neither <code>skills/checkpoint/SKILL.md</code> nor the global <code>~/.claude/skills/checkpoint/SKILL.md</code> has that step. Calling <code>close</code> by hand gave <code>close: ok &hellip; door=stop</code> and <code>verdict=quit_stop</code>. Also: the workspace skill sets <code>disable-model-invocation: true</code>, so a Claude child's Skill call loaded the older global copy instead.</p>
+    <p><span class="k">Impact</span> &mdash; A deliberate stop is recorded as a plain quit: the ledger checks <code>close</code> runs are skipped, and the next <code>register</code> treats the session as abandoned instead of finished.</p>
+    <p><span class="k">Fix</span> &mdash; Add a final <code>close --check</code> / <code>close</code> step to <code>skills/checkpoint/SKILL.md</code> (when the session owns a work item); decide whether a loop child may invoke it (<code>disable-model-invocation</code>) and whether the global copy should be refreshed.</p>
+    <p><span class="fix">Fixed:</span> 2026-11-26 (<code>work/template-maintenance</code> session 28). <code>skills/checkpoint/SKILL.md</code>
+      gains step 4, &ldquo;Leave through the stop door&rdquo;: a session bound to a work item runs <code>close --check</code> and then
+      <code>close</code> once its ledger block is on disk, fixes any refusal and reruns it, and on <code>not_owner</code> notes the skip in
+      the hand-off. The catch-up prompt becomes step 5, and the Verification list checks for <code>close: ok &hellip; door=stop</code>.
+      <code>.claude/commands/checkpoint.md</code> lists the five steps. <code>disable-model-invocation</code> stays: Claude Code does not load
+      <code>skills/</code> as skills (there is no <code>.claude/skills/</code>), so the flag was not what sent the child to the global copy.
+      The older global <code>~/.claude/skills/checkpoint</code> is the user&rsquo;s own file, outside the template, and is still the one that
+      name resolves to on this machine.</p>
+  </div>
+
   <h2>Low</h2>
 
   <div class="find low resolved">

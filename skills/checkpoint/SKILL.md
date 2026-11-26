@@ -103,7 +103,19 @@ Do these in order, concisely (reference artifacts by path — do NOT duplicate p
    session N" annotation still names the current session — a surgical edit easily
    leaves it stale.
 
-4. **Emit a ready-to-paste catch-up prompt** (for the next session, after context is
+4. **Leave through the stop door** — only when this session registered on a work item
+   (`register --project <item>`, or a launch bound it). Skip it for an unbound session.
+   Once the ledger block for this session is on disk, run:
+   ```bash
+   scripts/context-budget.sh close --check   # dry run: ledger top block = this session's number
+   scripts/context-budget.sh close           # marks session.ended.door = stop
+   ```
+   Fix any refusal it names (`ledger_seq_mismatch`, `ledger_shape`) and rerun. `not_owner`
+   means another session owns the item: record that in the hand-off and skip `close`.
+   Without this step the supervisor logs the stop as `quit_plain`, and the next `register`
+   treats the session as abandoned. See `docs/context-budget.md` → "Two doors out".
+
+5. **Emit a ready-to-paste catch-up prompt** (for the next session, after context is
    compacted/cleared) in a fenced block — it must name the hand-off doc path and tell the next
    session to catch up + continue with the right starting skill (often
    `superpowers:brainstorming`). Keep it ~3–5 lines.
@@ -163,6 +175,8 @@ Each of these has cut a checkpoint short in this workspace.
   `maybe` condition checked and still unmet.
 - Branch state matches step 3's claim: `git status --short` is clean, or the exceptions
   are named in the hand-off doc.
+- Bound session: `scripts/context-budget.sh close` printed `close: ok … door=stop`, or the
+  hand-off says why it was skipped.
 
 ## Outputs
 - Reconciled backlog/issue tracker, project memory (+ `MEMORY.md`), and reference docs.
