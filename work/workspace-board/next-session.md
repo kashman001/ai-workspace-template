@@ -1,58 +1,56 @@
 # Catchup prompt — Workspace Board (paste into a new agent session)
 
-> **This file is the LAUNCHER (catch-up prompt).** Forward-only, and REPLACED
-> at each rollover. Convention: docs/work-directory-conventions.md.
+> **This file is the LAUNCHER (catch-up prompt).** It only looks forward, and
+> each rollover REPLACES it. Convention: docs/work-directory-conventions.md.
 
 ## Mission
 
-Execute plan `plans/01-board` against `spec.md`. Stage 1 (nodes 01–13) is
-built; run node 14 (stage-1 review), then stop at the hitl node
-`15-stage2-decisions`.
+Run plan `plans/01-board` against `spec.md`. Stage 1 is built and has been
+reviewed (nodes 01–14). The next node, `15-stage2-decisions`, is a hitl node:
+a person must answer its questions before stage 2 (nodes 17+) can start.
 
 ## >>> START HERE (First actions) <<<
 
 1. `scripts/context-budget.sh register --project workspace-board`.
-2. `scripts/inbox.sh list --project workspace-board` — handle every pending
-   entry first. A pending `steer` overrides this START HERE; change your work
-   to match it, and the next launcher you write. Close each with
+2. `scripts/inbox.sh list --project workspace-board`. Handle every pending
+   entry first. A pending `steer` overrides this START HERE: change your work
+   to match it, and the next launcher you write. Close each entry with
    `inbox.sh done|decline` and name it in the ledger's `Inbox:` line.
-3. `scripts/plan.sh frontier --project=workspace-board` (expect
-   `14-review-stage1`, `15-stage2-decisions`). Run node 14 per its Goal:
-   `skills/code-review/SKILL.md` on the diff since `de856fc` against
-   standards and spec S1–S16; fix blockers, fix or log suggestions. Also
-   settle the plan.md note: test-board.sh takes 50–86s inside
-   `run-checks --fast` — speed it up, or mark it `# run-checks: slow` and
-   record why. `start` → work → verify (`run-checks.sh --fast`,
-   `test-board.sh`) → `done` → `sync`; commit on `work/workspace-board`;
-   do not push or merge main.
-4. **No human in the loop:** do NOT answer node 15. After node 14 is
-   committed, write the launcher with these node-15 questions verbatim, to
-   be asked one at a time:
+3. Before you ask anything, have the user try stage 1: `scripts/board.sh`,
+   `scripts/board.sh --needs-me`, `scripts/board.sh --html`.
+4. Answer node 15 with the user. Ask these questions **one at a time**, in
+   plain terms, with the options spelled out, and record each answer before
+   asking the next:
    - What starts the next queued loop when one ends (a hook at loop exit vs a
      foreground `board.sh run` scheduler), and how does that loop get a
      terminal?
    - Is a stopped or paused loop's worktree kept or removed?
    - Anything stage-1 use taught (the user should try `board.sh`,
      `--needs-me`, `--html` first)?
-   Then end the chain: roll over with `--loop-mode interactive`, or quit.
+5. Record each answer in `decisions.md`, then mark node 15 done
+   (`scripts/plan.sh done 15-stage2-decisions --project=workspace-board`).
+   Run node 16 (reconcile wave 6), which feeds the answers into nodes 17–24.
+   Commit on `work/workspace-board`. Do not push, and do not merge into main.
+6. **If no human is in the loop:** do NOT answer node 15 yourself. Leave the
+   questions open, and either quit or roll over with `--loop-mode interactive`.
 
 ## Read these, in order
 
-1. `work/workspace-board/plans/01-board/nodes/14-review-stage1.md`
-2. `work/workspace-board/spec.md` (S1–S16)
-3. `scripts/board.sh` and `scripts/tests/test-board.sh`
+1. `work/workspace-board/plans/01-board/nodes/15-stage2-decisions.md`
+2. `work/workspace-board/spec.md` (stage 2 sections)
+3. `work/workspace-board/decisions.md` (tail)
 
 ## Do NOT reload
 
-- Design questions (columns, outputs, status source, worktree per loop,
-  needs-me sources, `--html` default path) — settled in `decisions.md`.
-- Nodes 10–13 — verified by reconciles w4/w5 (node Logs).
+- Node 14's review is finished. Its suggestions that weren't fixed are listed in that node's Log, for node 26 to pick up.
+- Stage-1 design questions (columns, outputs, status source, needs-me sources,
+  the `--html` path, test-board marked slow) are settled in `decisions.md`.
 
 ## State snapshot
 
-- Branch `work/workspace-board` through 9b22789 + the s4 rollover commit; main untouched.
-- test-board 96/0; `run-checks --fast` 37/0. `work/README.md` table is generated.
-- Backlog: L97 archived; L106–L108 open. Spec `Status: draft`.
+- Branch `work/workspace-board` is at e10cb0c plus the s5 rollover commit. main is untouched.
+- test-board 98/0 (marked slow, so `--fast` skips it); `run-checks --fast` 36/0.
+- Backlog: L106–L108 open. Spec `Status: draft`.
 
 ## Position
 
