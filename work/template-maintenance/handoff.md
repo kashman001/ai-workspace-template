@@ -14,7 +14,7 @@ Convention: docs/work-directory-conventions.md.
 
 **Verification.** `run-checks.sh --fast` 36/0; full `run-checks.sh` 47/0; `test-jev.sh` 182/0 after the change. `close` → `ok seq=28 door=stop`.
 
-**Open questions.** The global `~/.claude/skills/checkpoint/SKILL.md` is an older generic copy without the close step, and in Claude Code the name `checkpoint` resolves to it. It is the user's file: refresh it, or leave it? Numbering: the record said seq 27 for the session that wrote the earlier "28" block, so this block also says 28, matching the record.
+**Open questions.** None. On the user's OK, the global `~/.claude/skills/checkpoint/SKILL.md` (which the name `checkpoint` resolves to in Claude Code) got a guarded step 4: `close` only when the project has `scripts/context-budget.sh` and the session is bound; a project's own `skills/checkpoint` takes precedence. The duplicate "28" numbering is left as is (user agreed). Numbering: the record said seq 27 for the session that wrote the earlier "28" block, so this block also says 28, matching the record.
 
 **Inbox.** none closed.
 

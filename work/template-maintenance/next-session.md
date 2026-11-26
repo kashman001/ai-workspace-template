@@ -31,5 +31,4 @@ with the question open.
 ## First actions
 
 1. `scripts/context-budget.sh register --project template-maintenance`
-2. Ask the user: L97 or new work. Also open from s28: should the
-   global `~/.claude/skills/checkpoint` copy get the close step?
+2. Ask the user: L97 or new work.
