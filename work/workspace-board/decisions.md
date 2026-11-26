@@ -61,3 +61,9 @@ Tier-2 decision notes (skills/decision-log/SKILL.md). Append-only, newest last.
 **Because:** Reuses an existing ignore rule, so the template's `.gitignore` doesn't grow for one generated file; relative links keep `check-links.sh` meaningful wherever the page is written.
 **Rejected:** a new `.board/` directory with its own `.gitignore` line; absolute `file://` links (pass anywhere, break when the workspace moves).
 **Promote?:** no
+
+## 2026-11-26 — test-board.sh is marked `# run-checks: slow`
+**Chose:** Mark the suite slow, so `run-checks --fast` (pre-commit) skips it; the full `run-checks.sh`, reconcile nodes and every node that touches board.sh run it directly. Session 5, node 14.
+**Because:** It takes ~50–65s — ~30 board.sh runs over a 26-item sandbox, each forking plan.sh per open plan and jq per row. Cutting that means batching the per-item plan.sh/jq forks in board.sh itself, a rewrite of the row builder that the review didn't otherwise call for. Eight sibling suites already carry the marker for the same reason.
+**Rejected:** speeding it up now (a row-builder rewrite during a review node); splitting it into fast/slow halves (two files that share one sandbox).
+**Promote?:** no

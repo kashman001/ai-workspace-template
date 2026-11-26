@@ -2,9 +2,9 @@
 File: work/README.md
 Purpose: Status index over all work items — one line + status each, so
 "what's the team working on?" is one glance, not a directory dig.
-Maintenance: refresh the relevant row at checkpoint / session-rollover (the
-moments those skills already touch these directories). New work items add
-their row when first committed.
+Maintenance: the table between the board markers is generated — run
+`scripts/board.sh --write-readme` (checkpoint / session-rollover do); edit an
+item's own README `**Status:**` line, never a row here.
 -->
 
 # Work Items — Status Index

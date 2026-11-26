@@ -30,7 +30,10 @@
 #          Spec: work/workspace-board/spec.md S1-S14.
 #          Test: scripts/tests/test-board.sh.
 # Usage:   board.sh [--json | --needs-me | --write-readme | --html [<path>]]
-# Exit:    0 OK; 1 work/README.md lacks a marker (nothing written); 2 usage.
+# Exit:    0 OK (a source that fails — plan.sh frontier, fleet.sh
+#          dispatch-list — is named on stderr, its entries missing); 1
+#          work/README.md lacks a marker (nothing written); 2 usage; 3 a
+#          prerequisite or write failed (jq, python3 for --html, the page).
 set -u
 export LC_ALL=C   # items sort byte-wise
 
@@ -44,13 +47,14 @@ while [ $# -gt 0 ]; do
     --needs-me) NEEDS=1 ;;
     --write-readme) WRITE=1 ;;
     --html) HTML=1; case "${2-}" in ""|-*) ;; *) PAGE="$2"; shift ;; esac ;;
-    -h|--help) sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,36p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "board.sh: unknown argument: $1" >&2; exit 2 ;;
   esac
   shift
 done
 [ "$HTML" -eq 1 ] && [ $((JSON + WRITE + NEEDS)) -gt 0 ] \
   && { echo "board.sh: --html does not combine with another output flag" >&2; exit 2; }
+command -v jq >/dev/null 2>&1 || { echo "board.sh: jq is required" >&2; exit 3; }
 
 # Every plan's status, once, from plan.sh's JSON form (exit 1 just means an
 # error row is in it). Unusable output marks every item that has a plan as
@@ -79,16 +83,21 @@ row_json() { # <item dir>; prints one row object
   bound="$(jq -r '.chain.plan // empty' "$rec" 2>/dev/null)"
   # Needs me, one JSON entry per line: hitl nodes on each open plan's frontier,
   # an unresumed interactive pause, BLOCKED / NEEDS_CONTEXT dispatch returns.
+  # (An empty frontier exits 1 but still prints an array; no array is the failure.)
   for slug in $(printf '%s' "$plans" | jq -r --arg i "$item" '.[] | select(.item == $i and .status == "open") | .plan'); do
-    entries="$entries$("$WORKSPACE_ROOT/scripts/plan.sh" frontier --json --project "$item" --plan "$slug" 2>/dev/null \
-      | jq -c --arg root "$WORKSPACE_ROOT/" '.[]? | select(.kind == "hitl") | {kind: "hitl", pointer: (.path | ltrimstr($root))}' 2>/dev/null)
+    f="$("$WORKSPACE_ROOT/scripts/plan.sh" frontier --json --project "$item" --plan "$slug" 2>/dev/null)"
+    printf '%s' "$f" | jq -e 'type == "array"' >/dev/null 2>&1 \
+      || { echo "board.sh: plan.sh frontier failed for $item/$slug; its hitl nodes are not counted" >&2; continue; }
+    entries="$entries$(printf '%s' "$f" | jq -c --arg root "$WORKSPACE_ROOT/" '.[] | select(.kind == "hitl") | {kind: "hitl", pointer: (.path | ltrimstr($root))}')
 "
   done
   [ "$owner_live" = false ] && [ "$loop_live" = false ] \
     && jq -e '.launch.mode == "interactive" and .chain.closed == null' "$rec" >/dev/null 2>&1 \
     && entries="$entries{\"kind\":\"pause\",\"pointer\":\"work/$item\"}
 "
-  [ -d "$dir/.agent-dispatch" ] && entries="$entries$("$WORKSPACE_ROOT/scripts/fleet.sh" dispatch-list --project "$item" 2>/dev/null \
+  # (dispatch-list exits 1 while a generation is open; only 3 is an error.)
+  [ -d "$dir/.agent-dispatch" ] && entries="$entries$({ "$WORKSPACE_ROOT/scripts/fleet.sh" dispatch-list --project "$item" 2>/dev/null
+      [ $? -ne 3 ] || echo "board.sh: fleet.sh dispatch-list failed for $item; its returns are not counted" >&2; } \
     | sed -nE 's/^task=([^ ]*) gen=[0-9]+ status=(BLOCKED|NEEDS_CONTEXT) .*/\1 \2/p' \
     | while read -r f n; do
         jq -nc --arg p "work/$item/.agent-dispatch/$f.json" --arg k "$(printf '%s' "$n" | tr 'A-Z' 'a-z')" '{kind: $k, pointer: $p}'
@@ -167,7 +176,8 @@ CELLS='def heads: ["ITEM", "NEEDS ME", "INBOX", "LOOP", "OWNER", "PLAN", "CREATE
       (.created_by // "—"), .status];'
 if [ "$HTML" -eq 1 ]; then
   # Links are relative to the page's folder: the kit, item READMEs, pointers.
-  mkdir -p "$(dirname "$PAGE")" || exit 1
+  command -v python3 >/dev/null 2>&1 || { echo "board.sh: --html needs python3 (relative links)" >&2; exit 3; }
+  mkdir -p "$(dirname "$PAGE")" || exit 3
   dir="$(cd "$(dirname "$PAGE")" && pwd -P)"; PAGE="$dir/${PAGE##*/}"
   up="$(python3 -c 'import os, sys; print(os.path.relpath(sys.argv[1], sys.argv[2]))' "$WORKSPACE_ROOT" "$dir")"
   printf '%s' "$rows" | jq -r --arg up "$up" --arg when "$(date '+%Y-%m-%d %H:%M')" "$CELLS"'
@@ -188,8 +198,8 @@ if [ "$HTML" -eq 1 ]; then
       (.[] | (cells | .[1:] | map(td) | join("")) as $rest
         | "<tr><td><a href=\"\($up)/work/\(.item | @html)/README.md\"><code>\(.item | @html)</code></a></td>\($rest)\(.purpose // "—" | td)</tr>"),
       "</tbody>", "</table>", "</section>", "</main>", "</body>", "</html>"' > "$PAGE.tmp.$$" \
-    && mv "$PAGE.tmp.$$" "$PAGE" && printf '%s\n' "$PAGE"
-  exit
+    && mv "$PAGE.tmp.$$" "$PAGE" && printf '%s\n' "$PAGE" && exit 0
+  rm -f "$PAGE.tmp.$$"; echo "board.sh: could not write $PAGE" >&2; exit 3
 fi
 # Table: every column but the last padded to its widest cell (jq counts
 # characters, so — is one column wide).

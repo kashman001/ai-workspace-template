@@ -155,10 +155,11 @@ agent-neutral state on disk.
    - `map.md` + `issues/NN-<slug>.md` — for a wayfinder or tracker-backed
      effort, per `docs/agents/issue-tracker.md` → "Wayfinding operations".
 
-7. **Register the project.** Add one row to the status table in
-   `work/README.md` (work item | what it is | status). Keep it to one line —
-   internal detail stays in the project and its governing skill. Without this
-   the index goes stale the moment the project exists.
+7. **Register the project.** Run `scripts/board.sh --write-readme`: it
+   regenerates the status table in `work/README.md` from every item's README
+   (H1 purpose + `**Status:**` line). Never hand-edit a row — the next
+   regeneration overwrites it. Without this the index goes stale the moment
+   the project exists.
 
 8. **Do not** add the project's internal files to any global workspace file
    (`CONTEXT.md`, `docs/workspace-structure.md`). Those may name the directory as
@@ -180,7 +181,7 @@ Each of these has cost a work item in this workspace.
   — all three exist.
 - `head -1 work/<project>/handoff.md` prints the `<!--` purpose-header line;
   `grep -c '^# Session Handoff' work/<project>/handoff.md` returns 1.
-- `work/README.md` has a new row for the project.
+- `work/README.md` has a row for the project (after `scripts/board.sh --write-readme`).
 - `grep -c '^\*\*Status:\*\* ' work/<project>/README.md` returns 1, and the
   README has a `Created by:` line (`scripts/board.sh` reads both).
 - The launcher's START HERE names a concrete first action (read it back).

@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# run-checks: slow
+# (~60s: ~30 board.sh runs over a 26-item sandbox, each forking plan.sh
+# per open plan; reconciles and node verifies run it directly.)
 # File: scripts/tests/test-board.sh
 # Purpose: Contract of scripts/board.sh (work/workspace-board spec S1-S6,
 #          S10-S12, S14; tickets 02, 03, 05, 06): one row per work item
@@ -15,6 +18,9 @@
 #          BLOCKED / NEEDS_CONTEXT dispatch returns count; open dispatches and
 #          pending inbox files (the INBOX column) do not; `--needs-me` lists
 #          each entry with a pointer; rows sort needs-me, live loop, rest.
+#          --html (S13): a kit page with every row and needs-me entry.
+#          Exit 3 when the page cannot be written; a failing source
+#          (fleet.sh) is named on stderr, never a silent empty count.
 #          Self-contained: throwaway workspace in mktemp -d.
 set -u
 SRC_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -315,6 +321,15 @@ assert_eq "B14i: status text kept verbatim" "$(grep -c 'a | b' "$PAGE" 2>/dev/nu
 assert_eq "B14j: explicit path, kit link re-pointed" "$rc $(grep -o 'href="[^"]*kit.css"' "$TMP/out/deep/b.html" 2>/dev/null)" '0 href="../../docs/kit/kit.css"'
 assert_eq "B14k: explicit page passes check-links" "$("$SRC_ROOT/docs/kit/check-links.sh" "$TMP/out/deep/b.html" >/dev/null 2>&1; echo $?)" "0"
 "$BOARD" --html --json >/dev/null 2>&1; assert_eq "B14l: --html with another output flag exits 2" "$?" "2"
+
+echo "B15: failures are loud (exit 3, stderr), never a silent success"
+"$BOARD" --html "$TMP/work/README.md/x.html" >/dev/null 2>&1
+assert_eq "B15a: page that cannot be written exits 3" "$?" "3"
+mv "$TMP/scripts/fleet.sh" "$TMP/scripts/fleet.sh.real"
+printf '#!/bin/sh\nexit 3\n' > "$TMP/scripts/fleet.sh"; chmod +x "$TMP/scripts/fleet.sh"
+err="$("$BOARD" --needs-me 2>&1 >/dev/null)"; rc=$?
+mv "$TMP/scripts/fleet.sh.real" "$TMP/scripts/fleet.sh"
+assert_eq "B15b: failing dispatch-list named on stderr, exit 0" "$rc $(printf '%s\n' "$err" | grep -c 'fleet.sh dispatch-list failed for xray-dispatch')" "0 1"
 
 echo
 echo "test-board: $PASS passed, $FAIL failed"

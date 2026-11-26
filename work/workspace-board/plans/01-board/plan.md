@@ -19,6 +19,7 @@ Ship `scripts/board.sh` per `work/workspace-board/spec.md`: stage 1 (S1–S16, t
 - s3 · Before --write-readme cutover (node 12): give context-decay and template-maintenance READMEs an H1 subtitle; purposes will switch to H1 subtitles and rows to alphabetical order.
 - s3 · board.sh parses fleet.sh dispatch-list text lines (no --json form); a format change would silently stop counting dispatch returns.
 - s4 · s4 · test-board.sh runs ~50-86s yet is unmarked, so run-checks --fast (pre-commit) pays it; node 12 acceptance required it in --fast. Node 14 review: speed it up or mark it slow.
+- s5 · Settled the test-board.sh note above: marked `# run-checks: slow` (decisions.md); node 14 Log lists the review's logged suggestions for node 26.
 
 ## Out of scope
 
@@ -42,7 +43,7 @@ The spec's Non-goals: the one-loop-per-item rule, external trackers, UIs beyond 
 | 4 | 11-reconcile-w4 | reconcile | frontier | done |
 | 5 | 12-stage1-wrapup | work | standard | done |
 | 5 | 13-reconcile-w5 | reconcile | frontier | done |
-| 6 | 14-review-stage1 | work | standard | todo |
+| 6 | 14-review-stage1 | work | standard | done |
 | 6 | 15-stage2-decisions | hitl | frontier | todo |
 | 6 | 16-reconcile-w6 | reconcile | frontier | todo |
 | 7 | 17-start-worktree | work | standard | todo |
@@ -56,5 +57,5 @@ The spec's Non-goals: the one-loop-per-item rule, external trackers, UIs beyond 
 | 10 | 25-reconcile-w10 | reconcile | frontier | todo |
 | 11 | 26-review | work | standard | todo |
 | 11 | 27-reconcile-w11 | reconcile | frontier | todo |
-Frontier: 14-review-stage1, 15-stage2-decisions. Remaining: 14 of 27. Sessions used: 2.
+Frontier: 15-stage2-decisions. Remaining: 13 of 27. Sessions used: 3.
 <!-- plan:end board -->

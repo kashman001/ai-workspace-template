@@ -57,6 +57,6 @@ built; run node 14 (stage-1 review), then stop at the hitl node
 ## Position
 
 <!-- plan:begin position -->
-Position: plan 01-board, open, wave 6 of 11, done 13/27, doing 0, todo 14, blocked 0, dropped 0, sessions 2.
-Frontier: 14-review-stage1, 15-stage2-decisions. Remaining: 14 of 27 — wave 6: 14-review-stage1 todo, 15-stage2-decisions todo, 16-reconcile-w6 todo.
+Position: plan 01-board, open, wave 6 of 11, done 14/27, doing 0, todo 13, blocked 0, dropped 0, sessions 3.
+Frontier: 15-stage2-decisions. Remaining: 13 of 27 — wave 6: 15-stage2-decisions todo, 16-reconcile-w6 todo.
 <!-- plan:end position -->
