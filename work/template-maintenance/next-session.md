@@ -5,8 +5,10 @@
 
 ## >>> START HERE <<<
 
-**Mission.** None queued. Open backlog cards: **L97** (one "needs me" view;
-unblocked now that `work/concurrent-sessions/` is closed) and **L105**
+**Mission.** **L97** — one "needs me" view across hitl nodes, BLOCKED returns
+and open dispatches (user-chosen, s28; unblocked now that
+`work/concurrent-sessions/` is closed). Start with `grill-with-docs`. Also
+open: **L105**
 (`test-jev.sh` stub start; not reproducible, now self-reporting — act only
 when it goes red again, from its `did not start: …` line). Ask the user.
 
@@ -31,4 +33,5 @@ with the question open.
 ## First actions
 
 1. `scripts/context-budget.sh register --project template-maintenance`
-2. Ask the user: L97 or new work.
+2. Read the L97 card (`grep -n L97 docs/template-workspace-backlog.html`), then
+   run `grill-with-docs` on it with the user.
