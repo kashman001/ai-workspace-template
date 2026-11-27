@@ -5,7 +5,7 @@ description: Writing documents for agents. Use when creating or editing skills, 
 
 <!--
 Vendored from github.com/mattpocock/skills — skills/productivity/writing-for-agents/
-at commit 4ae2317 (2026-10-31). Everything below this comment is upstream
+at commit 70c7fbb (2026-11-27). Everything below this comment is upstream
 content; keep it unmodified so refreshes stay a clean re-copy.
 Refresh: scripts/sync-vendored-skills.sh (adapted class — it preserves the
 frontmatter and this comment, re-copies the upstream body + support files,

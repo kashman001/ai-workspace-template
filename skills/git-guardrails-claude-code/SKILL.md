@@ -5,7 +5,7 @@ description: Set up Claude Code hooks to block dangerous git commands (push, res
 
 <!--
 Vendored from github.com/mattpocock/skills — skills/misc/git-guardrails-claude-code/
-at commit 4ae2317 (2026-10-31). Upstream content (MIT — see
+at commit 70c7fbb (2026-11-27). Upstream content (MIT — see
 skills/vendored-skills.md); keep this directory unmodified so refreshes
 stay a clean re-copy: scripts/sync-vendored-skills.sh.
 -->
