@@ -60,6 +60,8 @@ for f in "${checks[@]}"; do
     skipped=$((skipped+1)); printf 'SKIP  %s  — %s\n' "$n" "$(tail -1 "$LOG/$n")"
   else
     failed=$((failed+1)); printf 'FAIL  %s  (rc=%s, %ss)\n' "$n" "$rc" "$dt"
+    # The tail alone can miss the failing assertions; list them first.
+    grep -E '^[[:space:]]*(FAIL|not ok)\b' "$LOG/$n" | head -20 | sed 's/^/      ! /'
     tail -15 "$LOG/$n" | sed 's/^/      | /'
   fi
 done
