@@ -20,14 +20,14 @@ jobs:
           echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
-          git config core.hooksPath .githooks
+          git config core.hooksPath scripts/git-hooks
       - name: Run all checks
         env:
           # check-service-access.sh needs an authenticated gh; the job token is enough.
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/run-checks.sh
 
-  # Server-side twin of .githooks/pre-commit: a commit that skipped the hook
+  # Server-side twin of scripts/git-hooks/pre-commit's secret scan: a commit that skipped the hook
   # (--no-verify, or a clone without setup.sh) is still caught before merge.
   # Scans only the commits new to this PR/push, with the repo's .gitleaks.toml.
   secret-scan:

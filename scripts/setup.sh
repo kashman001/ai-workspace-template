@@ -33,10 +33,10 @@ for e in CLAUDE.md:CONTEXT.md AGENTS.md:CONTEXT.md GEMINI.md:CONTEXT.md         
   fi
 done
 
-# 1b. Secret-scan pre-commit hook (.githooks/pre-commit runs gitleaks on staged changes).
-#     git ignores committed hooks until hooksPath points at them. Idempotent.
-if [ "$(git -C "$ROOT" config core.hooksPath)" != ".githooks" ]; then
-  git -C "$ROOT" config core.hooksPath .githooks && log "enabled secret-scan hook (core.hooksPath=.githooks)"
+# 1b. Pre-commit hook (scripts/git-hooks/pre-commit: gitleaks on staged changes, plus the
+#     opt-in fast checks). git ignores committed hooks until hooksPath points at them. Idempotent.
+if [ "$(git -C "$ROOT" config core.hooksPath)" != "scripts/git-hooks" ]; then
+  git -C "$ROOT" config core.hooksPath scripts/git-hooks && log "enabled pre-commit hook (core.hooksPath=scripts/git-hooks)"
 fi
 
 # 2. repos/README.md → ../docs/repos-registry.md

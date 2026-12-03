@@ -96,7 +96,7 @@ graphify-out/
 *.tmp
 
 # Key material and credential files — never commit. Content is checked too:
-# .githooks/pre-commit runs gitleaks on staged changes.
+# scripts/git-hooks/pre-commit runs gitleaks on staged changes.
 *.pem
 *.key
 !work/backlog-sweep/pilot/runs/*.key

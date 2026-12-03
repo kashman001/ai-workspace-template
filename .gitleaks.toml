@@ -1,4 +1,4 @@
-# gitleaks config for the pre-commit hook (.githooks/pre-commit).
+# gitleaks config for the pre-commit hook (scripts/git-hooks/pre-commit).
 # Default rules, plus an allowlist for fixture words that recur in docs and tests.
 # Add a pattern here only after checking the hit is not a real secret.
 [extend]
