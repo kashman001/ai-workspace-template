@@ -25,6 +25,7 @@ Act only on items the check reports as missing. Re-run after each install.
 | `gh` | **required** | GitHub CLI — the workspace's GitHub path (auth, PRs, API) |
 | `jq` | **required** | context-budget accounting (`scripts/context-budget.sh`) |
 | context-budget hooks | **required** | wiring, not a binary — all six runtimes' wiring ships committed (Claude Code's in `.claude/settings.json`); `scripts/setup.sh` seeds only the personal `.claude/settings.local.json` from the example |
+| `gitleaks` | **required** | secret scan of staged changes — `.githooks/pre-commit`; enable per clone: `git config core.hooksPath .githooks` (`scripts/setup.sh` does it) |
 | `node` / `npm` | recommended | Claude Code status line (`npm install -g ccstatusline`) |
 | `uv` | recommended | graphify install (`uv tool install "graphifyy[mcp]"`) |
 | `python3` | recommended | graphify runtime / general tooling |
@@ -37,13 +38,14 @@ Detect OS via `uname -s` (`Darwin`=macOS, `Linux`=Linux, `MINGW*/MSYS*`=Windows 
 
 ### macOS (Homebrew)
 ```bash
-brew install git gh jq node uv yt-dlp
+brew install git gh jq gitleaks node uv yt-dlp
 # graphify: uv tool install "graphifyy[mcp]"
 ```
 
 ### Linux (Debian/Ubuntu — adapt for dnf/pacman)
 ```bash
 sudo apt-get update && sudo apt-get install -y git jq
+# gitleaks: https://github.com/gitleaks/gitleaks#installing
 # gh:    https://github.com/cli/cli#installation
 # node:  https://nodejs.org  (or nvm)
 # uv:    curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -54,13 +56,14 @@ sudo apt-get update && sudo apt-get install -y git jq
 ### Windows (winget; run in PowerShell, then use Git Bash for the scripts)
 ```powershell
 winget install Git.Git GitHub.cli jqlang.jq OpenJS.NodeJS astral-sh.uv yt-dlp.yt-dlp
+# gitleaks: https://github.com/gitleaks/gitleaks#installing
 # graphify: uv tool install "graphifyy[mcp]"
 ```
 > The `scripts/*.sh` are bash — run them under **Git Bash** or WSL on Windows.
 
 ## 3. Wiring checks (fixes are not installs)
 
-Two check results have no install command:
+Three check results have no install command:
 
 - **`hooks` MISSING with claude installed** — the Claude Code context-budget
   wiring is *committed* in `.claude/settings.json`; a missing wiring means the
@@ -71,6 +74,10 @@ Two check results have no install command:
   Copilot hooks silently no-op unless this workspace's path is in
   `~/.copilot/config.json` `trustedFolders`. Fix: run `./scripts/setup.sh`
   (it seeds the entry), or add the path there by hand.
+
+- **`hooksPath` MISSING** — the secret-scan hook is committed in `.githooks/`,
+  but git runs it only after `git config core.hooksPath .githooks` in this
+  clone (and in each new clone). Fix: run `./scripts/setup.sh`.
 
 ## 4. Verify
 
