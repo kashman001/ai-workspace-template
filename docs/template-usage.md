@@ -142,7 +142,10 @@ grep -rIn --exclude-dir=.git --exclude='*.html' -e '<[a-z-]\+>' -e 'TODO' -e 'Fi
     full set on every push and pull request, and weekly so the drift sweep
     (`scripts/check-drift.sh`) catches aging with no commit. Not on GitHub, or don't want
     it: delete the file. It needs no secrets — the job's own token covers
-    `check-service-access.sh`.
+    `check-service-access.sh`. Its `secret-scan` job runs gitleaks (with
+    `.gitleaks.toml`) over the commits each push or PR adds, so a commit that
+    skipped the pre-commit hook is still caught; to block merges on it, make
+    `secret-scan` a required status check on `main`.
 
   Add a check by dropping a `scripts/tests/test-*` or `scripts/check-*`
   script; mark it `# run-checks: slow` if it takes more than a few seconds,
