@@ -1349,6 +1349,7 @@
     <p><span class="k">Impact</span> — A red <code>run-checks</code> or CI run that is not a real failure; or, if S8 is right, a lost write under concurrent writers.</p>
     <p><span class="k">Fix</span> — Reproduce with a loop of S8 alone; decide whether the test's timing or the writer lock is at fault, and fix that.</p>
     <p><span class="fix">Fixed:</span> 2026-10-09 (<code>work/template-maintenance</code> session 23). A second lost race in <code>_session_record_lock</code> (<code>scripts/lib/session-lib.sh</code>): after a failed <code>mkdir</code> found no lock, a third writer took it before the &ldquo;nothing else at the lock path&rdquo; check, so a live lock directory was refused as <code>record_unwritable</code>. Confirmed with a probe (dir present and writable, lock path a directory in every failure). The check now refuses only a non-directory at the lock path; a directory retries on the same wait budget. New S10r&ndash;t plant the lock between the two checks (red without the fix, green with it). Stress loop of S8 alone: 4/30 failed before, 0/100 after.</p>
+    <p><span class="k">Follow-up</span> — CI later reported intermittent failures in <code>test-session-lib.sh</code>, but its truncated log did not identify the assertions or establish whether they share this cause. Failed checks now print their full output; S8 records writer results, refusal messages and stale-reclaim attempts to aid diagnosis. The new failures remain unconfirmed.</p>
   </div>
 
   <div class="find low resolved">

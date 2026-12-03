@@ -51,6 +51,22 @@ assert_contains "R2 output tail shown" "$out" "boom: widget missing"
 assert_contains "R2 later checks still run" "$out" "PASS  test-slow.sh"
 assert_contains "R2 total" "$out" "5 passed, 1 failed, 0 skipped"
 
+echo "R2b: failing check output is complete, including multiline diagnostics"
+{
+  printf '#!/usr/bin/env bash\n'
+  printf 'echo "  FAIL: first assertion"\necho "writer 1: rc=4"\necho "reason=lock_timeout"\n'
+  printf 'echo "  FAIL: second assertion"\n'
+  printf 'echo "filler"\n%.0s' {1..25}
+  printf 'exit 1\n'
+} > "$TMP/b/scripts/tests/test-fail.sh"
+out="$(RUN_CHECKS_ROOT="$TMP/b" bash "$RC" 2>&1)"; rc=$?
+assert_eq "R2b exit" "$rc" "1"
+assert_contains "R2b first assertion" "$out" "FAIL: first assertion"
+assert_contains "R2b writer status" "$out" "writer 1: rc=4"
+assert_contains "R2b refusal reason" "$out" "reason=lock_timeout"
+assert_contains "R2b second assertion" "$out" "FAIL: second assertion"
+assert_contains "R2b output tail" "$out" "filler"
+
 echo "R3: exit 77 is a skip with the last output line as reason, and does not fail the run"
 fixture "$TMP/c"
 printf '#!/usr/bin/env bash\necho "probing"\necho "no claude CLI on PATH"\nexit 77\n' > "$TMP/c/scripts/tests/test-skip.sh"
