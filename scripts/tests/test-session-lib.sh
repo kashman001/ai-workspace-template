@@ -107,11 +107,16 @@ no_leftovers "S7l"
 
 echo "S8: race — 3 concurrent writers x 20 increments each, one valid record, exact total"
 printf '{"schema":1,"seq":0,"chain":{"used":0}}\n' > "$REC"
+rm -f "$TMP/race.go" "$TMP/race.err"
 for w in 1 2 3; do
-  ( . "$LIB"; i=0; while [ $i -lt 20 ]; do
-      session_record_update "$REC" 'true' '.seq += 1' || echo "writer $w: rc=$? at $i" >> "$TMP/race.err"
+  ( . "$LIB"
+    while [ ! -e "$TMP/race.go" ]; do sleep 0.01; done   # start barrier: all writers contend at once
+    i=0; while [ $i -lt 20 ]; do
+      err="$(session_record_update "$REC" 'true' '.seq += 1' 2>&1 >/dev/null)"; rc=$?
+      [ "$rc" -eq 0 ] || echo "writer $w: rc=$rc at $i: $err" >> "$TMP/race.err"
       i=$((i+1)); done ) &
 done
+: > "$TMP/race.go"
 wait
 [ -e "$TMP/race.err" ] && bad "S8a: a writer failed: $(cat "$TMP/race.err")" || ok "S8a: every increment returned 0"
 jq -e 'type=="object"' "$REC" >/dev/null 2>&1 && ok "S8b: one valid JSON record" || bad "S8b: record is not valid JSON"
