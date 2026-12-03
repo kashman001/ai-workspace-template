@@ -88,6 +88,14 @@
   </div>
 
   <h2>Medium</h2>
+  <div class="find med resolved">
+    <h3><span class="id">M53</span> CI does not provision the secret-scan dependencies
+      <span class="sev med">Medium</span><span class="status resolved">Resolved</span><span class="area">.github/workflows/checks.yml</span></h3>
+    <p><span class="k">Evidence</span> — Actions run 47154690885 failed <code>check-dependencies.sh</code>: the fresh runner lacked <code>gitleaks</code> and <code>core.hooksPath=.githooks</code>.</p>
+    <p><span class="k">Impact</span> — The full CI check fails even when the workspace checks otherwise pass.</p>
+    <p><span class="k">Fix</span> — Install the required scanner and configure the hook path before running checks.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-03: CI installs a pinned, checksum-verified Gitleaks release and sets the hook path without relaxing the dependency check.</p>
+  </div>
 
   <div class="find medium resolved">
     <h3><span class="id">M51</span> Trim skill triggers: narrow <code>unslop</code>, review every model-invoked description, budget their total
