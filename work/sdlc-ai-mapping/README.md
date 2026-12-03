@@ -1,5 +1,7 @@
 # sdlc-ai-mapping — Map the full SDLC and where AI (and this template) fits
 
+**Status:** Closed (2026-08-13) — map signed off, gap dispositions executed; its open gaps live as backlog cards M27–M29/L38/L39
+
 Governing skill(s): — (none yet; `to-spec` / `wayfinder` may take over once
 scope firms up).
 

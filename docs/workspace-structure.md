@@ -617,6 +617,7 @@ scripts/
 ├── attach-session.sh              # Re-attach a chained rollover successor to its work item
 ├── session-loop.sh                # Supervisor: run a chain of rollover sessions unattended
 ├── inbox.sh                       # Work-item inbox: helpers add entries, the loop owner closes them
+├── board.sh                       # Workspace board: one row per work item; --needs-me, --write-readme, --html
 ├── statusline-context-budget.sh   # Claude Code statusLine: work-item role + last measurement
 ├── diff-review.sh                 # Open a commit, range, or working tree as a directory diff (symlink-safe)
 ├── sync-vendored-skills.sh        # Refresh the vendored Matt Pocock skills from an upstream clone

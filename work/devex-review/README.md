@@ -1,5 +1,7 @@
 # DevEx Review — persona-based developer-experience review of this template workspace
 
+**Status:** Complete — all review findings carded and fixed (final package: M23 + L35)
+
 Governing skill(s): none.
 
 **Start here:** `next-session.md` (catch-up launcher) → `handoff.md`

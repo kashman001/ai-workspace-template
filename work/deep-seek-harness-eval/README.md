@@ -1,5 +1,7 @@
 # deep-seek-harness-eval — What this template can learn from DeepSeek Harness
 
+**Status:** Finished (2026-10-08, s3) — all seven recommendations accepted, filed as backlog cards M46, M47, L66–L70
+
 Governing skill(s): none.
 
 **Start here:** `next-session.md` (catch-up launcher) → `handoff.md`

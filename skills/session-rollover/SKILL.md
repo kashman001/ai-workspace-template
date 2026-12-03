@@ -91,7 +91,9 @@ signal only arrives when you run `record` — in an extended discussion, run
    strike); single events die in the archive — the right fate for them.
 
 3. **Flush — make disk fully current.** Update state/tracker files the session was
-   maintaining; commit per convention or explicitly note uncommitted work in the
+   maintaining, including the `**Status:**` line in `work/<project>/README.md`
+   (then `scripts/board.sh --write-readme` regenerates the `work/README.md`
+   table); commit per convention or explicitly note uncommitted work in the
    handoff; verify any sub-agent-claimed outputs actually exist on disk
    (summaries are hints, not facts). (No-git workspace: saving the files IS the
    flush.)

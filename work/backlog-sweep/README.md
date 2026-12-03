@@ -1,5 +1,7 @@
 # Backlog sweep — close the open template backlog cards that an agent can close
 
+**Status:** Closed — plan 01-open-cards closed; L99 pruned, L100 kept
+
 Governing skill(s): `plans` (`skills/plans/SKILL.md`).
 
 **Start here:** `next-session.md` (catch-up launcher) → `handoff.md`

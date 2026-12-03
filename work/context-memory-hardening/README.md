@@ -1,5 +1,7 @@
 # context-memory-hardening — Ship the accepted context/memory-engineering recommendations
 
+**Status:** Finished — tickets 01–05 done (L49, L50, M43, L51 resolved; D5 decided as ADR-0013); follow-up L52 on the backlog
+
 Governing skill(s): `tdd` (script tickets), `decision-log` (ticket 05).
 
 **Start here:** `next-session.md` (catch-up launcher) → `handoff.md`

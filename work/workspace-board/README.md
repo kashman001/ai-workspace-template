@@ -1,5 +1,7 @@
 # Workspace Board — one view of every work item, its session and what needs you
 
+**Status:** Active — stage 1 board shipped (board.sh); stage 2 waits on the node-15 decisions
+
 Governing skill(s): `to-spec`, `plans`.
 
 Created by: `work/concurrent-sessions` session 2 — split out cross-item
@@ -43,7 +45,7 @@ files, so it can proceed in parallel once that rule is settled.
 
 ## Success criteria
 
-<!-- Replace with spec.md once /to-spec has run. -->
+See `spec.md` (S1–S26). Plan: `plans/01-board`.
 
 - One command prints a row per work item with: status, live owner session (or
   none), loop running (y/n), bound plan + position, and "needs me" items

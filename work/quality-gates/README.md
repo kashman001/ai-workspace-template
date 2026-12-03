@@ -1,5 +1,7 @@
 # quality-gates — Man the quality-enablement lane (test infra, gate policy, AI failure-triage)
 
+**Status:** Scaffolded — design work not started
+
 Governing skill(s): — (none yet; the effort will likely *produce* docs/skills).
 
 **Start here:** `next-session.md` (catch-up launcher) → `handoff.md`

@@ -4,6 +4,7 @@
 name: checks
 on:
   push:
+    branches: [main]   # PR branches are covered by pull_request; avoids running twice per commit
   pull_request:
   # Weekly, so drift that needs no commit (a gotcha aging past review in
   # scripts/check-drift.sh) still surfaces.

@@ -78,6 +78,8 @@ Scaffold a new one with `skills/create-work-item/SKILL.md` (Claude Code:
 
 A helper session beside a running loop starts with `scripts/inbox.sh brief <item>` (`docs/inbox.md`).
 
+The workspace board — every item's status, owner, plan, and what needs you — is `scripts/board.sh` (`--needs-me`, `--write-readme` regenerates the `work/README.md` table).
+
 ## Plans
 
 A **plan** is a dependency graph of work for one work item: one markdown file

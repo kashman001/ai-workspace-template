@@ -1066,6 +1066,16 @@
   <h2>Low</h2>
 
   <div class="find low resolved">
+    <h3><span class="id">L97</span> One &ldquo;needs me&rdquo; view across hitl nodes, BLOCKED returns and open dispatches
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/plan.sh, scripts/fleet.sh</span></h3>
+    <p><span class="k">Evidence</span> &mdash; R5 (<code>work/external-tools-review/synthesis.md</code>, T3), accepted as later.</p>
+    <p><span class="k">Impact</span> &mdash; Low today; grows if R1 (one owner, helpers report back) brings more parallel workers.</p>
+    <p><span class="k">Fix</span> &mdash; Revisit after <code>work/concurrent-sessions/</code> settles R1.</p>
+    <p><span class="k">Update</span> &mdash; 2026-11-26 (<code>work/template-maintenance</code> s29): owned by <code>work/workspace-board/</code>, whose stage-1 board has a &ldquo;needs me&rdquo; column. Resolve this card from there. This session's answers from the user (small view; hitl nodes, unresumed interactive pauses, BLOCKED returns) went to that item's inbox as a steer, since they differ from its own column decision.</p>
+    <p><span class="fix">Fixed:</span> 2026-11-26. <code>work/workspace-board</code> (plan <code>01-board</code>, node 12): <code>scripts/board.sh</code> is the board, and its needs-me column and <code>--needs-me</code> view count hitl nodes on each open plan&rsquo;s frontier, unresumed interactive pauses, and BLOCKED / NEEDS_CONTEXT returns from <code>fleet.sh dispatch-list</code>; inbox entries are a separate column. <code>checkpoint</code> and <code>session-rollover</code> now update the item&rsquo;s <code>**Status:**</code> line, and <code>--write-readme</code> generates the <code>work/README.md</code> table. Suite: <code>test-board.sh</code>, run by <code>run-checks.sh --fast</code>. Open dispatches whose child died are not counted here; see L106.</p>
+  </div>
+
+  <div class="find low resolved">
     <h3><span class="id">L104</span> Closing a plan breaks the session chain with <code>plan_invalid leg=sync</code>
       <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/session-loop.sh</span></h3>
     <p><span class="k">Evidence</span> &mdash; Seen downstream (mac-gaming, orta-recomp s56): the session that closed the plan rolled over with a new launcher and, following session-rollover (&ldquo;When a plan is open, keep the position block&rdquo;), left out the <code>&lt;!-- plan:begin position --&gt;</code> markers. The supervisor still had the closed plan bound, ran <code>plan.sh sync</code> before its closed-plan check, and broke: <code>session-loop: broken reason=plan_invalid leg=sync</code>.</p>
@@ -1339,6 +1349,7 @@
     <p><span class="k">Impact</span> — A red <code>run-checks</code> or CI run that is not a real failure; or, if S8 is right, a lost write under concurrent writers.</p>
     <p><span class="k">Fix</span> — Reproduce with a loop of S8 alone; decide whether the test's timing or the writer lock is at fault, and fix that.</p>
     <p><span class="fix">Fixed:</span> 2026-10-09 (<code>work/template-maintenance</code> session 23). A second lost race in <code>_session_record_lock</code> (<code>scripts/lib/session-lib.sh</code>): after a failed <code>mkdir</code> found no lock, a third writer took it before the &ldquo;nothing else at the lock path&rdquo; check, so a live lock directory was refused as <code>record_unwritable</code>. Confirmed with a probe (dir present and writable, lock path a directory in every failure). The check now refuses only a non-directory at the lock path; a directory retries on the same wait budget. New S10r&ndash;t plant the lock between the two checks (red without the fix, green with it). Stress loop of S8 alone: 4/30 failed before, 0/100 after.</p>
+    <p><span class="k">Follow-up</span> — CI later reported intermittent failures in <code>test-session-lib.sh</code>, but its truncated log did not identify the assertions or establish whether they share this cause. Failed checks now print their full output; S8 records writer results, refusal messages and stale-reclaim attempts to aid diagnosis. The new failures remain unconfirmed.</p>
   </div>
 
   <div class="find low resolved">

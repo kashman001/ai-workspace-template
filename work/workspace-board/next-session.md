@@ -1,49 +1,60 @@
 # Catchup prompt — Workspace Board (paste into a new agent session)
 
-We're resuming workspace-board. Works in any runtime (Claude Code, Codex,
-Gemini, OpenCode) — all read `CONTEXT.md` via their entrypoint.
+> **This file is the LAUNCHER (catch-up prompt).** It only looks forward, and
+> each rollover REPLACES it. Convention: docs/work-directory-conventions.md.
 
-> **This file is the LAUNCHER (catch-up prompt).** Forward-only, and REPLACED
-> at each rollover: it holds what to do next, still-binding constraints, and
-> pointers — never session history. Past-tense provenance lives in
-> `handoff.md` (the append-only ledger). Convention:
-> docs/work-directory-conventions.md.
+## Mission
 
-## >>> START HERE <<<
+Run plan `plans/01-board` against `spec.md`. Stage 1 is built and has been
+reviewed (nodes 01–14). The next node, `15-stage2-decisions`, is a hitl node:
+a person must answer its questions before stage 2 (nodes 17+) can start.
 
-Objective: an interactive design session that ends in a spec, tickets and a
-plan, so this item can run under `scripts/session-loop.sh workspace-board`.
+## >>> START HERE (First actions) <<<
 
-1. `scripts/context-budget.sh register --project workspace-board` (skip if
-   the SessionStart hook already bound this item).
-2. Check `work/concurrent-sessions/` first: if its helper-role decision is not
-   settled, tell the user and stop — the board's rows depend on it.
-3. Inventory the sources the board would read (re-read each before relying on
-   it): `work/*/session-state.json`, `work/*/plans/`, `scripts/plan.sh plans`,
-   `scripts/fleet.sh dispatch-list` (does it span items?), `work/README.md`,
-   backlog card L97 (`docs/template-workspace-backlog.html`, grep `L97`).
-4. Ask the user, one question at a time: which columns matter; output format
-   (terminal, static HTML, regenerate `work/README.md`); how concurrent
-   loops avoid sharing one git checkout (worktree per loop vs commit lock).
-5. `/to-spec` → `/to-tickets` → `/plan` (creates the plan and the position
-   block below). Then the user can start the loop.
+1. `scripts/context-budget.sh register --project workspace-board`.
+2. `scripts/inbox.sh list --project workspace-board`. Handle every pending
+   entry first. A pending `steer` overrides this START HERE: change your work
+   to match it, and the next launcher you write. Close each entry with
+   `inbox.sh done|decline` and name it in the ledger's `Inbox:` line.
+3. Before you ask anything, have the user try stage 1: `scripts/board.sh`,
+   `scripts/board.sh --needs-me`, `scripts/board.sh --html`.
+4. Answer node 15 with the user. Ask these questions **one at a time**, in
+   plain terms, with the options spelled out, and record each answer before
+   asking the next:
+   - What starts the next queued loop when one ends (a hook at loop exit vs a
+     foreground `board.sh run` scheduler), and how does that loop get a
+     terminal?
+   - Is a stopped or paused loop's worktree kept or removed?
+   - Anything stage-1 use taught (the user should try `board.sh`,
+     `--needs-me`, `--html` first)?
+5. Record each answer in `decisions.md`, then mark node 15 done
+   (`scripts/plan.sh done 15-stage2-decisions --project=workspace-board`).
+   Run node 16 (reconcile wave 6), which feeds the answers into nodes 17–24.
+   Commit on `work/workspace-board`. Do not push, and do not merge into main.
+6. **If no human is in the loop:** do NOT answer node 15 yourself. Leave the
+   questions open, and either quit or roll over with `--loop-mode interactive`.
 
-## Constraints already decided (do not re-litigate)
+## Read these, in order
 
-- One session loop per work item; helpers own nothing
-  (`work/concurrent-sessions/decisions.md`, 2026-11-15). The board shows at
-  most one loop per item.
-- Stage 1 is read-only — it never writes another item's files.
-- Scope includes stage 2: start / stop / pause-after-session, cap-and-queue,
-  default cap 4 (`decisions.md`, 2026-11-15).
+1. `work/workspace-board/plans/01-board/nodes/15-stage2-decisions.md`
+2. `work/workspace-board/spec.md` (stage 2 sections)
+3. `work/workspace-board/decisions.md` (tail)
 
-## Read these first, in order
+## Do NOT reload
 
-1. `work/workspace-board/README.md`
-2. `work/workspace-board/handoff.md` (top block)
-3. `work/concurrent-sessions/decisions.md`
+- Node 14's review is finished. Its suggestions that weren't fixed are listed in that node's Log, for node 26 to pick up.
+- Stage-1 design questions (columns, outputs, status source, needs-me sources,
+  the `--html` path, test-board marked slow) are settled in `decisions.md`.
+
+## State snapshot
+
+- Branch `work/workspace-board` is at e10cb0c plus the s5 rollover commit. main is untouched.
+- test-board 98/0 (marked slow, so `--fast` skips it); `run-checks --fast` 36/0.
+- Backlog: L106–L108 open. Spec `Status: draft`.
 
 ## Position
 
 <!-- plan:begin position -->
+Position: plan 01-board, open, wave 6 of 11, done 14/27, doing 0, todo 13, blocked 0, dropped 0, sessions 3.
+Frontier: 15-stage2-decisions. Remaining: 13 of 27 — wave 6: 15-stage2-decisions todo, 16-reconcile-w6 todo.
 <!-- plan:end position -->

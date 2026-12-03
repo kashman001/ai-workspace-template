@@ -1,5 +1,7 @@
 # Kimi K3 Agent Integration — use Kimi K3 as an agent runtime in this workspace
 
+**Status:** Stalled since 2026-08-10 — waiting on the user's runtime choice (4 options in its launcher)
+
 Governing skill(s): `superpowers:brainstorming` (design phase; implementation skill TBD once runtime is chosen).
 
 **Start here:** `next-session.md` (catch-up launcher) → `handoff.md`

@@ -1,5 +1,7 @@
 # Clear Session Loop — research whether `/clear` can drive the session loop, then spec it
 
+**Status:** Finished (2026-10-15, s6) — S13 shipped (L90), S4 retired, `/clear` probe FAIL ×2 → docs say "press `/clear`, then type `go`" (L92); follow-up L91 open
+
 Governing skill(s): `research` (research doc), `to-spec` (spec), `session-rollover` (the loop being changed).
 
 **Start here:** `next-session.md` (catch-up launcher) → `handoff.md`

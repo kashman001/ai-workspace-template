@@ -1,5 +1,7 @@
 # Automatic Session Rollover — close the manual relaunch gap in the rollover pipeline
 
+**Status:** Dormant — shipped and merged; decision map fully drained
+
 Governing skill(s): — (design discussion; the deliverables modify
 `skills/session-rollover/SKILL.md` and add `scripts/launch-next-session.sh`).
 

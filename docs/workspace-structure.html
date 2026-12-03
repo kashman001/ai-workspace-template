@@ -6,7 +6,7 @@
 <title>Dev-AI Workspace Structure — ai-workspace-template guide</title>
 <link rel="stylesheet" href="kit/kit.css">
 <script src="kit/kit.js" defer></script>
-<!-- source-md-sha1: 50a88f17be7549409c5f8af8a9b076ee3e4dd52a -->
+<!-- source-md-sha1: 77585ec30bdbac7fe42a7db72a6e331b828cd317 -->
 </head>
 <body class="doc">
 <main>
@@ -741,6 +741,7 @@ their network access. Note in the registry which is canonical.</li>
 ├── attach-session.sh              # Re-attach a chained rollover successor to its work item
 ├── session-loop.sh                # Supervisor: run a chain of rollover sessions unattended
 ├── inbox.sh                       # Work-item inbox: helpers add entries, the loop owner closes them
+├── board.sh                       # Workspace board: one row per work item; --needs-me, --write-readme, --html
 ├── statusline-context-budget.sh   # Claude Code statusLine: work-item role + last measurement
 ├── diff-review.sh                 # Open a commit, range, or working tree as a directory diff (symlink-safe)
 ├── sync-vendored-skills.sh        # Refresh the vendored Matt Pocock skills from an upstream clone

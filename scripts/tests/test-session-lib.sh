@@ -107,17 +107,59 @@ no_leftovers "S7l"
 
 echo "S8: race — 3 concurrent writers x 20 increments each, one valid record, exact total"
 printf '{"schema":1,"seq":0,"chain":{"used":0}}\n' > "$REC"
+rm -f "$TMP/race.go"
+race_failures=$FAIL
+race_pids=()
 for w in 1 2 3; do
-  ( . "$LIB"; i=0; while [ $i -lt 20 ]; do
-      session_record_update "$REC" 'true' '.seq += 1' || echo "writer $w: rc=$? at $i" >> "$TMP/race.err"
+  ( . "$LIB"
+    rmdir() {
+      local result mt now
+      if [ "${FUNCNAME[1]:-}" = "_session_record_lock" ]; then
+        mt="$(stat -f%m "$1" 2>/dev/null || stat -c%Y "$1" 2>/dev/null)" || mt=unknown
+        now="$(date +%s)"
+        command rmdir "$@"; result=$?
+        printf 'stale-reclaim writer=%s now=%s lock_mtime=%s rmdir_rc=%s\n' "$w" "$now" "$mt" "$result" >> "$TMP/race.$w.trace"
+        return "$result"
+      fi
+      command rmdir "$@"
+    }
+    while [ ! -e "$TMP/race.go" ]; do sleep 0.01; done   # start barrier: all writers contend at once
+    i=0; while [ $i -lt 20 ]; do
+      session_record_update "$REC" 'true' '.seq += 1' >/dev/null 2> "$TMP/race.$w.$i.stderr"; rc=$?
+      printf 'writer=%s iteration=%s rc=%s\n' "$w" "$i" "$rc" >> "$TMP/race.$w.results"
       i=$((i+1)); done ) &
+  race_pids+=("$!")
 done
-wait
-[ -e "$TMP/race.err" ] && bad "S8a: a writer failed: $(cat "$TMP/race.err")" || ok "S8a: every increment returned 0"
+: > "$TMP/race.go"
+race_workers_ok=1
+for w in 1 2 3; do
+  wait "${race_pids[$((w-1))]}"; rc=$?
+  printf 'writer=%s process_rc=%s\n' "$w" "$rc" > "$TMP/race.$w.process"
+  [ "$rc" -eq 0 ] || race_workers_ok=0
+done
+if [ "$race_workers_ok" -eq 1 ] && ! grep -h -v ' rc=0$' "$TMP"/race.*.results | grep -q .; then
+  ok "S8a: every increment returned 0"
+else
+  bad "S8a: a writer or increment failed"
+fi
 jq -e 'type=="object"' "$REC" >/dev/null 2>&1 && ok "S8b: one valid JSON record" || bad "S8b: record is not valid JSON"
 assert_eq "S8c: seq == 60"         "$(jq -r '.seq' "$REC")" "60"
 assert_eq "S8d: other block kept"  "$(jq -r '.chain.used' "$REC")" "0"
 no_leftovers "S8e"
+if [ "$FAIL" -gt "$race_failures" ]; then
+  for w in 1 2 3; do
+    echo "S8 diagnostics: writer $w results:"
+    cat "$TMP/race.$w.process"
+    cat "$TMP/race.$w.results" 2>/dev/null || echo "no results"
+    for err in "$TMP"/race."$w".*.stderr; do
+      [ -s "$err" ] || continue
+      echo "S8 diagnostics: ${err##*/}:"
+      cat "$err"
+    done
+    echo "S8 diagnostics: writer $w stale reclaim attempts:"
+    cat "$TMP/race.$w.trace" 2>/dev/null || echo "none recorded"
+  done
+fi
 
 echo "S9: compare-and-set race — two writers on the same precondition, exactly one wins"
 printf '{"schema":1,"seq":0}\n' > "$REC"
@@ -150,6 +192,7 @@ out="$(SESSION_RECORD_LOCK_WAIT_SECS=1 session_record_update "$REC" 'true' '.seq
 rmdir "$REC.lock"
 assert_eq       "S10f: live lock beyond the wait → 4" "$rc" "4"
 assert_contains "S10g: reason"     "$out" "reason=lock_timeout"
+assert_contains "S10g2: lock age details" "$out" "stale_after=10s"
 cmp -s "$REC" "$TMP/before" && ok "S10h: byte-identical" || bad "S10h: record changed"
 # The lost race (three flake sightings in S8/S10a): the holder released the
 # lock between this writer's failed mkdir and its `-d` check. Deterministic
@@ -184,6 +227,12 @@ rm -f "$REC.lock"
 assert_eq       "S10o: a file at the lock path → 4" "$rc" "4"
 assert_contains "S10p: reason"     "$out" "reason=record_unwritable"
 cmp -s "$REC" "$TMP/before" && ok "S10q: byte-identical" || bad "S10q: record changed"
+( mv() { echo "mv: simulated rename failure" >&2; return 1; }
+  session_record_update "$REC" 'true' '.seq += 1' ) >"$TMP/rename.out" 2>&1; rc=$?
+assert_eq       "S10u: rename failure → 4" "$rc" "4"
+assert_contains "S10v: underlying rename error" "$(cat "$TMP/rename.out")" "mv: simulated rename failure"
+cmp -s "$REC" "$TMP/before" && ok "S10w: record unchanged after rename failure" || bad "S10w: record changed"
+no_leftovers "S10x"
 
 echo "S11: jq missing — refused before anything is read or written"
 mkdir -p "$TMP/bin"

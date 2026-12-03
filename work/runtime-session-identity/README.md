@@ -1,5 +1,7 @@
 # Runtime Session Identity — every runtime pins its own session, even without an id env var
 
+**Status:** Finished (2026-10-18, s14) — plans 01 and 02 closed; Antigravity IDE/app and Codex desktop probes deferred to backlog L86
+
 Governing skill(s): `plans` (once the probe results are in), `diagnosing-bugs` for the probes.
 
 **Start here:** `next-session.md` (catch-up launcher) → `handoff.md`
