@@ -192,6 +192,7 @@ out="$(SESSION_RECORD_LOCK_WAIT_SECS=1 session_record_update "$REC" 'true' '.seq
 rmdir "$REC.lock"
 assert_eq       "S10f: live lock beyond the wait → 4" "$rc" "4"
 assert_contains "S10g: reason"     "$out" "reason=lock_timeout"
+assert_contains "S10g2: lock age details" "$out" "stale_after=10s"
 cmp -s "$REC" "$TMP/before" && ok "S10h: byte-identical" || bad "S10h: record changed"
 # The lost race (three flake sightings in S8/S10a): the holder released the
 # lock between this writer's failed mkdir and its `-d` check. Deterministic
@@ -226,6 +227,12 @@ rm -f "$REC.lock"
 assert_eq       "S10o: a file at the lock path → 4" "$rc" "4"
 assert_contains "S10p: reason"     "$out" "reason=record_unwritable"
 cmp -s "$REC" "$TMP/before" && ok "S10q: byte-identical" || bad "S10q: record changed"
+( mv() { echo "mv: simulated rename failure" >&2; return 1; }
+  session_record_update "$REC" 'true' '.seq += 1' ) >"$TMP/rename.out" 2>&1; rc=$?
+assert_eq       "S10u: rename failure → 4" "$rc" "4"
+assert_contains "S10v: underlying rename error" "$(cat "$TMP/rename.out")" "mv: simulated rename failure"
+cmp -s "$REC" "$TMP/before" && ok "S10w: record unchanged after rename failure" || bad "S10w: record changed"
+no_leftovers "S10x"
 
 echo "S11: jq missing — refused before anything is read or written"
 mkdir -p "$TMP/bin"

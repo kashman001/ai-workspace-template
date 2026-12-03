@@ -69,13 +69,13 @@ _session_record_lock() { # <record>; returns 0 held / 4 refused (reason printed)
       dir="$(dirname "$record")"
       { [ -d "$dir" ] && [ -w "$dir" ] && { [ ! -e "$lock" ] || [ -d "$lock" ]; }; } \
         || _session_record_refuse record_unwritable "$record" "cannot create $lock" || return 4
-      [ "$left" -gt 0 ] || _session_record_refuse lock_timeout "$record" "$lock held for ${wait}s" || return 4
+      [ "$left" -gt 0 ] || _session_record_refuse lock_timeout "$record" "$lock contention exceeded ${wait}s (lock absent at final check)" || return 4
       left=$((left - 1)); continue
     fi
     mt=$(stat -f%m "$lock" 2>/dev/null || stat -c%Y "$lock" 2>/dev/null) || continue
     now=$(date +%s)
     if [ $((now - mt)) -ge "$stale" ]; then rmdir "$lock" 2>/dev/null; continue; fi
-    [ "$left" -gt 0 ] || _session_record_refuse lock_timeout "$record" "$lock held for ${wait}s" || return 4
+    [ "$left" -gt 0 ] || _session_record_refuse lock_timeout "$record" "$lock held for ${wait}s (mtime=$mt age=$((now - mt))s stale_after=${stale}s)" || return 4
     left=$((left - 1)); sleep 0.05
   done
 }
@@ -84,7 +84,7 @@ _session_record_unlock() { rmdir "$1.lock" 2>/dev/null; }
 
 session_record_update() { # <record> <precondition> <filter> [jq-args...]
   [ $# -ge 3 ] || { echo "usage: session_record_update <record> <precondition> <filter> [jq-args...]" >&2; return 3; }
-  local record="$1" pre="$2" filter="$3" cur tmp rc
+  local record="$1" pre="$2" filter="$3" cur tmp rc mv_error
   shift 3
   command -v jq >/dev/null 2>&1 || { _session_record_refuse jq_missing "$record" "jq is required to write the record"; return 4; }
   _session_record_lock "$record" || return 4
@@ -122,8 +122,12 @@ session_record_update() { # <record> <precondition> <filter> [jq-args...]
   if ! jq -s -e --argjson s "$SESSION_RECORD_SCHEMA" 'length == 1 and (.[0] | type) == "object" and .[0].schema == $s' "$tmp" >/dev/null 2>&1; then
     rm -f "$tmp"; _session_record_unlock "$record"; _session_record_refuse filter_invalid "$record" "result is not exactly one schema-$SESSION_RECORD_SCHEMA object"; return 4
   fi
-  if ! mv -f "$tmp" "$record" 2>/dev/null; then
-    rm -f "$tmp"; _session_record_unlock "$record"; _session_record_refuse record_unwritable "$record" "cannot rename over the record"; return 4
+  if mv_error=$(mv -f "$tmp" "$record" 2>&1); then
+    :
+  else
+    rc=$?
+    rm -f "$tmp"; _session_record_unlock "$record"
+    _session_record_refuse record_unwritable "$record" "cannot rename over the record (mv exit $rc${mv_error:+: $mv_error})"; return 4
   fi
   _session_record_unlock "$record"
 }
