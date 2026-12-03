@@ -6,7 +6,7 @@
 #          satisfy the check on a pristine clone, the tracked Claude wiring
 #          (.claude/settings.json) is required only when `claude` is installed,
 #          and a tree with no wiring at all still fails. D6: gitleaks and the
-#          secret-scan hook (core.hooksPath=.githooks) are required.
+#          secret-scan hook (core.hooksPath=scripts/git-hooks) are required.
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 
@@ -107,7 +107,7 @@ else
 fi
 rm -f "$STUB/jq"
 
-echo "D6: secret-scan hook — gitleaks and core.hooksPath=.githooks are both required"
+echo "D6: secret-scan hook — gitleaks and core.hooksPath=scripts/git-hooks are both required"
 unwire_all; wire_committed
 git -C "$WS" init -q
 printf '#!/bin/sh\necho gitleaks stub 8\n' > "$STUB/gitleaks"; chmod +x "$STUB/gitleaks"
@@ -117,7 +117,7 @@ if [ "$rc" -ne 0 ] && echo "$out" | grep -q 'hooksPath .*MISSING (required)'; th
 else
   bad "D6a: expected exit 1 + hooksPath MISSING; rc=$rc, line: $(echo "$out" | grep hooksPath)"
 fi
-git -C "$WS" config core.hooksPath .githooks
+git -C "$WS" config core.hooksPath scripts/git-hooks
 out="$(PATH="$STUB:$BASE_PATH" "$WS/scripts/check-dependencies.sh" 2>&1)"
 if echo "$out" | grep -q 'hooksPath .*hook enabled' && ! echo "$out" | grep -q 'gitleaks.*MISSING'; then
   ok "D6b: hooksPath set + gitleaks present -> enabled, no gitleaks MISSING"

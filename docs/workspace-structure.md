@@ -605,7 +605,7 @@ scripts/
 ├── check-plans.sh                 # Run plan.sh check on every committed plan
 ├── check-skill-descriptions.sh    # Model-invoked skill descriptions stay under a byte budget
 ├── run-checks.sh                  # Run every tests/ suite and check-* script; --fast for pre-commit
-├── git-hooks/pre-commit           # Opt-in pre-commit hook (runs run-checks.sh --fast)
+├── git-hooks/pre-commit           # Pre-commit hook: gitleaks; opt-in run-checks.sh --fast
 ├── onboard-repo.sh                # Mechanical half of repo onboarding
 ├── build-guide-html.sh            # Regenerate docs/workspace-structure.html
 ├── context-budget.sh              # Measure agent-session context usage vs threshold
@@ -685,8 +685,8 @@ scripts/
   `scripts/check-*` script (via `bash`/`python3`, so the exec bit doesn't
   matter), one `PASS`/`FAIL`/`SKIP` line each plus a total; exit 0 only if
   nothing failed. `--fast` leaves out checks marked `# run-checks: slow`
-  (over ~3s or networked) — that tier runs in the opt-in pre-commit hook
-  `scripts/git-hooks/pre-commit`; CI (`.github/workflows/checks.yml`) runs
+  (over ~3s or networked) — that tier runs in the pre-commit hook
+  `scripts/git-hooks/pre-commit` when opted in (`workspace.precommitChecks`); CI (`.github/workflows/checks.yml`) runs
   the full set. A check exits 77 to skip (last output line is the reason)
   when it needs something the machine lacks; under CI a skip fails the run
   unless the check carries `# run-checks: may-skip-in-ci`. New checks are picked up by name —
@@ -722,7 +722,7 @@ from the harness-engineering article (`work/harness-engineering/source-notes.md`
 
 "Gate" below means `scripts/run-checks.sh`: full in CI
 (`.github/workflows/checks.yml`, on push, PR, and weekly), `--fast` in the
-opt-in pre-commit hook (`scripts/git-hooks/pre-commit`).
+pre-commit hook (`scripts/git-hooks/pre-commit`) when opted in.
 
 | Control | What it guards | Guide or check | Script or judgement | When it runs |
 |---|---|---|---|---|

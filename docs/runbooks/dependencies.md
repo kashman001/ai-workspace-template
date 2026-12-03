@@ -25,7 +25,7 @@ Act only on items the check reports as missing. Re-run after each install.
 | `gh` | **required** | GitHub CLI — the workspace's GitHub path (auth, PRs, API) |
 | `jq` | **required** | context-budget accounting (`scripts/context-budget.sh`) |
 | context-budget hooks | **required** | wiring, not a binary — all six runtimes' wiring ships committed (Claude Code's in `.claude/settings.json`); `scripts/setup.sh` seeds only the personal `.claude/settings.local.json` from the example |
-| `gitleaks` | **required** | secret scan of staged changes — `.githooks/pre-commit`; enable per clone: `git config core.hooksPath .githooks` (`scripts/setup.sh` does it) |
+| `gitleaks` | **required** | secret scan of staged changes — `scripts/git-hooks/pre-commit`; enable per clone: `git config core.hooksPath scripts/git-hooks` (`scripts/setup.sh` does it) |
 | `node` / `npm` | recommended | Claude Code status line (`npm install -g ccstatusline`) |
 | `uv` | recommended | graphify install (`uv tool install "graphifyy[mcp]"`) |
 | `python3` | recommended | graphify runtime / general tooling |
@@ -75,8 +75,8 @@ Three check results have no install command:
   `~/.copilot/config.json` `trustedFolders`. Fix: run `./scripts/setup.sh`
   (it seeds the entry), or add the path there by hand.
 
-- **`hooksPath` MISSING** — the secret-scan hook is committed in `.githooks/`,
-  but git runs it only after `git config core.hooksPath .githooks` in this
+- **`hooksPath` MISSING** — the secret-scan hook is committed in `scripts/git-hooks/`,
+  but git runs it only after `git config core.hooksPath scripts/git-hooks` in this
   clone (and in each new clone). Fix: run `./scripts/setup.sh`.
 
 ## 4. Verify

@@ -93,15 +93,25 @@ done
 [ "$(printf '%s\n' "$fast" | wc -l)" -lt "$(printf '%s\n' "$full" | wc -l)" ] \
   && ok "R6 --fast is smaller" || bad "R6 --fast is not smaller than the full run"
 
-echo "R7: the pre-commit hook blocks a failing commit only after opting in"
+echo "R7: the pre-commit hook always secret-scans; it blocks a failing check only after opting in"
 HOOK="$SRC_ROOT/scripts/git-hooks/pre-commit"
 [ -x "$HOOK" ] && ok "R7 hook is executable" || bad "R7 hook missing or not executable"
 G="$TMP/repo"; fixture "$G"; cp "$RC" "$G/scripts/run-checks.sh"; mkdir -p "$G/scripts/git-hooks"; cp "$HOOK" "$G/scripts/git-hooks/"
 printf '#!/usr/bin/env bash\necho "boom: widget missing"\nexit 1\n' > "$G/scripts/tests/test-fail.sh"
-gc() { git -C "$G" -c user.name=t -c user.email=t@t "$@"; }
+# gitleaks stub: exits with $GITLEAKS_RC (default 0), so the hook's scan step is controllable.
+GLS="$TMP/gitleaks-stub"; mkdir -p "$GLS"
+printf '#!/bin/sh\necho "leaks found: stub" >&2\nexit "${GITLEAKS_RC:-0}"\n' > "$GLS/gitleaks"; chmod +x "$GLS/gitleaks"
+gc() { PATH="$GLS:$PATH" git -C "$G" -c user.name=t -c user.email=t@t "$@"; }
 gc init -q; gc add -A
-gc commit -qm "not opted in" >/dev/null 2>&1; assert_eq "R7 no opt-in: commit goes through" "$?" "0"
+gc commit -qm "hook not enabled" >/dev/null 2>&1; assert_eq "R7 hook not enabled: commit goes through" "$?" "0"
 gc config core.hooksPath scripts/git-hooks
+echo w > "$G/w"; gc add w
+gc commit -qm "enabled, checks not opted in" >/dev/null 2>&1; assert_eq "R7 hook enabled, checks not opted in: failing check does not block" "$?" "0"
+echo v > "$G/v"; gc add v
+err="$(GITLEAKS_RC=1 gc commit -qm "secret" 2>&1)"; rc=$?
+assert_eq "R7 hook enabled: a gitleaks finding refuses the commit" "$rc" "1"
+assert_contains "R7 shows the gitleaks output" "$err" "leaks found"
+gc config workspace.precommitChecks true
 echo x > "$G/f"; gc add f
 err="$(gc commit -qm "opted in" 2>&1)"; rc=$?
 assert_eq "R7 opted in: failing check refuses the commit" "$rc" "1"

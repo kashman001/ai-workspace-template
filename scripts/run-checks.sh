@@ -2,7 +2,8 @@
 # File: scripts/run-checks.sh
 # Purpose: Run every scripts/tests/test-* suite and every scripts/check-* script,
 #          one pass/fail line each plus a total. Exit 0 only when nothing failed.
-#          The pre-commit hook (scripts/git-hooks/pre-commit) runs --fast; CI
+#          The pre-commit hook (scripts/git-hooks/pre-commit) runs --fast when
+#          opted in (workspace.precommitChecks); CI
 #          (.github/workflows/checks.yml) runs the full set.
 # Conventions a check can use:
 #   - a line `# run-checks: slow` anywhere in it → left out of --fast

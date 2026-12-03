@@ -20,9 +20,41 @@ jobs:
           echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
           tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
-          git config core.hooksPath .githooks
+          git config core.hooksPath scripts/git-hooks
       - name: Run all checks
         env:
           # check-service-access.sh needs an authenticated gh; the job token is enough.
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/run-checks.sh
+
+  # Server-side twin of scripts/git-hooks/pre-commit's secret scan: a commit that skipped the hook
+  # (--no-verify, or a clone without setup.sh) is still caught before merge.
+  # Scans only the commits new to this PR/push, with the repo's .gitleaks.toml.
+  secret-scan:
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks (pinned, checksum-verified)
+        env:
+          V: 8.30.1
+          SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          f="gitleaks_${V}_linux_x64.tar.gz"
+          curl -sSfLO "https://github.com/gitleaks/gitleaks/releases/download/v${V}/${f}"
+          echo "${SHA256}  ${f}" | sha256sum -c -
+          tar -xzf "$f" gitleaks && sudo mv gitleaks /usr/local/bin/
+      - name: Scan new commits
+        env:
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ -n "$PR_BASE" ]; then range="$PR_BASE..$PR_HEAD"
+          elif [ -n "$BEFORE" ] && ! echo "$BEFORE" | grep -q '^0*$' && git cat-file -e "$BEFORE" 2>/dev/null; then range="$BEFORE..$GITHUB_SHA"
+          else range="$GITHUB_SHA~1..$GITHUB_SHA"   # new branch: its tip commit
+          fi
+          echo "scanning $range"
+          gitleaks git --redact --no-banner --config .gitleaks.toml --log-opts="$range" .
