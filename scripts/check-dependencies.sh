@@ -58,6 +58,14 @@ else
   missing_required=1
 fi
 
+req gitleaks "secret scan of staged changes (.githooks/pre-commit) — blocks commits that carry a secret"
+if [ "$(git -C "$ROOT" config core.hooksPath 2>/dev/null)" = ".githooks" ]; then
+  printf '  \033[32m✓\033[0m %-8s secret-scan pre-commit hook enabled\n' "hooksPath"
+else
+  printf '  \033[31m✗\033[0m %-8s MISSING (required) — secret-scan hook not enabled; run scripts/setup.sh (sets core.hooksPath=.githooks)\n' "hooksPath" >&2
+  missing_required=1
+fi
+
 echo "Recommended (install the ones whose features you use):"
 rec node    "Claude Code status line (npm install -g ccstatusline)"
 rec uv      "graphify install (uv tool install \"graphifyy[mcp]\")"

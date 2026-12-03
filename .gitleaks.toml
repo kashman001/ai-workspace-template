@@ -1,0 +1,9 @@
+# gitleaks config for the pre-commit hook (.githooks/pre-commit).
+# Default rules, plus an allowlist for fixture words that recur in docs and tests.
+# Add a pattern here only after checking the hit is not a real secret.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Fixture words, never real secrets"
+stopwords = ["stub", "canary", "verysecret", "dummy", "example", "placeholder", "changeme"]
