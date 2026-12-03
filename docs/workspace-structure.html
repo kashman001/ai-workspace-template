@@ -6,7 +6,7 @@
 <title>Dev-AI Workspace Structure — ai-workspace-template guide</title>
 <link rel="stylesheet" href="kit/kit.css">
 <script src="kit/kit.js" defer></script>
-<!-- source-md-sha1: 5a15599af6eb6370e3c39d66517bce0322adf769 -->
+<!-- source-md-sha1: 77585ec30bdbac7fe42a7db72a6e331b828cd317 -->
 </head>
 <body class="doc">
 <main>
@@ -729,7 +729,7 @@ their network access. Note in the registry which is canonical.</li>
 ├── check-plans.sh                 # Run plan.sh check on every committed plan
 ├── check-skill-descriptions.sh    # Model-invoked skill descriptions stay under a byte budget
 ├── run-checks.sh                  # Run every tests/ suite and check-* script; --fast for pre-commit
-├── git-hooks/pre-commit           # Opt-in pre-commit hook (runs run-checks.sh --fast)
+├── git-hooks/pre-commit           # Pre-commit hook: gitleaks; opt-in run-checks.sh --fast
 ├── onboard-repo.sh                # Mechanical half of repo onboarding
 ├── build-guide-html.sh            # Regenerate docs/workspace-structure.html
 ├── context-budget.sh              # Measure agent-session context usage vs threshold
@@ -825,8 +825,9 @@ by the runtime on every turn. Tested by
 one <code>PASS</code>/<code>FAIL</code>/<code>SKIP</code> line each plus
 a total; exit 0 only if nothing failed. <code>--fast</code> leaves out
 checks marked <code># run-checks: slow</code> (over ~3s or networked) —
-that tier runs in the opt-in pre-commit hook
-<code>scripts/git-hooks/pre-commit</code>; CI
+that tier runs in the pre-commit hook
+<code>scripts/git-hooks/pre-commit</code> when opted in
+(<code>workspace.precommitChecks</code>); CI
 (<code>.github/workflows/checks.yml</code>) runs the full set. A check
 exits 77 to skip (last output line is the reason) when it needs
 something the machine lacks; under CI a skip fails the run unless the
@@ -871,8 +872,8 @@ from the harness-engineering article
 (<code>work/harness-engineering/source-notes.md</code>).</p>
 <p>"Gate" below means <code>scripts/run-checks.sh</code>: full in CI
 (<code>.github/workflows/checks.yml</code>, on push, PR, and weekly),
-<code>--fast</code> in the opt-in pre-commit hook
-(<code>scripts/git-hooks/pre-commit</code>).</p>
+<code>--fast</code> in the pre-commit hook
+(<code>scripts/git-hooks/pre-commit</code>) when opted in.</p>
 <table>
 <thead>
 <tr>

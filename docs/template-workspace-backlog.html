@@ -69,14 +69,14 @@
   <p class="lede">An adversarial pass over the template as a reusable, public starting point — plus a tracked
   backlog of the issues it surfaced. This file is the source of truth for template-improvement work; keep it current
   (see <a href="#maintaining">Maintaining this backlog</a>).</p>
-  <p class="meta">Reviewed 2026-06-24 · re-reviewed 2026-06-25 · Last updated 2026-11-26 · scope: all tracked files · repo: kashman001/ai-workspace-template (public)</p>
+  <p class="meta">Reviewed 2026-06-24 · re-reviewed 2026-06-25 · Last updated 2026-12-03 · scope: all tracked files · repo: kashman001/ai-workspace-template (public)</p>
 </div></header>
 
 <main class="wrap">
 
   <div class="scorecards">
     <div class="sc"><div class="num">4</div><div class="lab">Open</div></div>
-    <div class="sc green"><div class="num">160</div><div class="lab">Resolved</div></div>
+    <div class="sc green"><div class="num">161</div><div class="lab">Resolved</div></div>
     <div class="sc blue"><div class="num">5</div><div class="lab">Decided</div></div>
     <div class="sc"><div class="num">0</div><div class="lab">Won't fix</div></div>
     <div class="sc green"><div class="num">6</div><div class="lab">Strengths</div></div>
@@ -358,6 +358,7 @@
       <tr><td>2026-11-26</td><td>Resolved <strong>M52</strong>: <code>checkpoint</code> step 4 leaves through the stop door (<code>context-budget.sh close --check</code>, then <code>close</code>) when the session is bound to a work item; the <code>/checkpoint</code> wrapper lists five steps. Card moved to the archive. Scorecard now 2/159/5/0/6.</td></tr>
       <tr><td>2026-11-26</td><td>L105 (still open): not reproducible on this machine; <code>test-jev.sh</code> <code>start_stub</code> now reports <em>exited</em> + the stub&rsquo;s stderr or <em>still running</em>, so the next failure names its cause. No scorecard change.</td></tr>
       <tr><td>2026-11-26</td><td>Resolved <strong>L97</strong> from <code>work/workspace-board</code> (plan <code>01-board</code>, node 12): <code>scripts/board.sh</code> and its needs-me view; <code>checkpoint</code>/<code>session-rollover</code> update the item&rsquo;s <code>**Status:**</code> line; card moved to the archive. Added L106 (no check for an open dispatch whose child died), L107 (<code>plan.sh plans --json</code> hides a bad plan status), L108 (<code>board.sh</code> parses <code>dispatch-list</code> text). Scorecard now 4/160/5/0/6.</td></tr>
+      <tr><td>2026-11-27</td><td>Refreshed the Matt Pocock set <code>4ae2317</code> &rarr; <code>70c7fbb</code>. Content changes: <code>domain-modeling</code> GLOSSARY-FORMAT example names related terms inside definitions; <code>to-tickets</code> Parent section names the parent issue&rsquo;s title. Other upstream changes are in-progress skills not vendored (<code>chief-of-staff</code>, <code>software-factory</code>) and CI. <code>handoff</code> and <code>claude-handoff</code> unchanged, so the inlined hand-off contract in <code>checkpoint</code> and <code>session-rollover</code> still matches upstream; no change there.</td></tr>
     </tbody>
   </table>
 

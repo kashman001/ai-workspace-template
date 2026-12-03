@@ -85,3 +85,31 @@ graphify-out/
 
 # Editor and settings backups.
 *.bak
+
+# Kubeconfigs carry cluster credentials (client keys, tokens) — never commit.
+**/kube/
+**/kubeconfig*
+
+# Agent scratch: .tmp/ folders at any depth (e.g. work/*/.tmp/) and *.tmp files.
+# Not durable — anything worth keeping moves to a tracked path.
+.tmp/
+*.tmp
+
+# Key material and credential files — never commit. Content is checked too:
+# scripts/git-hooks/pre-commit runs gitleaks on staged changes.
+*.pem
+*.key
+!work/backlog-sweep/pilot/runs/*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+id_ecdsa*
+.env.*
+!.env.example
+*credentials*.json
+*.tfstate
+*.tfstate.*
+.terraform/

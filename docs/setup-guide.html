@@ -148,7 +148,7 @@ gh auth login                                      # if not already authenticate
     for lasting-weight calls. See the <strong>Decision Records</strong> section of <code>CONTEXT.md</code>.</p>
     <p><b>Checks:</b> <code>scripts/run-checks.sh</code> runs every workspace check; on GitHub,
     <code>.github/workflows/checks.yml</code> runs it on each push (delete the file to opt out), and
-    <code>git config core.hooksPath scripts/git-hooks</code> opts you in to a pre-commit run of the fast set.</p></li>
+    <code>git config workspace.precommitChecks true</code> opts you in to a pre-commit run of the fast set (the hook itself, which always runs the gitleaks secret scan, is enabled by <code>scripts/setup.sh</code>).</p></li>
 </ol>
 
 <p>Deeper reference:</p>

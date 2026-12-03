@@ -5,7 +5,8 @@
 #          check-dependencies.sh (backlog M24): committed non-Claude wiring must
 #          satisfy the check on a pristine clone, the tracked Claude wiring
 #          (.claude/settings.json) is required only when `claude` is installed,
-#          and a tree with no wiring at all still fails.
+#          and a tree with no wiring at all still fails. D6: gitleaks and the
+#          secret-scan hook (core.hooksPath=scripts/git-hooks) are required.
 set -u
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 
@@ -50,7 +51,7 @@ if echo "$out" | grep -q 'hooks.*wired:.*codex.*gemini.*opencode.*copilot'; then
 else
   bad "D1: expected committed wiring to pass; got: $(echo "$out" | grep hooks)"
 fi
-if echo "$out" | grep -q 'hooks.*MISSING'; then
+if echo "$out" | grep -qE 'hooks +MISSING'; then
   bad "D1: hooks flagged MISSING on a pristine clone"
 else
   ok "D1: no hooks MISSING line"
@@ -105,6 +106,31 @@ else
   ok "D5b: jq present -> no MISSING line for jq"
 fi
 rm -f "$STUB/jq"
+
+echo "D6: secret-scan hook — gitleaks and core.hooksPath=scripts/git-hooks are both required"
+unwire_all; wire_committed
+git -C "$WS" init -q
+printf '#!/bin/sh\necho gitleaks stub 8\n' > "$STUB/gitleaks"; chmod +x "$STUB/gitleaks"
+out="$(PATH="$STUB:$BASE_PATH" "$WS/scripts/check-dependencies.sh" 2>&1)"; rc=$?
+if [ "$rc" -ne 0 ] && echo "$out" | grep -q 'hooksPath .*MISSING (required)'; then
+  ok "D6a: hooksPath unset -> exit $rc with the hooksPath MISSING line"
+else
+  bad "D6a: expected exit 1 + hooksPath MISSING; rc=$rc, line: $(echo "$out" | grep hooksPath)"
+fi
+git -C "$WS" config core.hooksPath scripts/git-hooks
+out="$(PATH="$STUB:$BASE_PATH" "$WS/scripts/check-dependencies.sh" 2>&1)"
+if echo "$out" | grep -q 'hooksPath .*hook enabled' && ! echo "$out" | grep -q 'gitleaks.*MISSING'; then
+  ok "D6b: hooksPath set + gitleaks present -> enabled, no gitleaks MISSING"
+else
+  bad "D6b: expected enabled line; got: $(echo "$out" | grep -E 'hooksPath|gitleaks')"
+fi
+rm -f "$STUB/gitleaks"
+out="$(PATH="$NOJQ" "$WS/scripts/check-dependencies.sh" 2>&1)"; rc=$?
+if [ "$rc" -ne 0 ] && echo "$out" | grep -q 'gitleaks .*MISSING (required)'; then
+  ok "D6c: gitleaks absent -> exit $rc with the required-MISSING line"
+else
+  bad "D6c: expected exit 1 + gitleaks MISSING; rc=$rc, line: $(echo "$out" | grep gitleaks)"
+fi
 
 echo
 echo "check-dependencies tests: $PASS passed, $FAIL failed"

@@ -1,12 +1,25 @@
 #!/usr/bin/env bash
 # File: scripts/git-hooks/pre-commit
-# Purpose: Opt-in pre-commit check — runs scripts/run-checks.sh --fast and
-#          refuses the commit if any check fails. Nothing runs until you opt in:
-#            git config core.hooksPath scripts/git-hooks     # turn on
-#            git config --unset core.hooksPath               # turn off
-#          Skip once with `git commit --no-verify`.
+# Purpose: The workspace pre-commit hook. Enabled per clone by scripts/setup.sh
+#          (git config core.hooksPath scripts/git-hooks).
+#          1. Always: gitleaks scans the staged changes and blocks a commit that
+#             carries a secret (values redacted). A vetted false positive goes
+#             in .gitleaks.toml.
+#          2. Opt-in: runs scripts/run-checks.sh --fast and refuses the commit
+#             if any check fails:
+#               git config workspace.precommitChecks true     # turn on
+#               git config --unset workspace.precommitChecks  # turn off
+#          Skip once with `git commit --no-verify` (last resort).
 # See: docs/template-usage.md → "Automatic checks (pre-commit and CI)"
 ROOT="$(git rev-parse --show-toplevel)" || exit 1
+
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: gitleaks is not installed, commit blocked — brew install gitleaks (docs/runbooks/dependencies.md)" >&2
+  exit 1
+fi
+gitleaks git --pre-commit --staged --redact --no-banner --config "$ROOT/.gitleaks.toml" || exit 1
+
+[ "$(git config --bool workspace.precommitChecks)" = "true" ] || exit 0
 [ -f "$ROOT/scripts/run-checks.sh" ] || exit 0
 out="$(bash "$ROOT/scripts/run-checks.sh" --fast 2>&1)" && exit 0
 printf '%s\n' "$out" | grep -v '^PASS' >&2
