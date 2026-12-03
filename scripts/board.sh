@@ -153,7 +153,8 @@ if [ "$WRITE" -eq 1 ]; then
   BLOCK="$block" awk -v b="$b" -v e="$e" '
     $0 == e && skip { print ENVIRON["BLOCK"]; skip = 0 }
     !skip { print }
-    $0 == b { skip = 1 }' "$R" > "$R.tmp.$$" && mv "$R.tmp.$$" "$R"
+    $0 == b { skip = 1 }' "$R" > "$R.tmp.$$" && mv "$R.tmp.$$" "$R" \
+    || { rm -f "$R.tmp.$$"; echo "board.sh: could not write $R" >&2; exit 3; }
   exit 0
 fi
 # The board's order (S9): needs me, then a live loop, then the rest.
