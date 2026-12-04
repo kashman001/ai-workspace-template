@@ -6,6 +6,37 @@ Read the TOP block only; older blocks are in handoff-archive.md. Forward
 Convention: docs/work-directory-conventions.md.
 -->
 
+# Session Handoff — 3 (2026-12-03): fix implemented, green on macOS and Linux
+
+Implemented the accepted protocol in `scripts/lib/session-lib.sh` (commit
+`df78d4c`): noclobber lock file with owner line, owner-checked unlock,
+dead-owner-only reclaim via claim file, per-owner temps, pre-rename
+`lock_lost`, `lock_unavailable` when ps cannot identify the writer.
+`SESSION_RECORD_LOCK_STALE_SECS` retired from the header.
+
+Tests: N1–N9 added and each seen red on the old code (N8/N9 partly, as
+predicted); N10 (ps unusable) added and seen red by disabling the guard.
+S10 rewritten: live-owner lock files instead of directories; age reclaim
+(S10c/d) and file-at-lock-path (S10o–q) removed; S10i/r shadow
+`_session_excl_create`. S11 PATH gains ps, sed, sh, dirname.
+
+Verified: suite 124/124, 5× on macOS bash 3.2 and 5× in ubuntu:26.04
+(uutils mkdir 0.10.0, bash 5.3.9); S8 shape (`prototype/s8.sh LIB 20 3`)
+200/200 macOS, 100/100 Linux; shadow/dead variants 40/40 each.
+`scripts/run-checks.sh` 47/48 before the doc fix; test-doc-consistency then
+green (codes added to docs/context-budget.md; a local named `verdict` was
+renamed because the checker scrapes `verdict <word>`). Re-run after the
+rename and the backlog edit: `scripts/run-checks.sh` 48/48 green.
+
+Also: `ps -o lstart= -p` check in `scripts/check-dependencies.sh` (seen to
+fail with a fake ps) + runbook row and `procps` in the apt line. Backlog:
+M54 (resolved, archived) and L109 (Git Bash, open).
+
+Gotchas: `read -r x < f 2>/dev/null` still prints when f vanishes (the
+redirection fails before 2>/dev/null applies) — write `2>/dev/null < f`.
+`prototype/s8.sh` takes `LIB N W` (not a mode). One early suite run hung
+once and was not reproduced in 15+ later runs.
+
 # Session Handoff — 2 (2026-12-03): root cause characterized, fix proposed
 
 Root cause (high confidence): on Ubuntu 26.04 CI, `/usr/bin/mkdir` is uutils

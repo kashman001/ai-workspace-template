@@ -1,6 +1,6 @@
 # Session-lib lock race — intermittent lost write in `session_record_update` under concurrent writers
 
-**Status:** Root cause found (uutils mkdir non-atomic); fix designed and decided — next: TDD the fix
+**Status:** Fix implemented and verified (df78d4c) — next: full run-checks, then merge/PR
 
 Created by: free session — an external review of two failed CI/test runs (S8a/S8c in `scripts/tests/test-session-lib.sh`) concluded it is a real synchronization bug, not a flaky test, and that the later pass (`4f30b9a`, diagnostics only) does not prove it fixed.
 

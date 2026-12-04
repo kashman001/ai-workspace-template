@@ -75,8 +75,8 @@
 <main class="wrap">
 
   <div class="scorecards">
-    <div class="sc"><div class="num">4</div><div class="lab">Open</div></div>
-    <div class="sc green"><div class="num">161</div><div class="lab">Resolved</div></div>
+    <div class="sc"><div class="num">5</div><div class="lab">Open</div></div>
+    <div class="sc green"><div class="num">162</div><div class="lab">Resolved</div></div>
     <div class="sc blue"><div class="num">5</div><div class="lab">Decided</div></div>
     <div class="sc"><div class="num">0</div><div class="lab">Won't fix</div></div>
     <div class="sc green"><div class="num">6</div><div class="lab">Strengths</div></div>
@@ -180,6 +180,14 @@
     <p><span class="k">Evidence</span> &mdash; 2026-11-26, <code>work/workspace-board</code>: <code>board.sh</code> finds BLOCKED / NEEDS_CONTEXT returns by matching <code>task=&hellip; gen=N status=&hellip;</code> lines with <code>sed</code>, because <code>dispatch-list</code> has no JSON output.</p>
     <p><span class="k">Impact</span> &mdash; A change to that line format silently stops the board counting dispatch returns as needs-me; nothing fails.</p>
     <p><span class="k">Fix</span> &mdash; Give <code>fleet.sh dispatch-list</code> a <code>--json</code> form and switch <code>board.sh</code> to it; until then, a <code>test-board.sh</code> case that runs the real <code>fleet.sh</code> would catch a format change.</p>
+  </div>
+
+  <div class="find low">
+    <h3><span class="id">L109</span> Windows Git Bash is unsupported and untested
+      <span class="sev low">Low</span><span class="status open">Open</span><span class="area">docs/runbooks/dependencies.md, CI</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-12-03, <code>work/session-lib-lock-race</code> decision: CI runs on <code>ubuntu-latest</code> only. Git Bash&rsquo;s <code>ps</code> lacks <code>-o lstart= -p</code>, which session ownership and the session-record lock need. The runbook now names WSL as the supported Windows path.</p>
+    <p><span class="k">Impact</span> &mdash; Windows users outside WSL get a lock that refuses (<code>lock_unavailable</code>) and ownership checks that read every owner as dead.</p>
+    <p><span class="k">Fix</span> &mdash; Follow-up work item <code>git-bash-support</code>: a <code>windows-latest</code> CI job, then a Git Bash way to get a process start time (or a documented degraded mode).</p>
   </div>
 
   <!-- ========================= DECISIONS ========================= -->
@@ -359,6 +367,7 @@
       <tr><td>2026-11-26</td><td>L105 (still open): not reproducible on this machine; <code>test-jev.sh</code> <code>start_stub</code> now reports <em>exited</em> + the stub&rsquo;s stderr or <em>still running</em>, so the next failure names its cause. No scorecard change.</td></tr>
       <tr><td>2026-11-26</td><td>Resolved <strong>L97</strong> from <code>work/workspace-board</code> (plan <code>01-board</code>, node 12): <code>scripts/board.sh</code> and its needs-me view; <code>checkpoint</code>/<code>session-rollover</code> update the item&rsquo;s <code>**Status:**</code> line; card moved to the archive. Added L106 (no check for an open dispatch whose child died), L107 (<code>plan.sh plans --json</code> hides a bad plan status), L108 (<code>board.sh</code> parses <code>dispatch-list</code> text). Scorecard now 4/160/5/0/6.</td></tr>
       <tr><td>2026-11-27</td><td>Refreshed the Matt Pocock set <code>4ae2317</code> &rarr; <code>70c7fbb</code>. Content changes: <code>domain-modeling</code> GLOSSARY-FORMAT example names related terms inside definitions; <code>to-tickets</code> Parent section names the parent issue&rsquo;s title. Other upstream changes are in-progress skills not vendored (<code>chief-of-staff</code>, <code>software-factory</code>) and CI. <code>handoff</code> and <code>claude-handoff</code> unchanged, so the inlined hand-off contract in <code>checkpoint</code> and <code>session-rollover</code> still matches upstream; no change there.</td></tr>
+      <tr><td>2026-12-03</td><td>New finding <strong>M54</strong>, fixed in the same pass (archived; <code>work/session-lib-lock-race</code>, <code>df78d4c</code>): uutils <code>mkdir</code> granted the session-record lock twice; replaced with an owner-named noclobber lock reclaimed only from a dead owner; <code>ps -o lstart= -p</code> now required. Added <strong>L109</strong> (Windows Git Bash unsupported; follow-up item <code>git-bash-support</code>). Scorecard now 5/162/5/0/6.</td></tr>
     </tbody>
   </table>
 
