@@ -6,6 +6,33 @@ Read the TOP block only; older blocks are in handoff-archive.md. Forward
 Convention: docs/work-directory-conventions.md.
 -->
 
+# Session Handoff — 4 (2026-12-04): #73 merged; review hardening in PR #74
+
+The user merged PR #73 at 2026-12-04T05:54Z, together with Copilot's fix commit
+`8aad26a` (ps normalized with `LC_ALL=C TZ=UTC0`, `.gitignore` covering lock,
+claims and temps, reclaim budget enforced, work index refreshed).
+
+The user approved fixing the open Sourcery findings A–D on a new branch,
+`work/session-lib-lock-hardening` (commit `993a561`), PR #74:
+- A: owner line `v2 <host> <pidns> <pid> <rnd> <start>`; dead only when host
+  and PID namespace match; a line of another version (v1) is never judged.
+- B: a legacy `.lock` directory is kept and named in the timeout.
+- C: `docs/context-budget.md` lock paragraph corrected.
+- D: an empty lock seen empty for 2 s straight is reclaimed through the claim
+  `<record>.lock.reap.empty`.
+E–H (orphaned mv, PID reuse within one lstart second, stranded claim, symlink
+swap) not fixed; reasons replied on each #73 thread. Backlog M55 (resolved,
+archived).
+
+Verified: N11–N14 added. N11-v1, N12 and N13 fail on the old lib. N11-v2
+fails with the namespace check removed (mutation run, restored after). Suite
+160/160 on macOS and 3x in ubuntu:26.04; s8.sh OK; run-checks 48/48.
+
+Gotcha: the new suite against the old lib runs for minutes. The old code
+can't parse `v2` fixtures, so every dead-owner case waits out its 15 s
+timeout; that's slow, not hung.
+Inbox: none closed
+
 # Session Handoff — 3 (2026-12-03): fix implemented, green on macOS and Linux
 
 Implemented the accepted protocol in `scripts/lib/session-lib.sh` (commit
