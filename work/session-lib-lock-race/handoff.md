@@ -37,6 +37,13 @@ redirection fails before 2>/dev/null applies) — write `2>/dev/null < f`.
 `prototype/s8.sh` takes `LIB N W` (not a mode). One early suite run hung
 once and was not reproduced in 15+ later runs.
 
+PR: #73 opened (branch pushed by the user's request); at rollover CI
+`run-checks` and Sourcery were pending, `secret-scan` passed.
+
+Learnings: `prototype/s8.sh` signature is `LIB N W` — passing a mode word
+gave zero increments and a false "OK" (caught, rerun).
+Inbox: none closed
+
 # Session Handoff — 2 (2026-12-03): root cause characterized, fix proposed
 
 Root cause (high confidence): on Ubuntu 26.04 CI, `/usr/bin/mkdir` is uutils
@@ -80,16 +87,3 @@ text hits the PURPOSE comment — anchor on `\n# Session Handoff`.
 Suggested skills: tdd, decision-log.
 Inbox: none closed
 
-# Session Handoff — 2026-12-03 (session 1: scaffold from external review)
-
-Scaffolded the work item on branch `work/session-lib-lock-race` (off
-`origin/main` at `4f30b9a`, which includes the diagnostics-only change the
-review says did not fix the race). README carries the external analysis and
-success criteria. No code changed, nothing reproduced yet.
-
-Quick read of current code (unverified as cause): `_session_record_lock`
-reclaims a lock dir whose mtime is ≥ `SESSION_RECORD_LOCK_STALE_SECS` (default
-10s) old via `rmdir`, with no owner check; `session_record_update` writes
-`$record.tmp.$$`, which S8's `( … ) &` workers share.
-
-Next: stress-reproduce S8 and capture the `mv` error — see `next-session.md`.
