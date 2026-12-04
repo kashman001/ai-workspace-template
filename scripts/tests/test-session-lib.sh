@@ -7,8 +7,9 @@
 #          compare-and-set race is a silent no-op; a false precondition leaves
 #          the record byte-identical; wrong schema / unreadable / empty or
 #          invalid filter results are refused with their reason and the record
-#          untouched; a lock is reclaimed only from a dead owner, never by age
-#          (N1-N9). Runs against a temp directory.
+#          untouched; a lock is reclaimed only from an owner provably dead in
+#          this PID namespace, or when it stays ownerless (empty) for 2 s
+#          (N1-N19). Runs against a temp directory.
 set -u
 SRC_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 LIB="$SRC_ROOT/scripts/lib/session-lib.sh"
@@ -179,7 +180,8 @@ assert_eq "S9c: winner is the one that returned 0" "$(cat "$TMP/cas.$winner")" "
 echo "S10: lock — a held lock is waited for; a live owner's lock times out"
 MY_START="$(LC_ALL=C TZ=UTC0 ps -o lstart= -p $$ | LC_ALL=C sed 's/^ *//;s/ *$//')"
 assert_eq "S10 timezone: start time ignores caller timezone" "$(TZ=GMT+12 _session_ps_start "$$")" "$(_session_ps_start "$$")"
-LIVE_LINE="v1 ${HOSTNAME:-localhost} $$ 4242 $MY_START"          # a live foreign owner: this test shell
+MY_NS="$(readlink /proc/self/ns/pid 2>/dev/null)"; MY_NS="${MY_NS:--}"
+LIVE_LINE="v2 ${HOSTNAME:-localhost} $MY_NS $$ 4242 $MY_START"          # a live foreign owner: this test shell
 printf '{"schema":1,"seq":1}\n' > "$REC"
 printf '%s\n' "$LIVE_LINE" > "$REC.lock"
 ( sleep 0.5; rm -f "$REC.lock" ) &
@@ -231,11 +233,12 @@ assert_contains "S10v: underlying rename error" "$(cat "$TMP/rename.out")" "mv: 
 cmp -s "$REC" "$TMP/before" && ok "S10w: record unchanged after rename failure" || bad "S10w: record changed"
 no_leftovers "S10x"
 
-# ---- Lock ownership (work/session-lib-lock-race, fix-proposal.md §4 N1-N9).
+# ---- Lock ownership (work/session-lib-lock-race, fix-proposal.md §4 N1-N9;
+# N11-N19: work/session-lib-lock-hardening, review follow-ups on PRs #73/#74).
 # The lock is a file naming its owner; only the owner unlocks it; it is
 # reclaimed only when that owner is provably dead, never by age.
 sh -c 'exit 0' & GONE_PID=$!; wait "$GONE_PID"
-DEAD_LINE="v1 ${HOSTNAME:-localhost} $GONE_PID 4243 Wed Jan  1 00:00:00 2020"
+DEAD_LINE="v2 ${HOSTNAME:-localhost} $MY_NS $GONE_PID 4243 Wed Jan  1 00:00:00 2020"
 wait_for() { # <path> [tries of 0.02 s, default 250]; 0 once it exists
   local n=0; while [ ! -e "$1" ] && [ "$n" -lt "${2:-250}" ]; do sleep 0.02; n=$((n+1)); done; [ -e "$1" ]
 }
@@ -338,7 +341,7 @@ cmp -s "$REC" "$TMP/before" && ok "N7c: record unchanged" || bad "N7c: record ch
 assert_eq       "N7d: foreign lock kept" "$(cat "$REC.lock" 2>/dev/null)" "$LIVE_LINE"
 rm -rf "$REC.lock"; no_leftovers "N7e"
 
-echo "N8: an ownerless (empty) lock is never deleted; the writer times out naming it"
+echo "N8: an ownerless (empty) lock seen for under 2 s is kept; the writer times out naming it"
 : > "$REC.lock"
 out="$(SESSION_RECORD_LOCK_WAIT_SECS=1 session_record_update "$REC" 'true' '.seq += 1' 2>&1)"; rc=$?
 assert_eq       "N8a: → 4"          "$rc" "4"
@@ -346,6 +349,82 @@ assert_contains "N8b: reason"       "$out" "reason=lock_timeout"
 assert_contains "N8c: names the lock" "$out" "$REC.lock"
 [ -f "$REC.lock" ] && ok "N8d: empty lock still present" || bad "N8d: empty lock removed"
 rm -f "$REC.lock"
+
+echo "N13: an empty lock seen for 2 s (creator killed before its owner line) is reclaimed"
+: > "$REC.lock"; seq0="$(jq -r '.seq' "$REC")"; t0=$(date +%s)
+SESSION_RECORD_LOCK_WAIT_SECS=10 session_record_update "$REC" 'true' '.seq += 1' 2>"$TMP/n13.err"; rc=$?
+assert_eq "N13a: → 0"              "$rc" "0"
+assert_eq "N13b: seq advanced"     "$(jq -r '.seq' "$REC")" "$((seq0 + 1))"
+# ~2 s expected; whole-second clock, so allow slack far below the 10 s budget.
+[ $(( $(date +%s) - t0 )) -le 4 ] && ok "N13c: well within the wait" || bad "N13c: took $(( $(date +%s) - t0 )) s"
+no_leftovers "N13d"
+
+echo "N14: a leftover empty-lock claim fails closed"
+: > "$REC.lock"; : > "$REC.lock.reap.empty"; cp "$REC" "$TMP/before"
+out="$(SESSION_RECORD_LOCK_WAIT_SECS=3 session_record_update "$REC" 'true' '.seq += 1' 2>&1)"; rc=$?
+assert_eq       "N14a: → 4"         "$rc" "4"
+assert_contains "N14b: reason"      "$out" "reason=lock_timeout"
+{ [ -f "$REC.lock" ] && [ -f "$REC.lock.reap.empty" ]; } && ok "N14c: lock and claim untouched" || bad "N14c: lock or claim removed"
+cmp -s "$REC" "$TMP/before" && ok "N14d: record unchanged" || bad "N14d: record changed"
+rm -f "$REC.lock" "$REC.lock.reap.empty"; no_leftovers "N14e"
+
+echo "N15: an empty lock that gains its owner line just before the reclaim is kept"
+# The creator writes and accepts its line between the reclaimer's empty check
+# and its removal: the removal (rm or rename) must not cost the creator its lock.
+printf '{"schema":1,"seq":0}\n' > "$REC"; : > "$REC.lock"; cp "$REC" "$TMP/before"; rm -f "$TMP/n15.hit"
+out="$( ( . "$LIB"
+  late_line() { local a; for a in "$@"; do
+      [ "$a" = "$REC.lock" ] && [ ! -e "$TMP/n15.hit" ] && { : > "$TMP/n15.hit"; printf '%s\n' "$LIVE_LINE" > "$REC.lock"; }
+    done; }
+  rm() { late_line "$@"; command rm "$@"; }
+  mv() { late_line "$@"; command mv "$@"; }
+  SESSION_RECORD_LOCK_WAIT_SECS=3 session_record_update "$REC" 'true' '.seq += 1' ) 2>&1)"; rc=$?
+[ -e "$TMP/n15.hit" ] && ok "N15a: the reclaim was attempted" || bad "N15a: the empty lock was never reclaimed"
+assert_eq       "N15b: → 4"         "$rc" "4"
+assert_contains "N15c: reason"      "$out" "reason=lock_timeout"
+assert_eq       "N15d: creator's lock kept" "$(cat "$REC.lock" 2>/dev/null)" "$LIVE_LINE"
+cmp -s "$REC" "$TMP/before" && ok "N15e: record unchanged" || bad "N15e: record changed"
+rm -f "$REC.lock"; no_leftovers "N15f"
+
+echo "N16: an unreadable non-empty lock is not counted as empty"
+printf '%s\n' "$LIVE_LINE" > "$REC.lock"; chmod 000 "$REC.lock"; cp "$REC" "$TMP/before"
+out="$(SESSION_RECORD_LOCK_WAIT_SECS=3 session_record_update "$REC" 'true' '.seq += 1' 2>&1)"; rc=$?
+assert_eq       "N16a: → 4"         "$rc" "4"
+assert_contains "N16b: reason"      "$out" "reason=lock_timeout"
+[ -s "$REC.lock" ] && ok "N16c: lock kept" || bad "N16c: lock removed"
+cmp -s "$REC" "$TMP/before" && ok "N16d: record unchanged" || bad "N16d: record changed"
+rm -f "$REC.lock"; no_leftovers "N16e"
+
+echo "N17: an empty lock is still there 1.8 s in, then reclaimed"
+: > "$REC.lock"; cp "$REC" "$TMP/before"
+( SESSION_RECORD_LOCK_WAIT_SECS=10 session_record_update "$REC" 'true' '.seq += 1' 2>"$TMP/n17.err" ) & WP=$!
+sleep 1.8   # catches a threshold cut to ~1.5 s (25 polls); polls run ~0.06 s each
+{ [ -f "$REC.lock" ] && [ ! -s "$REC.lock" ]; } && ok "N17a: empty lock kept before 2 s" || bad "N17a: empty lock reclaimed before 2 s"
+cmp -s "$REC" "$TMP/before" && ok "N17b: record unchanged before 2 s" || bad "N17b: record changed before 2 s"
+wait "$WP"; assert_eq "N17c: then → 0" "$?" "0"
+no_leftovers "N17d"
+
+echo "N18: on Linux, an unknown PID namespace never matches (no dead-owner judgement)"
+for ns in - '?'; do
+  line="v2 ${HOSTNAME:-localhost} $ns $GONE_PID 4246 Wed Jan  1 00:00:00 2020"
+  printf '%s\n' "$line" > "$REC.lock"; cp "$REC" "$TMP/before"
+  out="$( ( . "$LIB"; OSTYPE=linux-gnu; readlink() { return 1; }
+    SESSION_RECORD_LOCK_WAIT_SECS=1 session_record_update "$REC" 'true' '.seq += 1' ) 2>&1)"; rc=$?
+  assert_eq       "N18a: owner ns $ns → 4" "$rc" "4"
+  assert_eq       "N18b: owner ns $ns lock kept" "$(cat "$REC.lock" 2>/dev/null)" "$line"
+  cmp -s "$REC" "$TMP/before" && ok "N18c: owner ns $ns record unchanged" || bad "N18c: owner ns $ns record changed"
+  rm -f "$REC.lock"; no_leftovers "N18d: owner ns $ns"
+done
+
+echo "N19: a lock found naming this writer (put back by an empty-lock reclaim) is held"
+printf '{"schema":1,"seq":0}\n' > "$REC"; rm -f "$REC.lock"
+( . "$LIB"   # the first exclusive create "loses", yet the lock ends up with this writer's line
+  _session_excl_create() { case "$1" in "$REC.lock") [ -e "$TMP/n19.once" ] || { : > "$TMP/n19.once"; printf '%s\n' "$2" > "$1"; return 1; } ;; esac
+    local rc=0; set -C; { printf '%s\n' "$2" > "$1"; } 2>/dev/null || rc=1; set +C; return $rc; }
+  SESSION_RECORD_LOCK_WAIT_SECS=2 session_record_update "$REC" 'true' '.seq += 1' 2>"$TMP/n19.err" ); rc=$?
+assert_eq "N19a: → 0"              "$rc" "0"
+assert_eq "N19b: seq == 1"         "$(jq -r '.seq' "$REC")" "1"
+rm -f "$TMP/n19.once"; no_leftovers "N19c"
 
 echo "N9: a leftover reclaim claim fails closed"
 printf '%s\n' "$DEAD_LINE" > "$REC.lock"; cp "$REC" "$TMP/before"
@@ -384,6 +463,32 @@ assert_eq       "R2a: exhausted reclaim budget → 4" "$rc" "4"
 assert_contains "R2b: reason"             "$out" "reason=lock_timeout"
 [ -f "$REC.lock" ] && ok "R2c: stale lock remains" || bad "R2c: stale lock disappeared"
 rm -f "$REC.lock"; no_leftovers "R2d"
+
+echo "N11: an owner in another PID namespace is never judged dead, even when ps cannot see it"
+# A container sharing the host name (e.g. --network host) and the workspace
+# bind mount: its pids are invisible here, which must not read as "dead".
+for line in "v2 ${HOSTNAME:-localhost} pid:[1] $GONE_PID 4244 Wed Jan  1 00:00:00 2020" \
+            "v1 ${HOSTNAME:-localhost} $GONE_PID 4245 Wed Jan  1 00:00:00 2020"; do
+  printf '%s\n' "$line" > "$REC.lock"; cp "$REC" "$TMP/before"
+  out="$(SESSION_RECORD_LOCK_WAIT_SECS=1 session_record_update "$REC" 'true' '.seq += 1' 2>&1)"; rc=$?
+  assert_eq       "N11a: ${line%% *} foreign-or-unknown owner → 4" "$rc" "4"
+  assert_contains "N11b: ${line%% *} reason" "$out" "reason=lock_timeout"
+  assert_contains "N11f: ${line%% *} names the lock" "$out" "$REC.lock "
+  assert_eq       "N11c: ${line%% *} lock kept" "$(cat "$REC.lock" 2>/dev/null)" "$line"
+  cmp -s "$REC" "$TMP/before" && ok "N11d: ${line%% *} record unchanged" || bad "N11d: ${line%% *} record changed"
+  rm -f "$REC.lock"; no_leftovers "N11e: ${line%% *}"
+done
+
+echo "N12: a legacy lock directory (pre-upgrade mkdir lock) is kept and named in the timeout"
+mkdir "$REC.lock"; cp "$REC" "$TMP/before"
+out="$(SESSION_RECORD_LOCK_WAIT_SECS=1 session_record_update "$REC" 'true' '.seq += 1' 2>&1)"; rc=$?
+assert_eq       "N12a: → 4"         "$rc" "4"
+assert_contains "N12b: reason"      "$out" "reason=lock_timeout"
+assert_contains "N12c: says legacy directory" "$out" "legacy lock directory"
+assert_contains "N12g: names the lock" "$out" "$REC.lock "
+[ -d "$REC.lock" ] && ok "N12d: directory kept" || bad "N12d: directory removed"
+cmp -s "$REC" "$TMP/before" && ok "N12e: record unchanged" || bad "N12e: record changed"
+rmdir "$REC.lock"; no_leftovers "N12f"
 
 echo "N10: ps unusable — the write is refused (lock_unavailable), nothing taken or written"
 out="$( ( . "$LIB"; ps() { echo "ps: unsupported option" >&2; return 1; }

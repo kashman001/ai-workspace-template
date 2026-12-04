@@ -6,6 +6,68 @@ Read the TOP block only; older blocks are in handoff-archive.md. Forward
 Convention: docs/work-directory-conventions.md.
 -->
 
+# Session Handoff — 5 (2026-12-04): #74 review findings fixed; ready to merge
+
+Triaged Sourcery's 8 findings on PR #74; fixed 6 in commit `3373136`, replied
+on all 8 threads:
+- High (empty-lock reclaim race): reclaim renames the empty lock aside and
+  renames it back if an owner line arrived; a lock naming this writer counts
+  as held. (Before, the pre-rename `lock_lost` check already fenced the
+  creator, so the old harm was a spurious refusal, not a lost update.)
+- Unreadable lock read as empty: empty is now by size (`! -s`).
+- `-` namespace: on Linux a failed readlink is `?`, never judged.
+- Tests: N13 budget 10 s / check <= 4 s; N17 (lock kept at 1.8 s); N11f and
+  N12g assert the lock path; N15, N16, N18 and N19 are new.
+Reply-only: same-host-name remote machines (one machine per checkout) and
+a stranded v1 lock (deliberate fail-safe). Sourcery saved both as repo
+rules; no new findings. Backlog M55 updated.
+
+Verified: N15, N16 and N18(-) red on the old lib. N19, N17 (threshold 25
+polls), N11f/N12g (path dropped) and N18(?) each turned red under a
+mutation run. Suite 189/189 on macOS and 3x in ubuntu:26.04; run-checks
+48/48; CI green on `3373136`.
+
+Gotcha: an empty-lock reclaim takes about 2.4 s on macOS, not 2 s, because
+each poll costs about 0.06 s. Timing tests must allow for that.
+Suggested skills: none — awaiting the user's merge.
+Learnings: before rating a race, look for a downstream fence such as
+`lock_lost`. It can turn a "lost update" into a refused write.
+Inbox: none closed
+
+# Session Handoff — 4 (2026-12-04): #73 merged; review hardening in PR #74
+
+The user merged PR #73 at 2026-12-04T05:54Z, together with Copilot's fix commit
+`8aad26a` (ps normalized with `LC_ALL=C TZ=UTC0`, `.gitignore` covering lock,
+claims and temps, reclaim budget enforced, work index refreshed).
+
+The user approved fixing the open Sourcery findings A–D on a new branch,
+`work/session-lib-lock-hardening` (commit `993a561`), PR #74:
+- A: owner line `v2 <host> <pidns> <pid> <rnd> <start>`; dead only when host
+  and PID namespace match; a line of another version (v1) is never judged.
+- B: a legacy `.lock` directory is kept and named in the timeout.
+- C: `docs/context-budget.md` lock paragraph corrected.
+- D: an empty lock seen empty for 2 s straight is reclaimed through the claim
+  `<record>.lock.reap.empty`.
+E–H (orphaned mv, PID reuse within one lstart second, stranded claim, symlink
+swap) not fixed; reasons replied on each #73 thread. Backlog M55 (resolved,
+archived).
+
+Verified: N11–N14 added. N11-v1, N12 and N13 fail on the old lib. N11-v2
+fails with the namespace check removed (mutation run, restored after). Suite
+160/160 on macOS and 3x in ubuntu:26.04; s8.sh OK; run-checks 48/48.
+
+Gotcha: the new suite against the old lib runs for minutes. The old code
+can't parse `v2` fixtures, so every dead-owner case waits out its 15 s
+timeout; that's slow, not hung.
+PR #74: CI green (run-checks, secret-scan); Sourcery raised 8 new findings,
+not yet triaged — the successor's job (see next-session.md). Rolled over at
+WARN, hands-off (user away).
+
+Suggested skills: superpowers:receiving-code-review, tdd.
+Learnings: a check-then-rm on a shared path (empty-lock reclaim) reopens the
+race the claim was meant to close — Sourcery's High on #74.
+Inbox: none closed
+
 # Session Handoff — 3 (2026-12-03): fix implemented, green on macOS and Linux
 
 Implemented the accepted protocol in `scripts/lib/session-lib.sh` (commit
@@ -43,47 +105,3 @@ PR: #73 opened (branch pushed by the user's request); at rollover CI
 Learnings: `prototype/s8.sh` signature is `LIB N W` — passing a mode word
 gave zero increments and a false "OK" (caught, rerun).
 Inbox: none closed
-
-# Session Handoff — 2 (2026-12-03): root cause characterized, fix proposed
-
-Root cause (high confidence): on Ubuntu 26.04 CI, `/usr/bin/mkdir` is uutils
-coreutils 0.10.0, whose plain `mkdir` is not atomic: exists() check → mkdir(2)
-→ on error, `is_dir()` ⇒ exit 0. Two racers both "win" the lock dir.
-Upstream fix after 0.10.0: uutils commit bf423f38 (2026-08-17). BSD/GNU mkdir
-are a bare mkdir(2), so macOS never reproduces.
-
-Evidence (docker ubuntu:26.04, scratch harness s8.sh = S8 shape, 3x20):
-- uutils mkdir: S8 lost increments 22/30 and 16/30 runs; captured error
-  `mv: cannot stat '<rec>.tmp.<pid>': No such file or directory`, plus
-  filter_empty / filter_invalid refusals (two writers in the critical section).
-- Same image, PATH-shadowed `gnumkdir`: 30/30 OK.
-- Two concurrent `mkdir` of one dir: uutils both succeed 298/300; raw
-  os.mkdir 0/300. macOS: s8.sh 20/20 OK.
-- `stat -f%m` on uutils errors with empty stdout; the `-c%Y` fallback is clean
-  (ruled out). Stale reclaim ruled out for CI runs (whole suite 5s < 10s
-  window), but it remains a latent bug (no owner check). The rmdir trace did
-  not exist at the failing commits (added in e84a6ee).
-Shared `.tmp.$$` shapes the symptom (loud ENOENT vs silent lost update), not
-the cause. Unconditional unlock `rmdir` can cascade a breach.
-
-Fix proposal (Fable subagent): `fix-proposal.md` — lock becomes a regular
-file created by bash noclobber (`set -C`, O_CREAT|O_EXCL in the shell, no
-coreutils) holding an owner line (real pid + ps start time + random); unlock
-only if the line is ours; reclaim only when owner provably dead (ps), via an
-exclusive per-dead-owner claim file; never by age; unique temp per owner;
-pre-rename ownership re-check (`lock_lost`). Prototype in `prototype/`
-(sources the real lib, absolute path in proto-lib.sh line 2).
-Prototype verified: macOS (s8 20/20, mkdir-shadow 20/20, dead-owner 10/10,
-crash+paused-owner ok); ubuntu:26.04 uutils (excl race 300/300 single winner,
-s8 3x20 30/30, 6x30 5/5, dead-owner reclaim 10/10, crash recovery <1s,
-paused live owner kept its lock). Current lib same container: 19/30 LOST.
-Open decision: no usable `ps` → refuse vs take lock with start=unknown.
-User decisions (see `decisions.md`): fix design accepted as proposed; `ps`
-required, lock refuses when ps unusable; Windows = WSL only (runbooks edited);
-follow-up item `work/git-bash-support/` scaffolded. Ops-knowledge bullet added
-(uutils on Ubuntu 26.04). No lock code changed yet.
-Learnings: inserting a ledger block by matching the first `# Session Handoff`
-text hits the PURPOSE comment — anchor on `\n# Session Handoff`.
-Suggested skills: tdd, decision-log.
-Inbox: none closed
-

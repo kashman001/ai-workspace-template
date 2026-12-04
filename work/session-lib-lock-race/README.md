@@ -1,6 +1,6 @@
 # Session-lib lock race — intermittent lost write in `session_record_update` under concurrent writers
 
-**Status:** PR #73 open (lock fix, verified) — next: watch CI, address review, user merges
+**Status:** #73 merged; PR #74 (M55 hardening) CI green, 8 Sourcery findings to triage — next: fix, reply, user merges
 
 Created by: free session — an external review of two failed CI/test runs (S8a/S8c in `scripts/tests/test-session-lib.sh`) concluded it is a real synchronization bug, not a flaky test, and that the later pass (`4f30b9a`, diagnostics only) does not prove it fixed.
 
