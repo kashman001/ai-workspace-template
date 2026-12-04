@@ -32,6 +32,7 @@ excluded by rule, not by oversight.
 | [`devex-review`](devex-review/README.md) | persona-based developer-experience review of this template workspace | Complete — all review findings carded and fixed (final package: M23 + L35) |
 | [`external-tools-review`](external-tools-review/README.md) | evaluate four outside tools for what this template could adopt | Scaffolded — research tracks T1–T4 next (s1) |
 | [`feedback-intake`](feedback-intake/README.md) | Route production/user signal into discovery (the N7→N1 edge) | Scaffolded — design work not started |
+| [`git-bash-support`](git-bash-support/README.md) | run the workspace scripts on Windows without WSL | Scaffolded — not started |
 | [`harness-engineering`](harness-engineering/README.md) | Make the template's checks run themselves and keep up with drift | Finished 2026-10-08 — all 5 tickets done; follow-ups L64, L65 |
 | [`html-kit`](html-kit/README.md) | A shared HTML kit so agents write content-only pages | Reopened 2026-10-21 for L103 (guide generator onto the kit); plans 01–04 closed, kit adopted in `docs/kit/` (TADR-0015) |
 | [`jev-integration`](jev-integration/README.md) | Evaluate and (if it fits) integrate TypeSafe's Jev model into this template | Finished (2026-09-27, s16) — shipped gated on a key, plan closed 18/18, spec approved, tickets 01–07 resolved |
@@ -41,7 +42,7 @@ excluded by rule, not by oversight.
 | [`quality-gates`](quality-gates/README.md) | Man the quality-enablement lane (test infra, gate policy, AI failure-triage) | Scaffolded — design work not started |
 | [`runtime-session-identity`](runtime-session-identity/README.md) | every runtime pins its own session, even without an id env var | Finished (2026-10-18, s14) — plans 01 and 02 closed; Antigravity IDE/app and Codex desktop probes deferred to backlog L86 |
 | [`sdlc-ai-mapping`](sdlc-ai-mapping/README.md) | Map the full SDLC and where AI (and this template) fits | Closed (2026-08-13) — map signed off, gap dispositions executed; its open gaps live as backlog cards M27–M29/L38/L39 |
-| [`session-lib-lock-race`](session-lib-lock-race/README.md) | intermittent lost write in `session_record_update` under concurrent writers | Scaffolded — reproduce and root-cause the S8 lost-increment failure |
+| [`session-lib-lock-race`](session-lib-lock-race/README.md) | intermittent lost write in `session_record_update` under concurrent writers | Root cause found (uutils mkdir non-atomic); fix designed and decided — next: TDD the fix |
 | [`session-management-followups`](session-management-followups/README.md) | close the engineering threads left open after the Stage 4 cutover | Closed (session 4, 2026-09-22) — all three tickets done: M40, M41, M42 |
 | [`template-improvement-review`](template-improvement-review/README.md) | fresh-eyes review of the workspace template + pooled improvement program | Closed (session 23, 2026-09-22): review list drained, Stage 4 cut over to main (`37d4100`), L47/M39 fixed; open engineering threads handed to `session-management-followups` |
 | [`template-maintenance`](template-maintenance/README.md) | ongoing backlog, skill-sync and feature work on the template itself | Standing — nothing queued; L105 waits for a red run |

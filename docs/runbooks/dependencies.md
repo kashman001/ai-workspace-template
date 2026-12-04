@@ -34,7 +34,8 @@ Act only on items the check reports as missing. Re-run after each install.
 
 ## 2. Install commands per OS
 
-Detect OS via `uname -s` (`Darwin`=macOS, `Linux`=Linux, `MINGW*/MSYS*`=Windows Git Bash).
+Detect OS via `uname -s` (`Darwin`=macOS, `Linux`=Linux, including WSL). `MINGW*/MSYS*` is
+Windows Git Bash, which is **not supported**: stop and point the user at WSL.
 
 ### macOS (Homebrew)
 ```bash
@@ -53,13 +54,12 @@ sudo apt-get update && sudo apt-get install -y git jq
 # graphify: uv tool install "graphifyy[mcp]"
 ```
 
-### Windows (winget; run in PowerShell, then use Git Bash for the scripts)
-```powershell
-winget install Git.Git GitHub.cli jqlang.jq OpenJS.NodeJS astral-sh.uv yt-dlp.yt-dlp
-# gitleaks: https://github.com/gitleaks/gitleaks#installing
-# graphify: uv tool install "graphifyy[mcp]"
-```
-> The `scripts/*.sh` are bash — run them under **Git Bash** or WSL on Windows.
+### Windows (use WSL)
+On Windows, install WSL (`wsl --install` in PowerShell, which gives Ubuntu), then
+follow the **Linux** steps above inside the WSL shell and keep the workspace in
+the WSL filesystem. Git Bash is not supported: the session scripts need a `ps`
+that supports `-o lstart= -p`, which Git Bash's `ps` lacks, and nothing tests
+Windows outside WSL.
 
 ## 3. Wiring checks (fixes are not installs)
 

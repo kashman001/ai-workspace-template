@@ -597,6 +597,12 @@ traps that pass on a Mac and fail or no-op on Linux:
   records a pid only when a `claude` ancestor exists, so owner-liveness differs
   between a Claude-hosted run and CI. Seed or `--takeover` the owner; never rely
   on which side of that the run lands.
+- **Ubuntu 26.04 ships uutils (Rust) coreutils, not GNU.** uutils `mkdir`
+  0.10.0 reports success when it loses a create race (exists-check → mkdir(2)
+  → EEXIST but `is_dir` ⇒ exit 0), so a `mkdir` lock grants twice
+  (work/session-lib-lock-race). GNU tools are still there as `gnu<name>`.
+  Reproduce Linux-only failures locally in `docker run ubuntu:26.04` (start
+  Docker Desktop with `open -a Docker`; image needs `apt-get install jq procps`).
 
 Reproduce CI locally in a container that mirrors the runner — `USER` and
 `LANG=C.UTF-8` are set there, and a bare container fails dozens of extra cases

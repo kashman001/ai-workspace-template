@@ -23,7 +23,7 @@ missing, then the agent follows the matching runbook to fix it on this OS.
 
 1. Run the paired check script to see current state.
 2. For each ✗ / missing item, follow the runbook step for the detected OS
-   (macOS / Linux / Windows).
+   (macOS / Linux; on Windows, Linux inside WSL).
 3. Re-run the check script to confirm the item is now green.
 4. **Idempotent:** only act on what's missing; never re-install or re-auth what
    already passes.
