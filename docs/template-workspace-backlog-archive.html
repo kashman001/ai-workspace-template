@@ -88,6 +88,15 @@
   </div>
 
   <h2>Medium</h2>
+  <div class="find medium resolved">
+    <h3><span class="id">M54</span> Session-record lock granted twice on Ubuntu 26.04; writes lost
+      <span class="sev medium">Medium</span><span class="status resolved">Resolved</span><span class="area">scripts/lib/session-lib.sh</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-12-03, <code>work/session-lib-lock-race</code>: <code>test-session-lib.sh</code> S8 lost 16&ndash;22 of 30 writes in <code>ubuntu:26.04</code>, 0 with GNU <code>mkdir</code>. uutils <code>mkdir</code> 0.10.0 reports success when it loses the create race. The lock was also reclaimed by age (stolen from a paused live owner) and unlocked without an owner check.</p>
+    <p><span class="k">Impact</span> &mdash; Concurrent writers to <code>session-state.json</code> could overwrite each other silently (all return 0, an update lost) on any Linux shipping uutils coreutils.</p>
+    <p><span class="k">Fix</span> &mdash; Lock is a file created with bash noclobber (<code>open O_EXCL</code>), naming its owner (pid, <code>ps</code> start time, random); only the owner unlocks; reclaimed only from a provably dead owner through an exclusive claim file; per-owner temps; pre-rename <code>lock_lost</code> tripwire. <code>ps -o lstart= -p</code> now required.</p>
+    <p><span class="fix">Fixed:</span> <code>df78d4c</code> (branch <code>work/session-lib-lock-race</code>); tests N1&ndash;N10, S10 rewritten; green on macOS bash 3.2 and ubuntu:26.04; S8 200/200 and 100/100. Design: <code>work/session-lib-lock-race/fix-proposal.md</code>.</p>
+  </div>
+
   <div class="find med resolved">
     <h3><span class="id">M53</span> CI does not provision the secret-scan dependencies
       <span class="sev med">Medium</span><span class="status resolved">Resolved</span><span class="area">.github/workflows/checks.yml</span></h3>

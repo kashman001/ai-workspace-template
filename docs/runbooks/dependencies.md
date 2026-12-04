@@ -24,6 +24,7 @@ Act only on items the check reports as missing. Re-run after each install.
 | `git` | **required** | clone, symlinks, registry |
 | `gh` | **required** | GitHub CLI — the workspace's GitHub path (auth, PRs, API) |
 | `jq` | **required** | context-budget accounting (`scripts/context-budget.sh`) |
+| `ps` with `-o lstart= -p` | **required** | session-record lock and session ownership (`scripts/lib/session-lib.sh`); preinstalled on macOS and desktop Linux, `procps` on slim Linux images |
 | context-budget hooks | **required** | wiring, not a binary — all six runtimes' wiring ships committed (Claude Code's in `.claude/settings.json`); `scripts/setup.sh` seeds only the personal `.claude/settings.local.json` from the example |
 | `gitleaks` | **required** | secret scan of staged changes — `scripts/git-hooks/pre-commit`; enable per clone: `git config core.hooksPath scripts/git-hooks` (`scripts/setup.sh` does it) |
 | `node` / `npm` | recommended | Claude Code status line (`npm install -g ccstatusline`) |
@@ -34,7 +35,8 @@ Act only on items the check reports as missing. Re-run after each install.
 
 ## 2. Install commands per OS
 
-Detect OS via `uname -s` (`Darwin`=macOS, `Linux`=Linux, `MINGW*/MSYS*`=Windows Git Bash).
+Detect OS via `uname -s` (`Darwin`=macOS, `Linux`=Linux, including WSL). `MINGW*/MSYS*` is
+Windows Git Bash, which is **not supported**: stop and point the user at WSL.
 
 ### macOS (Homebrew)
 ```bash
@@ -44,7 +46,7 @@ brew install git gh jq gitleaks node uv yt-dlp
 
 ### Linux (Debian/Ubuntu — adapt for dnf/pacman)
 ```bash
-sudo apt-get update && sudo apt-get install -y git jq
+sudo apt-get update && sudo apt-get install -y git jq procps
 # gitleaks: https://github.com/gitleaks/gitleaks#installing
 # gh:    https://github.com/cli/cli#installation
 # node:  https://nodejs.org  (or nvm)
@@ -53,13 +55,12 @@ sudo apt-get update && sudo apt-get install -y git jq
 # graphify: uv tool install "graphifyy[mcp]"
 ```
 
-### Windows (winget; run in PowerShell, then use Git Bash for the scripts)
-```powershell
-winget install Git.Git GitHub.cli jqlang.jq OpenJS.NodeJS astral-sh.uv yt-dlp.yt-dlp
-# gitleaks: https://github.com/gitleaks/gitleaks#installing
-# graphify: uv tool install "graphifyy[mcp]"
-```
-> The `scripts/*.sh` are bash — run them under **Git Bash** or WSL on Windows.
+### Windows (use WSL)
+On Windows, install WSL (`wsl --install` in PowerShell, which gives Ubuntu), then
+follow the **Linux** steps above inside the WSL shell and keep the workspace in
+the WSL filesystem. Git Bash is not supported: the session scripts need a `ps`
+that supports `-o lstart= -p`, which Git Bash's `ps` lacks, and nothing tests
+Windows outside WSL.
 
 ## 3. Wiring checks (fixes are not installs)
 

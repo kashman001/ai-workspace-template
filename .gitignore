@@ -35,6 +35,9 @@ references/*
 # The one record per work item (scripts/lib/session-lib.sh) and its write lock.
 work/*/session-state.json
 work/*/session-state.json.lock/
+work/*/session-state.json.lock
+work/*/session-state.json.lock.reap.*
+work/*/session-state.json.tmp.*
 # The supervisor's log. Load-bearing for stall detection, not just tidiness: it
 # is appended on every iteration by construction, so a tracked copy would make
 # "did this session commit something outside the bookkeeping set?" true forever

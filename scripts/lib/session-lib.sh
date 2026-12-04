@@ -7,8 +7,9 @@
 #          not executed; bash 3.2. Every writer (launcher, measurer, supervisor) goes through
 #          `session_record_update`: read the record, apply a jq filter, write a
 #          temp file in the same directory, rename it over the original, all
-#          under a `mkdir` lock beside the record (`flock` is absent on macOS;
-#          `mkdir` is atomic on both). Each caller passes a precondition: a
+#          under a lock file beside the record that names its owner (`flock`
+#          is absent on macOS; uutils `mkdir` is not atomic, so the lock is
+#          bash's own O_EXCL create). Each caller passes a precondition: a
 #          false precondition is a silent no-op, so a lost race is harmless;
 #          an empty or invalid filter result is a refusal.
 #          Written for Stage 4 phase 1 of work/template-improvement-review.
@@ -41,13 +42,22 @@
 #          precondition_invalid (jq could not evaluate it), filter_empty (no
 #          output), filter_invalid (jq error, more than one value, not an
 #          object, or schema changed), record_unwritable (directory refuses
-#          the temp file or the rename), lock_timeout, jq_missing.
-# Lock:    `<record>.lock`, polled every 0.05 s for SESSION_RECORD_LOCK_WAIT_SECS
-#          (default 15); a lock older than SESSION_RECORD_LOCK_STALE_SECS
-#          (default 10) belongs to a dead writer (a write holds it for
-#          milliseconds) and is removed and re-taken. Not CONTEXT_LOCK_STALE_SECS:
-#          that knob (3 h) is the session-liveness lock, whose holder is a whole
-#          session. No env file is sourced; the library is location-independent.
+#          the temp file or the rename), lock_timeout, lock_unavailable (`ps`
+#          cannot identify this process), lock_lost (the lock stopped naming
+#          this writer before the rename; nothing written), jq_missing.
+# Lock:    `<record>.lock`, a file created with noclobber (open O_EXCL) holding
+#          one owner line `v1 <host> <pid> <random> <ps start time>`; the
+#          content, not an exit status, says who holds it, and only the owner
+#          removes it. Polled every 0.05 s for SESSION_RECORD_LOCK_WAIT_SECS
+#          (default 15). Never reclaimed by age: only when its owner is
+#          provably dead (same host; `ps` shows no such pid, a zombie, or a
+#          recycled pid), through an exclusive claim `<record>.lock.reap.<owner>`.
+#          An empty lock or a leftover claim is never deleted: it times out
+#          naming the file, for a human to remove. Needs `ps -o lstart= -p`
+#          (scripts/check-dependencies.sh); without it the write is refused.
+#          Not CONTEXT_LOCK_STALE_SECS: that is the session-liveness lock. No
+#          env file is sourced; the library is location-independent.
+#          Design: work/session-lib-lock-race/fix-proposal.md.
 
 SESSION_RECORD_SCHEMA=1
 
@@ -55,37 +65,99 @@ _session_record_refuse() { # <reason> <record> [detail]
   echo "session-lib: refused reason=$1 record=$2${3:+ — $3}" >&2; return 4
 }
 
-_session_record_lock() { # <record>; returns 0 held / 4 refused (reason printed)
+_session_excl_create() { # <path> <line>; 0 only if THIS call created the file
+  # bash's noclobber `>` is open(O_CREAT|O_EXCL): one kernel call, no external tool.
+  local had=0 rc=0
+  case $- in *C*) had=1 ;; esac            # keep the caller's own noclobber setting
+  set -C
+  { printf '%s\n' "$2" > "$1"; } 2>/dev/null || rc=1
+  [ "$had" -eq 1 ] || set +C
+  return $rc
+}
+
+_session_ps_start() { LC_ALL=C TZ=UTC0 ps -o stat= -o lstart= -p "$1" 2>/dev/null | LC_ALL=C sed 's/^ *//;s/ *$//'; }
+
+_session_lock_token() { # sets _session_lock_me (owner line) and _session_lock_pid; 1 if ps cannot see us
+  # Never call inside $(...): on bash 3.2 (no BASHPID) the $PPID trick would
+  # return the command substitution's pid. $$ is wrong too: subshells share it.
+  local st
+  _session_lock_pid="${BASHPID:-$(exec sh -c 'echo "$PPID"')}"
+  st=$(_session_ps_start "$_session_lock_pid"); st="${st#* }"; st="${st#"${st%%[! ]*}"}"
+  [ -n "$_session_lock_pid" ] && [ -n "$st" ] || return 1
+  _session_lock_me="v1 ${HOSTNAME:-localhost} $_session_lock_pid $RANDOM$RANDOM $st"
+}
+
+_session_owner_dead() { # <owner line> <my pid>; 0 only when the owner is provably gone
+  # Not kill -0: it reports another user's live process as dead (EPERM).
+  local ver host pid rnd start cur state
+  read -r ver host pid rnd start <<EOT
+$1
+EOT
+  [ "$ver" = v1 ] && [ -n "$pid" ] && [ -n "$start" ] || return 1      # no parsable owner: never "dead"
+  [ "$host" = "${HOSTNAME:-localhost}" ] || return 1                     # another host/container: cannot judge
+  cur=$(_session_ps_start "$pid")
+  if [ -n "$cur" ]; then
+    state="${cur%% *}"; cur="${cur#* }"; cur="${cur#"${cur%%[! ]*}"}"
+    case "$state" in Z*) return 0 ;; esac                                # zombie: killed, not yet reaped
+    [ "$cur" != "$start" ]; return                                       # same pid, other start: recycled
+  fi
+  [ -n "$(_session_ps_start "$2")" ]                                     # ps can see me, so "no such pid" is real
+}
+
+_session_record_lock() { # <record>; sets the caller's _session_lock_me; 0 held / 4 refused (reason printed)
   local record="$1" lock="$1.lock" wait="${SESSION_RECORD_LOCK_WAIT_SECS:-15}"
-  local stale="${SESSION_RECORD_LOCK_STALE_SECS:-10}" left mt now dir
+  local left dir cur chk claim owner_state _session_lock_pid
+  _session_lock_token || { _session_record_refuse lock_unavailable "$record" "cannot identify this process (ps -o lstart= -p)"; return 4; }
   left=$((wait * 20))
-  while ! mkdir "$lock" 2>/dev/null; do
-    if [ ! -d "$lock" ]; then
-      # mkdir failed yet no lock directory exists: the holder released it
-      # between the two calls (a lost race — retry, on the same wait budget),
-      # unless the record's directory itself refuses or something that is not
-      # a directory sits at the lock path. A lock directory here again is a
-      # third writer that took it meanwhile — also a lost race (L74).
+  while :; do
+    if _session_excl_create "$lock" "$_session_lock_me"; then
+      cur=; read -r cur 2>/dev/null < "$lock"
+      [ "$cur" = "$_session_lock_me" ] && return 0
+    fi
+    if [ ! -e "$lock" ]; then
+      # The create failed yet nothing is there: the holder released it in
+      # between (a lost race: retry on the same budget), unless the record's
+      # directory itself refuses.
       dir="$(dirname "$record")"
-      { [ -d "$dir" ] && [ -w "$dir" ] && { [ ! -e "$lock" ] || [ -d "$lock" ]; }; } \
-        || _session_record_refuse record_unwritable "$record" "cannot create $lock" || return 4
+      { [ -d "$dir" ] && [ -w "$dir" ]; } || _session_record_refuse record_unwritable "$record" "cannot create $lock" || return 4
       [ "$left" -gt 0 ] || _session_record_refuse lock_timeout "$record" "$lock contention exceeded ${wait}s (lock absent at final check)" || return 4
       left=$((left - 1)); continue
     fi
-    mt=$(stat -f%m "$lock" 2>/dev/null || stat -c%Y "$lock" 2>/dev/null) || continue
-    now=$(date +%s)
-    if [ $((now - mt)) -ge "$stale" ]; then rmdir "$lock" 2>/dev/null; continue; fi
-    [ "$left" -gt 0 ] || _session_record_refuse lock_timeout "$record" "$lock held for ${wait}s (mtime=$mt age=$((now - mt))s stale_after=${stale}s)" || return 4
+    cur=; [ -f "$lock" ] && read -r cur 2>/dev/null < "$lock"
+    owner_state="owner alive or unknown"
+    if [ -n "$cur" ] && _session_owner_dead "$cur" "$_session_lock_pid"; then
+      # Only the holder of the claim named after this dead owner may remove its
+      # lock, and only if the lock still names that owner: a late reclaimer
+      # re-reads a newer owner's line and removes nothing.
+      owner_state="owner dead, reclaim claim held elsewhere"
+      claim="$lock.reap.${cur//[^A-Za-z0-9]/_}"
+      if _session_excl_create "$claim" "$_session_lock_me"; then
+        chk=; read -r chk 2>/dev/null < "$lock"
+        if [ "$chk" = "$cur" ]; then
+          if ! rm -f "$lock"; then
+            rm -f "$claim"
+            _session_record_refuse record_unwritable "$record" "cannot remove stale lock $lock" || return 4
+          fi
+          rm -f "$record.tmp.${cur//[^A-Za-z0-9]/_}"
+        fi
+        rm -f "$claim"
+        left=$((left - 1))
+        [ "$left" -gt 0 ] || _session_record_refuse lock_timeout "$record" "$lock contention exceeded ${wait}s (dead-owner reclaim exhausted wait)" || return 4
+        continue
+      fi
+    fi
+    [ "$left" -gt 0 ] || _session_record_refuse lock_timeout "$record" "$lock held for ${wait}s (owner='${cur:-none recorded}' $owner_state)" || return 4
     left=$((left - 1)); sleep 0.05
   done
 }
 
-_session_record_unlock() { rmdir "$1.lock" 2>/dev/null; }
+_session_record_owns() { local cur=; read -r cur 2>/dev/null < "$1.lock"; [ -n "$_session_lock_me" ] && [ "$cur" = "$_session_lock_me" ]; }
+_session_record_unlock() { _session_record_owns "$1" && rm -f "$1.lock"; _session_lock_me=; }
 
 session_record_update() { # <record> <precondition> <filter> [jq-args...]
   [ $# -ge 3 ] || { echo "usage: session_record_update <record> <precondition> <filter> [jq-args...]" >&2; return 3; }
-  local record="$1" pre="$2" filter="$3" cur tmp rc mv_error
-  shift 3
+  local record="$1" pre="$2" filter="$3" cur tmp rc mv_error _session_lock_me=
+  shift 3   # _session_lock_me: set by the lock, read by unlock (dynamic scope)
   command -v jq >/dev/null 2>&1 || { _session_record_refuse jq_missing "$record" "jq is required to write the record"; return 4; }
   _session_record_lock "$record" || return 4
 
@@ -108,11 +180,11 @@ session_record_update() { # <record> <precondition> <filter> [jq-args...]
     *) _session_record_unlock "$record"; _session_record_refuse precondition_invalid "$record" "jq exit $rc"; return 4 ;;
   esac
 
-  tmp="$record.tmp.$$"
-  if ! : > "$tmp" 2>/dev/null; then
+  tmp="$record.tmp.${_session_lock_me//[^A-Za-z0-9]/_}"   # per owner: subshells share $$
+  if ! _session_excl_create "$tmp" ""; then
     _session_record_unlock "$record"; _session_record_refuse record_unwritable "$record" "cannot create $tmp"; return 4
   fi
-  rc=0; printf '%s' "$cur" | jq "$@" "$filter" > "$tmp" || rc=$?
+  rc=0; printf '%s' "$cur" | jq "$@" "$filter" >| "$tmp" || rc=$?
   if [ "$rc" -ne 0 ]; then
     rm -f "$tmp"; _session_record_unlock "$record"; _session_record_refuse filter_invalid "$record" "jq exit $rc"; return 4
   fi
@@ -121,6 +193,10 @@ session_record_update() { # <record> <precondition> <filter> [jq-args...]
   fi
   if ! jq -s -e --argjson s "$SESSION_RECORD_SCHEMA" 'length == 1 and (.[0] | type) == "object" and .[0].schema == $s' "$tmp" >/dev/null 2>&1; then
     rm -f "$tmp"; _session_record_unlock "$record"; _session_record_refuse filter_invalid "$record" "result is not exactly one schema-$SESSION_RECORD_SCHEMA object"; return 4
+  fi
+  if ! _session_record_owns "$record"; then   # tripwire: should never fire
+    rm -f "$tmp"; _session_lock_me=
+    _session_record_refuse lock_lost "$record" "lock no longer names this writer; nothing written"; return 4
   fi
   if mv_error=$(mv -f "$tmp" "$record" 2>&1); then
     :

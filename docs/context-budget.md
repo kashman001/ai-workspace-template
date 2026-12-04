@@ -307,7 +307,7 @@ Hooks and gates only read it. There is no other state file: the counter, the
 marker, the command file, the bump record and the sentinel of earlier designs
 are gone. The lib refuses with `record_unreadable`, `schema_mismatch`,
 `record_unwritable`, `lock_timeout`, `precondition_invalid`, `filter_invalid`,
-`filter_empty` or `jq_missing`; every writer relays the code.
+`filter_empty`, `lock_unavailable`, `lock_lost` or `jq_missing`; every writer relays the code.
 
 ### Migrating work items from the old scripts
 
@@ -616,7 +616,7 @@ pending entries — a backup signal; the launcher's inbox step is the mechanism
 
 | Emitter | Codes |
 | --- | --- |
-| record library (relayed by every writer) | `record_unreadable`, `schema_mismatch`, `record_unwritable`, `lock_timeout`, `precondition_invalid`, `filter_invalid`, `filter_empty`, `jq_missing` |
+| record library (relayed by every writer) | `record_unreadable`, `schema_mismatch`, `record_unwritable`, `precondition_invalid`, `filter_invalid`, `filter_empty`, `lock_timeout`, `lock_unavailable`, `lock_lost`, `jq_missing` |
 | register, binding outcomes (info) | `opened`, `filled`, `refreshed`, `adopted`, `minted`, `takeover`; a kept slot is `owner_live`, or `supervised` (a live supervisor refuses any change of owner but its own child's) |
 | discovery without a runtime id var (every command that resolves its own session) | `ambiguous_artifact` (several live transcripts or registered sessions for this cwd; pass `--session-id` or `--transcript`) |
 | release and close | `not_owner`, `ledger_shape`, `ledger_seq_mismatch` |

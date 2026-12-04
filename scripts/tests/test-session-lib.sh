@@ -2,12 +2,13 @@
 # run-checks: slow
 # File: scripts/tests/test-session-lib.sh
 # Purpose: Contract of the record helper (scripts/lib/session-lib.sh,
-#          `session_record_update`): concurrent writers under the mkdir lock
+#          `session_record_update`): concurrent writers under the owner-named lock
 #          leave exactly one valid record with the exact expected total; a lost
 #          compare-and-set race is a silent no-op; a false precondition leaves
 #          the record byte-identical; wrong schema / unreadable / empty or
 #          invalid filter results are refused with their reason and the record
-#          untouched; a stale lock is reclaimed. Runs against a temp directory.
+#          untouched; a lock is reclaimed only from a dead owner, never by age
+#          (N1-N9). Runs against a temp directory.
 set -u
 SRC_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 LIB="$SRC_ROOT/scripts/lib/session-lib.sh"
@@ -19,9 +20,10 @@ ok()  { PASS=$((PASS+1)); echo "  ok: $1"; }
 bad() { FAIL=$((FAIL+1)); echo "  FAIL: $1" >&2; }
 assert_eq()       { [ "$2" = "$3" ] && ok "$1" || bad "$1 (want [$3] got [$2])"; }
 assert_contains() { case "$2" in *"$3"*) ok "$1" ;; *) bad "$1 (no [$3] in [$2])" ;; esac; }
-no_leftovers() { # no temp file, no lock dir beside the record
+no_leftovers() { # no temp file, lock, or reclaim claim beside the record
   if ls "$REC".tmp.* >/dev/null 2>&1; then bad "$1: temp file left behind"
   elif [ -e "$REC.lock" ]; then bad "$1: lock left behind"
+  elif ls "$REC".lock.reap.* >/dev/null 2>&1; then bad "$1: reclaim claim left behind"
   else ok "$1: no temp file or lock left"; fi
 }
 
@@ -174,59 +176,54 @@ assert_eq "S9b: seq == 1"          "$(jq -r '.seq' "$REC")" "1"
 winner="$(jq -r '.launch.by' "$REC")"
 assert_eq "S9c: winner is the one that returned 0" "$(cat "$TMP/cas.$winner")" "0"
 
-echo "S10: lock — a held lock is waited for; a stale lock is reclaimed; timeout is refused"
+echo "S10: lock — a held lock is waited for; a live owner's lock times out"
+MY_START="$(LC_ALL=C TZ=UTC0 ps -o lstart= -p $$ | LC_ALL=C sed 's/^ *//;s/ *$//')"
+assert_eq "S10 timezone: start time ignores caller timezone" "$(TZ=GMT+12 _session_ps_start "$$")" "$(_session_ps_start "$$")"
+LIVE_LINE="v1 ${HOSTNAME:-localhost} $$ 4242 $MY_START"          # a live foreign owner: this test shell
 printf '{"schema":1,"seq":1}\n' > "$REC"
-mkdir "$REC.lock"
-( sleep 0.5; rmdir "$REC.lock" ) &
+printf '%s\n' "$LIVE_LINE" > "$REC.lock"
+( sleep 0.5; rm -f "$REC.lock" ) &
 session_record_update "$REC" 'true' '.seq += 1'; rc=$?
 wait
 assert_eq "S10a: waited for release, return 0" "$rc" "0"
 assert_eq "S10b: seq == 2"         "$(jq -r '.seq' "$REC")" "2"
-mkdir "$REC.lock"; touch -t 202001010000 "$REC.lock"
-session_record_update "$REC" 'true' '.seq += 1'; rc=$?
-assert_eq "S10c: stale lock reclaimed, return 0" "$rc" "0"
-assert_eq "S10d: seq == 3"         "$(jq -r '.seq' "$REC")" "3"
 no_leftovers "S10e"
-mkdir "$REC.lock"; cp "$REC" "$TMP/before"
+printf '%s\n' "$LIVE_LINE" > "$REC.lock"; cp "$REC" "$TMP/before"
 out="$(SESSION_RECORD_LOCK_WAIT_SECS=1 session_record_update "$REC" 'true' '.seq += 1' 2>&1)"; rc=$?
-rmdir "$REC.lock"
+rm -f "$REC.lock"
 assert_eq       "S10f: live lock beyond the wait → 4" "$rc" "4"
 assert_contains "S10g: reason"     "$out" "reason=lock_timeout"
-assert_contains "S10g2: lock age details" "$out" "stale_after=10s"
+assert_contains "S10g2: owner details" "$out" "owner='$LIVE_LINE' owner alive or unknown"
 cmp -s "$REC" "$TMP/before" && ok "S10h: byte-identical" || bad "S10h: record changed"
 # The lost race (three flake sightings in S8/S10a): the holder released the
-# lock between this writer's failed mkdir and its `-d` check. Deterministic
-# here: a mkdir shadow fails once without creating anything, then defers.
+# lock between this writer's failed create and its existence check.
+# Deterministic here: the create fails once without creating anything.
 ( . "$LIB"; _n=0
-  mkdir() { _n=$((_n+1)); [ "$_n" -gt 1 ] || return 1; command mkdir "$@"; }
+  _session_excl_create() { case "$1" in *.lock) _n=$((_n+1)); [ "$_n" -gt 1 ] || return 1 ;; esac
+    set -C; { printf '%s\n' "$2" > "$1"; } 2>/dev/null; _r=$?; set +C; return $_r; }
   session_record_update "$REC" 'true' '.seq += 1' 2>"$TMP/s10i.err" ); rc=$?
 assert_eq       "S10i: lock gone by the existence check → retried, return 0" "$rc" "0"
-assert_eq       "S10j: seq == 4"   "$(jq -r '.seq' "$REC")" "4"
+assert_eq       "S10j: seq == 3"   "$(jq -r '.seq' "$REC")" "3"
 no_leftovers "S10k"
 # The second lost race (L74): after the holder released, a third writer took
-# the lock before this writer's "nothing else sits at the lock path" check, so
-# a live lock directory read as an unwritable path. Deterministic here: mkdir
-# fails once without creating anything, and dirname (called between the two
-# checks) plants the lock, released 0.3 s later.
+# the lock before this writer's directory check. Deterministic here: the
+# create fails once without creating anything, and dirname (called between
+# the two checks) plants a live owner's lock, released 0.3 s later.
 ( . "$LIB"; _n=0
-  mkdir() { _n=$((_n+1)); [ "$_n" -gt 1 ] || return 1; command mkdir "$@"; }
-  dirname() { command mkdir "$REC.lock"; ( sleep 0.3; rmdir "$REC.lock" ) >/dev/null 2>&1 & command dirname "$@"; }
+  _session_excl_create() { case "$1" in *.lock) _n=$((_n+1)); [ "$_n" -gt 1 ] || return 1 ;; esac
+    set -C; { printf '%s\n' "$2" > "$1"; } 2>/dev/null; _r=$?; set +C; return $_r; }
+  dirname() { printf '%s\n' "$LIVE_LINE" > "$REC.lock"; ( sleep 0.3; rm -f "$REC.lock" ) >/dev/null 2>&1 & command dirname "$@"; }
   session_record_update "$REC" 'true' '.seq += 1' 2>"$TMP/s10r.err" ); rc=$?
 assert_eq       "S10r: lock re-taken before the path check → waited, return 0" "$rc" "0"
-assert_eq       "S10s: seq == 5"   "$(jq -r '.seq' "$REC")" "5"
-_i=0; while [ -d "$REC.lock" ] && [ $_i -lt 20 ]; do sleep 0.05; _i=$((_i+1)); done  # planted lock's release, if refused early
+assert_eq       "S10s: seq == 4"   "$(jq -r '.seq' "$REC")" "4"
+_i=0; while [ -e "$REC.lock" ] && [ $_i -lt 20 ]; do sleep 0.05; _i=$((_i+1)); done  # planted lock's release, if refused early
 no_leftovers "S10t"
 t0=$(date +%s)
 out="$(session_record_update "$TMP/nodir/session-state.json" 'true' '.seq = 1' 2>&1)"; rc=$?
 assert_eq       "S10l: a record whose directory does not exist → 4" "$rc" "4"
 assert_contains "S10m: reason"     "$out" "reason=record_unwritable"
 [ $(( $(date +%s) - t0 )) -lt 5 ] && ok "S10n: refused at once, not after the lock wait" || bad "S10n: waited for a lock that cannot exist"
-touch "$REC.lock"; cp "$REC" "$TMP/before"
-out="$(session_record_update "$REC" 'true' '.seq += 1' 2>&1)"; rc=$?
-rm -f "$REC.lock"
-assert_eq       "S10o: a file at the lock path → 4" "$rc" "4"
-assert_contains "S10p: reason"     "$out" "reason=record_unwritable"
-cmp -s "$REC" "$TMP/before" && ok "S10q: byte-identical" || bad "S10q: record changed"
+cp "$REC" "$TMP/before"
 ( mv() { echo "mv: simulated rename failure" >&2; return 1; }
   session_record_update "$REC" 'true' '.seq += 1' ) >"$TMP/rename.out" 2>&1; rc=$?
 assert_eq       "S10u: rename failure → 4" "$rc" "4"
@@ -234,9 +231,171 @@ assert_contains "S10v: underlying rename error" "$(cat "$TMP/rename.out")" "mv: 
 cmp -s "$REC" "$TMP/before" && ok "S10w: record unchanged after rename failure" || bad "S10w: record changed"
 no_leftovers "S10x"
 
+# ---- Lock ownership (work/session-lib-lock-race, fix-proposal.md §4 N1-N9).
+# The lock is a file naming its owner; only the owner unlocks it; it is
+# reclaimed only when that owner is provably dead, never by age.
+sh -c 'exit 0' & GONE_PID=$!; wait "$GONE_PID"
+DEAD_LINE="v1 ${HOSTNAME:-localhost} $GONE_PID 4243 Wed Jan  1 00:00:00 2020"
+wait_for() { # <path> [tries of 0.02 s, default 250]; 0 once it exists
+  local n=0; while [ ! -e "$1" ] && [ "$n" -lt "${2:-250}" ]; do sleep 0.02; n=$((n+1)); done; [ -e "$1" ]
+}
+hold() { # background writer that blocks just before its rename until $TMP/release; sets HP
+  rm -f "$TMP/in" "$TMP/release"
+  ( . "$LIB"
+    mv() { : > "$TMP/in"; while [ ! -e "$TMP/release" ]; do sleep 0.02; done; command mv "$@"; }
+    session_record_update "$REC" 'true' '.seq += 1' 2>"$TMP/hold.err" ) & HP=$!
+  wait_for "$TMP/in" || bad "hold: the holder never entered the critical section"
+}
+
+echo "N1: non-atomic mkdir (uutils behaviour) — 3 writers x 20, exact total"
+printf '{"schema":1,"seq":0}\n' > "$REC"; rm -f "$TMP/n1.go" "$TMP"/n1.bad
+for w in 1 2 3; do
+  ( . "$LIB"
+    mkdir() { [ -e "$1" ] && return 1; command mkdir "$1" 2>/dev/null || [ -d "$1" ]; }
+    wait_for "$TMP/n1.go"
+    i=0; while [ $i -lt 20 ]; do
+      session_record_update "$REC" 'true' '.seq += 1' >/dev/null 2>>"$TMP/n1.bad" || echo "w=$w i=$i rc=$?" >> "$TMP/n1.bad"
+      i=$((i+1)); done ) &
+done
+: > "$TMP/n1.go"; wait
+assert_eq "N1a: seq == 60"         "$(jq -r '.seq' "$REC")" "60"
+[ -s "$TMP/n1.bad" ] && bad "N1b: refusals: $(head -3 "$TMP/n1.bad" | tr '\n' ' ')" || ok "N1b: every increment returned 0"
+no_leftovers "N1c"
+
+echo "N2: sibling subshells (shared \$\$) write through distinct temp files"
+rm -f "$TMP/n2.log"
+for w in a b; do
+  ( . "$LIB"; mv() { printf '%s\n' "$2" >> "$TMP/n2.log"; command mv "$@"; }
+    session_record_update "$REC" 'true' '.seq += 1' )
+done
+assert_eq "N2a: two distinct temp paths" "$(sort -u "$TMP/n2.log" | wc -l | tr -d ' ')" "2"
+grep -qxF "$REC.tmp.$$" "$TMP/n2.log" && bad "N2b: a temp named after the shared \$\$" || ok "N2b: no temp named after the shared \$\$"
+no_leftovers "N2c"
+
+echo "N3: a paused live owner keeps its lock however old; the waiter times out"
+printf '{"schema":1,"seq":0}\n' > "$REC"
+hold; touch -t 202001010000 "$REC.lock"; kill -STOP "$HP"
+out="$(SESSION_RECORD_LOCK_WAIT_SECS=2 session_record_update "$REC" 'true' '.seq += 1' 2>&1)"; rc=$?
+kill -CONT "$HP"; : > "$TMP/release"; wait "$HP"; hrc=$?
+assert_eq       "N3a: waiter → 4"   "$rc" "4"
+assert_contains "N3b: reason"       "$out" "reason=lock_timeout"
+assert_eq       "N3c: owner → 0"    "$hrc" "0"
+assert_eq       "N3d: seq == 1"     "$(jq -r '.seq' "$REC")" "1"
+no_leftovers "N3e"
+
+echo "N4: crash recovery — a killed owner's lock is reclaimed at once"
+hold; kill -9 "$HP"; wait "$HP" 2>/dev/null
+t0=$(date +%s)
+SESSION_RECORD_LOCK_WAIT_SECS=3 session_record_update "$REC" 'true' '.seq += 1' 2>"$TMP/n4.err"; rc=$?
+assert_eq "N4a: next writer → 0"   "$rc" "0"
+[ $(( $(date +%s) - t0 )) -lt 3 ] && ok "N4b: within 3 s" || bad "N4b: took $(( $(date +%s) - t0 )) s"
+assert_eq "N4c: seq == 2"          "$(jq -r '.seq' "$REC")" "2"
+no_leftovers "N4d"
+
+echo "N5: 5 writers race to reclaim one dead owner's lock — exact total"
+printf '{"schema":1,"seq":0}\n' > "$REC"; printf '%s\n' "$DEAD_LINE" > "$REC.lock"
+rm -f "$TMP/n5.go" "$TMP/n5.bad"
+for w in 1 2 3 4 5; do
+  ( . "$LIB"; wait_for "$TMP/n5.go"
+    i=0; while [ $i -lt 10 ]; do
+      session_record_update "$REC" 'true' '.seq += 1' >/dev/null 2>>"$TMP/n5.bad" || echo "w=$w i=$i rc=$?" >> "$TMP/n5.bad"
+      i=$((i+1)); done ) &
+done
+: > "$TMP/n5.go"; wait
+assert_eq "N5a: seq == 50"         "$(jq -r '.seq' "$REC")" "50"
+[ -s "$TMP/n5.bad" ] && bad "N5b: refusals: $(head -3 "$TMP/n5.bad" | tr '\n' ' ')" || ok "N5b: every increment returned 0"
+rm -f "$REC.lock" "$REC".lock.reap.*   # if red, do not poison later tests
+no_leftovers "N5c"
+
+echo "N6: a late reclaimer never removes the newer live lock"
+printf '{"schema":1,"seq":0}\n' > "$REC"; printf '%s\n' "$DEAD_LINE" > "$REC.lock"
+rm -f "$TMP/n6.judged" "$TMP/n6.go"
+( . "$LIB"   # L: stalls right after asking ps about the dead owner (or after date, the age check)
+  stall() { [ -e "$TMP/n6.judged" ] && return; : > "$TMP/n6.judged"; while [ ! -e "$TMP/n6.go" ]; do sleep 0.02; done; }
+  ps() { command ps "$@"; local r=$?; case " $* " in *" $GONE_PID "*) stall ;; esac; return $r; }
+  date() { command date "$@"; stall; }
+  session_record_update "$REC" 'true' '.seq += 1' 2>"$TMP/n6.err" ) & LP=$!
+if wait_for "$TMP/n6.judged"; then
+  hold; live="$(cat "$REC.lock" 2>/dev/null)"
+  : > "$TMP/n6.go"; sleep 0.5
+  assert_eq "N6a: the holder's lock survives the late reclaimer" "$(cat "$REC.lock" 2>/dev/null)" "$live"
+  : > "$TMP/release"; wait "$HP"; assert_eq "N6b: holder → 0" "$?" "0"
+else
+  bad "N6a: the late reclaimer never judged the dead lock ($(cat "$TMP/n6.err"))"; : > "$TMP/n6.go"
+fi
+wait "$LP"; assert_eq "N6c: late reclaimer → 0" "$?" "0"
+assert_eq "N6d: seq == 2"          "$(jq -r '.seq' "$REC")" "2"
+rm -rf "$REC.lock"; no_leftovers "N6e"
+
+echo "N7: a writer whose lock was replaced refuses (lock_lost) and leaves the new lock"
+printf '{"schema":1,"seq":0}\n' > "$REC"; cp "$REC" "$TMP/before"
+out="$( ( . "$LIB"
+  cat() { rm -rf "$REC.lock"; printf '%s\n' "$LIVE_LINE" > "$REC.lock"; command cat "$@"; }
+  session_record_update "$REC" 'true' '.seq += 1' ) 2>&1)"; rc=$?
+assert_eq       "N7a: → 4"          "$rc" "4"
+assert_contains "N7b: reason"       "$out" "reason=lock_lost"
+cmp -s "$REC" "$TMP/before" && ok "N7c: record unchanged" || bad "N7c: record changed"
+assert_eq       "N7d: foreign lock kept" "$(cat "$REC.lock" 2>/dev/null)" "$LIVE_LINE"
+rm -rf "$REC.lock"; no_leftovers "N7e"
+
+echo "N8: an ownerless (empty) lock is never deleted; the writer times out naming it"
+: > "$REC.lock"
+out="$(SESSION_RECORD_LOCK_WAIT_SECS=1 session_record_update "$REC" 'true' '.seq += 1' 2>&1)"; rc=$?
+assert_eq       "N8a: → 4"          "$rc" "4"
+assert_contains "N8b: reason"       "$out" "reason=lock_timeout"
+assert_contains "N8c: names the lock" "$out" "$REC.lock"
+[ -f "$REC.lock" ] && ok "N8d: empty lock still present" || bad "N8d: empty lock removed"
+rm -f "$REC.lock"
+
+echo "N9: a leftover reclaim claim fails closed"
+printf '%s\n' "$DEAD_LINE" > "$REC.lock"; cp "$REC" "$TMP/before"
+claim="$REC.lock.reap.${DEAD_LINE//[^A-Za-z0-9]/_}"; : > "$claim"
+out="$(SESSION_RECORD_LOCK_WAIT_SECS=1 session_record_update "$REC" 'true' '.seq += 1' 2>&1)"; rc=$?
+assert_eq       "N9a: → 4"          "$rc" "4"
+assert_contains "N9b: reason"       "$out" "reason=lock_timeout"
+{ [ -f "$REC.lock" ] && [ -f "$claim" ]; } && ok "N9c: lock and claim untouched" || bad "N9c: lock or claim removed"
+cmp -s "$REC" "$TMP/before" && ok "N9d: record unchanged" || bad "N9d: record changed"
+rm -f "$REC.lock" "$claim"; no_leftovers "N9e"
+
+echo "R1: stale-lock removal failure — refuse without leaving a reclaim claim"
+printf '{"schema":1,"seq":0}\n' > "$REC"
+printf '%s\n' "$DEAD_LINE" > "$REC.lock"; cp "$REC" "$TMP/before"
+out="$( ( . "$LIB"
+  rm() {
+    for path in "$@"; do [ "$path" = "$REC.lock" ] && return 1; done
+    command rm "$@"
+  }
+  SESSION_RECORD_LOCK_WAIT_SECS=1 session_record_update "$REC" 'true' '.seq += 1' ) 2>&1 )"; rc=$?
+assert_eq       "R1a: removal failure → 4" "$rc" "4"
+assert_contains "R1b: reason"             "$out" "reason=record_unwritable"
+assert_contains "R1c: names the lock"     "$out" "cannot remove stale lock $REC.lock"
+[ -f "$REC.lock" ] && ok "R1d: stale lock remains" || bad "R1d: stale lock disappeared"
+[ ! -e "$REC.lock.reap.${DEAD_LINE//[^A-Za-z0-9]/_}" ] && ok "R1e: reclaim claim removed" || bad "R1e: reclaim claim left behind"
+cmp -s "$REC" "$TMP/before" && ok "R1f: record unchanged" || bad "R1f: record changed"
+
+echo "R2: unsuccessful reclaim retries — wait budget is enforced"
+out="$( ( . "$LIB"
+  rm() {
+    for path in "$@"; do [ "$path" = "$REC.lock" ] && return 0; done
+    command rm "$@"
+  }
+  SESSION_RECORD_LOCK_WAIT_SECS=1 session_record_update "$REC" 'true' '.seq += 1' ) 2>&1 )"; rc=$?
+assert_eq       "R2a: exhausted reclaim budget → 4" "$rc" "4"
+assert_contains "R2b: reason"             "$out" "reason=lock_timeout"
+[ -f "$REC.lock" ] && ok "R2c: stale lock remains" || bad "R2c: stale lock disappeared"
+rm -f "$REC.lock"; no_leftovers "R2d"
+
+echo "N10: ps unusable — the write is refused (lock_unavailable), nothing taken or written"
+out="$( ( . "$LIB"; ps() { echo "ps: unsupported option" >&2; return 1; }
+  session_record_update "$REC" 'true' '.seq += 1' ) 2>&1)"; rc=$?
+assert_eq       "N10a: → 4"         "$rc" "4"
+assert_contains "N10b: reason"      "$out" "reason=lock_unavailable"
+cmp -s "$REC" "$TMP/before" && ok "N10c: record unchanged" || bad "N10c: record changed"
+no_leftovers "N10d"
+
 echo "S11: jq missing — refused before anything is read or written"
 mkdir -p "$TMP/bin"
-for t in bash sleep mkdir rmdir mv rm cat ls cmp stat date; do p="$(command -v "$t")" && ln -sf "$p" "$TMP/bin/$t"; done
+for t in bash sleep mkdir rmdir mv rm cat ls cmp stat date ps sed sh dirname; do p="$(command -v "$t")" && ln -sf "$p" "$TMP/bin/$t"; done
 cp "$REC" "$TMP/before"
 out="$( (PATH="$TMP/bin"; hash -r; session_record_update "$REC" 'true' '.seq += 1') 2>&1 )"; rc=$?
 assert_eq       "S11a: return 4"   "$rc" "4"
