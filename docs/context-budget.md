@@ -292,8 +292,11 @@ successor whatever `ROLLOVER_RUNTIME` says.
 Everything about a work item's current launch lives in one machine-local file,
 `work/<item>/session-state.json` (gitignored; TADR-0010). Three scripts write it,
 each its own block, all through `scripts/lib/session-lib.sh`
-(`session_record_update`: read, precondition, filter, temp file, rename, under a
-directory lock — a lost race is a silent no-op, never a blind overwrite).
+(`session_record_update`: read, precondition, filter, temp file, rename, under an
+owner-named lock file `<record>.lock` — a false precondition, such as a lost
+compare-and-set race, is a silent no-op (exit 1); a lock that cannot be taken is
+a refusal (`lock_timeout`, exit 4); never a blind overwrite. The lock and its
+reclaim rules are documented in the library's header).
 
 | Block | Written by | Holds |
 | --- | --- | --- |

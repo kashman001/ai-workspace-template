@@ -89,6 +89,15 @@
 
   <h2>Medium</h2>
   <div class="find medium resolved">
+    <h3><span class="id">M55</span> Session-record lock: a live lock reclaimed across PID namespaces; ownerless locks stranded the record
+      <span class="sev medium">Medium</span><span class="status resolved">Resolved</span><span class="area">scripts/lib/session-lib.sh</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-12-04, review of PR #73 (Sourcery): the M54 lock judged an owner dead when <code>ps</code> could not see its pid and the host name matched, which is also true in a container that shares the host name (<code>--network host</code>) and the workspace mount but not the PID namespace. A writer killed between creating the lock and writing its owner line left an empty lock nobody could reclaim; a <code>.lock</code> directory from the old <code>mkdir</code> lock timed out as <code>owner='none recorded'</code>. <code>docs/context-budget.md</code> still described a directory lock.</p>
+    <p><span class="k">Impact</span> &mdash; Two writers in the lock at once (a lost update) across a host/container pair; a record whose every write times out until a human finds the file.</p>
+    <p><span class="k">Fix</span> &mdash; Owner line <code>v2</code> carries the PID namespace (<code>readlink /proc/self/ns/pid</code>, <code>-</code> without /proc); an owner in another namespace, or of another line version, is never judged dead. An empty lock seen empty for 2 s straight is reclaimed through the claim <code>&lt;record&gt;.lock.reap.empty</code>. A legacy lock directory is kept and named in the timeout. Doc corrected. Other review findings (orphaned <code>mv</code>, PID reuse within one <code>lstart</code> second, a stranded claim, a temp-file symlink swap) were judged not worth the change; reasons replied on the PR.</p>
+    <p><span class="fix">Fixed:</span> branch <code>work/session-lib-lock-hardening</code>; tests N11&ndash;N14 added, N8 retitled.</p>
+  </div>
+
+  <div class="find medium resolved">
     <h3><span class="id">M54</span> Session-record lock granted twice on Ubuntu 26.04; writes lost
       <span class="sev medium">Medium</span><span class="status resolved">Resolved</span><span class="area">scripts/lib/session-lib.sh</span></h3>
     <p><span class="k">Evidence</span> &mdash; 2026-12-03, <code>work/session-lib-lock-race</code>: <code>test-session-lib.sh</code> S8 lost 16&ndash;22 of 30 writes in <code>ubuntu:26.04</code>, 0 with GNU <code>mkdir</code>. uutils <code>mkdir</code> 0.10.0 reports success when it loses the create race. The lock was also reclaimed by age (stolen from a paused live owner) and unlocked without an owner check.</p>

@@ -46,14 +46,19 @@
 #          cannot identify this process), lock_lost (the lock stopped naming
 #          this writer before the rename; nothing written), jq_missing.
 # Lock:    `<record>.lock`, a file created with noclobber (open O_EXCL) holding
-#          one owner line `v1 <host> <pid> <random> <ps start time>`; the
-#          content, not an exit status, says who holds it, and only the owner
-#          removes it. Polled every 0.05 s for SESSION_RECORD_LOCK_WAIT_SECS
+#          one owner line `v2 <host> <pid namespace> <pid> <random> <ps start
+#          time>` (namespace: `readlink /proc/self/ns/pid`, `-` without /proc);
+#          the content, not an exit status, says who holds it, and only the
+#          owner removes it. Polled every 0.05 s for SESSION_RECORD_LOCK_WAIT_SECS
 #          (default 15). Never reclaimed by age: only when its owner is
-#          provably dead (same host; `ps` shows no such pid, a zombie, or a
-#          recycled pid), through an exclusive claim `<record>.lock.reap.<owner>`.
-#          An empty lock or a leftover claim is never deleted: it times out
-#          naming the file, for a human to remove. Needs `ps -o lstart= -p`
+#          provably dead (same host and PID namespace; `ps` shows no such pid,
+#          a zombie, or a recycled pid), through an exclusive claim
+#          `<record>.lock.reap.<owner>`. An owner line of another version (v1)
+#          is never judged. An empty lock (creator killed before its owner
+#          line) seen empty for 2 s straight is reclaimed through the claim
+#          `<record>.lock.reap.empty`. A leftover claim or a legacy lock
+#          directory is never deleted: it times out naming the file, for a
+#          human to remove. Needs `ps -o lstart= -p`
 #          (scripts/check-dependencies.sh); without it the write is refused.
 #          Not CONTEXT_LOCK_STALE_SECS: that is the session-liveness lock. No
 #          env file is sourced; the library is location-independent.
@@ -77,24 +82,26 @@ _session_excl_create() { # <path> <line>; 0 only if THIS call created the file
 
 _session_ps_start() { LC_ALL=C TZ=UTC0 ps -o stat= -o lstart= -p "$1" 2>/dev/null | LC_ALL=C sed 's/^ *//;s/ *$//'; }
 
-_session_lock_token() { # sets _session_lock_me (owner line) and _session_lock_pid; 1 if ps cannot see us
+_session_lock_token() { # sets _session_lock_me (owner line), _session_lock_pid, _session_lock_ns; 1 if ps cannot see us
   # Never call inside $(...): on bash 3.2 (no BASHPID) the $PPID trick would
   # return the command substitution's pid. $$ is wrong too: subshells share it.
   local st
   _session_lock_pid="${BASHPID:-$(exec sh -c 'echo "$PPID"')}"
   st=$(_session_ps_start "$_session_lock_pid"); st="${st#* }"; st="${st#"${st%%[! ]*}"}"
   [ -n "$_session_lock_pid" ] && [ -n "$st" ] || return 1
-  _session_lock_me="v1 ${HOSTNAME:-localhost} $_session_lock_pid $RANDOM$RANDOM $st"
+  _session_lock_ns=$(readlink /proc/self/ns/pid 2>/dev/null); _session_lock_ns="${_session_lock_ns:--}"
+  _session_lock_me="v2 ${HOSTNAME:-localhost} $_session_lock_ns $_session_lock_pid $RANDOM$RANDOM $st"
 }
 
-_session_owner_dead() { # <owner line> <my pid>; 0 only when the owner is provably gone
+_session_owner_dead() { # <owner line> <my pid> <my pid namespace>; 0 only when the owner is provably gone
   # Not kill -0: it reports another user's live process as dead (EPERM).
-  local ver host pid rnd start cur state
-  read -r ver host pid rnd start <<EOT
+  local ver host ns pid rnd start cur state
+  read -r ver host ns pid rnd start <<EOT
 $1
 EOT
-  [ "$ver" = v1 ] && [ -n "$pid" ] && [ -n "$start" ] || return 1      # no parsable owner: never "dead"
+  [ "$ver" = v2 ] && [ -n "$pid" ] && [ -n "$start" ] || return 1      # no parsable owner: never "dead"
   [ "$host" = "${HOSTNAME:-localhost}" ] || return 1                     # another host/container: cannot judge
+  [ "$ns" = "$3" ] || return 1                                           # another PID namespace (same host name): its pids are invisible here
   cur=$(_session_ps_start "$pid")
   if [ -n "$cur" ]; then
     state="${cur%% *}"; cur="${cur#* }"; cur="${cur#"${cur%%[! ]*}"}"
@@ -106,7 +113,7 @@ EOT
 
 _session_record_lock() { # <record>; sets the caller's _session_lock_me; 0 held / 4 refused (reason printed)
   local record="$1" lock="$1.lock" wait="${SESSION_RECORD_LOCK_WAIT_SECS:-15}"
-  local left dir cur chk claim owner_state _session_lock_pid
+  local left dir cur chk claim owner_state empty=0 _session_lock_pid _session_lock_ns
   _session_lock_token || { _session_record_refuse lock_unavailable "$record" "cannot identify this process (ps -o lstart= -p)"; return 4; }
   left=$((wait * 20))
   while :; do
@@ -125,7 +132,27 @@ _session_record_lock() { # <record>; sets the caller's _session_lock_me; 0 held 
     fi
     cur=; [ -f "$lock" ] && read -r cur 2>/dev/null < "$lock"
     owner_state="owner alive or unknown"
-    if [ -n "$cur" ] && _session_owner_dead "$cur" "$_session_lock_pid"; then
+    [ -d "$lock" ] && owner_state="legacy lock directory from a pre-upgrade writer; remove it once none runs"
+    if [ -f "$lock" ] && [ -z "$cur" ]; then empty=$((empty + 1)); else empty=0; fi
+    if [ "$empty" -ge 40 ]; then
+      # Empty for 2 s straight: its creator died between the exclusive open and
+      # the owner line. A creator that was only paused re-reads the lock after
+      # writing and backs off, so removing it cannot let two writers in.
+      owner_state="empty lock, reclaim claim held elsewhere"
+      claim="$lock.reap.empty"
+      if _session_excl_create "$claim" "$_session_lock_me"; then
+        chk=; read -r chk 2>/dev/null < "$lock"
+        if [ -f "$lock" ] && [ -z "$chk" ] && ! rm -f "$lock"; then
+          rm -f "$claim"
+          _session_record_refuse record_unwritable "$record" "cannot remove empty lock $lock" || return 4
+        fi
+        rm -f "$claim"; empty=0
+        left=$((left - 1))
+        [ "$left" -gt 0 ] || _session_record_refuse lock_timeout "$record" "$lock contention exceeded ${wait}s (empty-lock reclaim exhausted wait)" || return 4
+        continue
+      fi
+    fi
+    if [ -n "$cur" ] && _session_owner_dead "$cur" "$_session_lock_pid" "$_session_lock_ns"; then
       # Only the holder of the claim named after this dead owner may remove its
       # lock, and only if the lock still names that owner: a late reclaimer
       # re-reads a newer owner's line and removes nothing.
