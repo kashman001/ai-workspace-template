@@ -24,6 +24,7 @@ Act only on items the check reports as missing. Re-run after each install.
 | `git` | **required** | clone, symlinks, registry |
 | `gh` | **required** | GitHub CLI — the workspace's GitHub path (auth, PRs, API) |
 | `jq` | **required** | context-budget accounting (`scripts/context-budget.sh`) |
+| `ps` with `-o lstart= -p` | **required** | session-record lock and session ownership (`scripts/lib/session-lib.sh`); preinstalled on macOS and desktop Linux, `procps` on slim Linux images |
 | context-budget hooks | **required** | wiring, not a binary — all six runtimes' wiring ships committed (Claude Code's in `.claude/settings.json`); `scripts/setup.sh` seeds only the personal `.claude/settings.local.json` from the example |
 | `gitleaks` | **required** | secret scan of staged changes — `scripts/git-hooks/pre-commit`; enable per clone: `git config core.hooksPath scripts/git-hooks` (`scripts/setup.sh` does it) |
 | `node` / `npm` | recommended | Claude Code status line (`npm install -g ccstatusline`) |
@@ -45,7 +46,7 @@ brew install git gh jq gitleaks node uv yt-dlp
 
 ### Linux (Debian/Ubuntu — adapt for dnf/pacman)
 ```bash
-sudo apt-get update && sudo apt-get install -y git jq
+sudo apt-get update && sudo apt-get install -y git jq procps
 # gitleaks: https://github.com/gitleaks/gitleaks#installing
 # gh:    https://github.com/cli/cli#installation
 # node:  https://nodejs.org  (or nvm)

@@ -37,6 +37,10 @@ echo "Required:"
 req git "core — clone/symlinks/registry"
 req gh  "GitHub CLI — the workspace's GitHub path (auth, PRs, API)"
 req jq  "context-budget accounting (scripts/context-budget.sh) — every session runs it"
+# ps must answer `-o lstart= -p` (a process's start time): the session-record
+# lock (scripts/lib/session-lib.sh) refuses to write without it.
+if ps -o lstart= -p $$ 2>/dev/null | grep -q '[0-9]'; then printf '  \033[32m✓\033[0m %-8s %s\n' ps "supports -o lstart= -p"
+else printf '  \033[31m✗\033[0m %-8s MISSING (required) — %s\n' ps "session-record lock and session ownership need 'ps -o lstart= -p' (procps on Linux)" >&2; missing_required=1; fi
 
 # Wiring, not a binary: context-budget hooks per runtime. All six runtimes'
 # wiring ships committed with the repo (Claude Code's in .claude/settings.json
