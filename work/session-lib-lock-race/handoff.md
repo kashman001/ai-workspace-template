@@ -6,7 +6,10 @@ Read the TOP block only; older blocks are in handoff-archive.md. Forward
 Convention: docs/work-directory-conventions.md.
 -->
 
-# Session Handoff — 5 (2026-12-04): #74 review findings fixed; ready to merge
+# Session Handoff — 5 (2026-12-04): #74 review fixed and merged; work item closed
+
+The user merged #74 at 2026-12-04T12:54Z (`4c06751`). Local `main` pulled;
+branch `work/session-lib-lock-hardening` deleted. Work item done; stop door.
 
 Triaged Sourcery's 8 findings on PR #74; fixed 6 in commit `3373136`, replied
 on all 8 threads:
@@ -29,7 +32,7 @@ mutation run. Suite 189/189 on macOS and 3x in ubuntu:26.04; run-checks
 
 Gotcha: an empty-lock reclaim takes about 2.4 s on macOS, not 2 s, because
 each poll costs about 0.06 s. Timing tests must allow for that.
-Suggested skills: none — awaiting the user's merge.
+Suggested skills: none — item closed.
 Learnings: before rating a race, look for a downstream fence such as
 `lock_lost`. It can turn a "lost update" into a refused write.
 Inbox: none closed
