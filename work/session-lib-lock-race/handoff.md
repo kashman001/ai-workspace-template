@@ -6,6 +6,34 @@ Read the TOP block only; older blocks are in handoff-archive.md. Forward
 Convention: docs/work-directory-conventions.md.
 -->
 
+# Session Handoff — 5 (2026-12-04): #74 review findings fixed; ready to merge
+
+Triaged Sourcery's 8 findings on PR #74; fixed 6 in commit `3373136`, replied
+on all 8 threads:
+- High (empty-lock reclaim race): reclaim renames the empty lock aside and
+  renames it back if an owner line arrived; a lock naming this writer counts
+  as held. (Before, the pre-rename `lock_lost` check already fenced the
+  creator, so the old harm was a spurious refusal, not a lost update.)
+- Unreadable lock read as empty: empty is now by size (`! -s`).
+- `-` namespace: on Linux a failed readlink is `?`, never judged.
+- Tests: N13 budget 10 s / check <= 4 s; N17 (lock kept at 1.8 s); N11f and
+  N12g assert the lock path; N15, N16, N18 and N19 are new.
+Reply-only: same-host-name remote machines (one machine per checkout) and
+a stranded v1 lock (deliberate fail-safe). Sourcery saved both as repo
+rules; no new findings. Backlog M55 updated.
+
+Verified: N15, N16 and N18(-) red on the old lib. N19, N17 (threshold 25
+polls), N11f/N12g (path dropped) and N18(?) each turned red under a
+mutation run. Suite 189/189 on macOS and 3x in ubuntu:26.04; run-checks
+48/48; CI green on `3373136`.
+
+Gotcha: an empty-lock reclaim takes about 2.4 s on macOS, not 2 s, because
+each poll costs about 0.06 s. Timing tests must allow for that.
+Suggested skills: none — awaiting the user's merge.
+Learnings: before rating a race, look for a downstream fence such as
+`lock_lost`. It can turn a "lost update" into a refused write.
+Inbox: none closed
+
 # Session Handoff — 4 (2026-12-04): #73 merged; review hardening in PR #74
 
 The user merged PR #73 at 2026-12-04T05:54Z, together with Copilot's fix commit
