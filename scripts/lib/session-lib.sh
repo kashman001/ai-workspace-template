@@ -75,7 +75,7 @@ _session_excl_create() { # <path> <line>; 0 only if THIS call created the file
   return $rc
 }
 
-_session_ps_start() { ps -o stat= -o lstart= -p "$1" 2>/dev/null | sed 's/^ *//;s/ *$//'; }
+_session_ps_start() { LC_ALL=C TZ=UTC0 ps -o stat= -o lstart= -p "$1" 2>/dev/null | LC_ALL=C sed 's/^ *//;s/ *$//'; }
 
 _session_lock_token() { # sets _session_lock_me (owner line) and _session_lock_pid; 1 if ps cannot see us
   # Never call inside $(...): on bash 3.2 (no BASHPID) the $PPID trick would
@@ -133,9 +133,17 @@ _session_record_lock() { # <record>; sets the caller's _session_lock_me; 0 held 
       claim="$lock.reap.${cur//[^A-Za-z0-9]/_}"
       if _session_excl_create "$claim" "$_session_lock_me"; then
         chk=; read -r chk 2>/dev/null < "$lock"
-        [ "$chk" = "$cur" ] && rm -f "$lock" "$record.tmp.${cur//[^A-Za-z0-9]/_}"
+        if [ "$chk" = "$cur" ]; then
+          if ! rm -f "$lock"; then
+            rm -f "$claim"
+            _session_record_refuse record_unwritable "$record" "cannot remove stale lock $lock" || return 4
+          fi
+          rm -f "$record.tmp.${cur//[^A-Za-z0-9]/_}"
+        fi
         rm -f "$claim"
-        left=$((left - 1)); continue
+        left=$((left - 1))
+        [ "$left" -gt 0 ] || _session_record_refuse lock_timeout "$record" "$lock contention exceeded ${wait}s (dead-owner reclaim exhausted wait)" || return 4
+        continue
       fi
     fi
     [ "$left" -gt 0 ] || _session_record_refuse lock_timeout "$record" "$lock held for ${wait}s (owner='${cur:-none recorded}' $owner_state)" || return 4

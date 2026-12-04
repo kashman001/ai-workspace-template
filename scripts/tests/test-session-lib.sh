@@ -177,7 +177,8 @@ winner="$(jq -r '.launch.by' "$REC")"
 assert_eq "S9c: winner is the one that returned 0" "$(cat "$TMP/cas.$winner")" "0"
 
 echo "S10: lock — a held lock is waited for; a live owner's lock times out"
-MY_START="$(ps -o lstart= -p $$ | sed 's/^ *//;s/ *$//')"
+MY_START="$(LC_ALL=C TZ=UTC0 ps -o lstart= -p $$ | LC_ALL=C sed 's/^ *//;s/ *$//')"
+assert_eq "S10 timezone: start time ignores caller timezone" "$(TZ=GMT+12 _session_ps_start "$$")" "$(_session_ps_start "$$")"
 LIVE_LINE="v1 ${HOSTNAME:-localhost} $$ 4242 $MY_START"          # a live foreign owner: this test shell
 printf '{"schema":1,"seq":1}\n' > "$REC"
 printf '%s\n' "$LIVE_LINE" > "$REC.lock"
@@ -355,6 +356,34 @@ assert_contains "N9b: reason"       "$out" "reason=lock_timeout"
 { [ -f "$REC.lock" ] && [ -f "$claim" ]; } && ok "N9c: lock and claim untouched" || bad "N9c: lock or claim removed"
 cmp -s "$REC" "$TMP/before" && ok "N9d: record unchanged" || bad "N9d: record changed"
 rm -f "$REC.lock" "$claim"; no_leftovers "N9e"
+
+echo "R1: stale-lock removal failure — refuse without leaving a reclaim claim"
+printf '{"schema":1,"seq":0}\n' > "$REC"
+printf '%s\n' "$DEAD_LINE" > "$REC.lock"; cp "$REC" "$TMP/before"
+out="$( ( . "$LIB"
+  rm() {
+    for path in "$@"; do [ "$path" = "$REC.lock" ] && return 1; done
+    command rm "$@"
+  }
+  SESSION_RECORD_LOCK_WAIT_SECS=1 session_record_update "$REC" 'true' '.seq += 1' ) 2>&1 )"; rc=$?
+assert_eq       "R1a: removal failure → 4" "$rc" "4"
+assert_contains "R1b: reason"             "$out" "reason=record_unwritable"
+assert_contains "R1c: names the lock"     "$out" "cannot remove stale lock $REC.lock"
+[ -f "$REC.lock" ] && ok "R1d: stale lock remains" || bad "R1d: stale lock disappeared"
+[ ! -e "$REC.lock.reap.${DEAD_LINE//[^A-Za-z0-9]/_}" ] && ok "R1e: reclaim claim removed" || bad "R1e: reclaim claim left behind"
+cmp -s "$REC" "$TMP/before" && ok "R1f: record unchanged" || bad "R1f: record changed"
+
+echo "R2: unsuccessful reclaim retries — wait budget is enforced"
+out="$( ( . "$LIB"
+  rm() {
+    for path in "$@"; do [ "$path" = "$REC.lock" ] && return 0; done
+    command rm "$@"
+  }
+  SESSION_RECORD_LOCK_WAIT_SECS=1 session_record_update "$REC" 'true' '.seq += 1' ) 2>&1 )"; rc=$?
+assert_eq       "R2a: exhausted reclaim budget → 4" "$rc" "4"
+assert_contains "R2b: reason"             "$out" "reason=lock_timeout"
+[ -f "$REC.lock" ] && ok "R2c: stale lock remains" || bad "R2c: stale lock disappeared"
+rm -f "$REC.lock"; no_leftovers "R2d"
 
 echo "N10: ps unusable — the write is refused (lock_unavailable), nothing taken or written"
 out="$( ( . "$LIB"; ps() { echo "ps: unsupported option" >&2; return 1; }
