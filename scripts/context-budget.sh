@@ -714,6 +714,20 @@ resolve_runtime_pid() {
     cmd=$(ps -o command= -p "$p" 2>/dev/null)
     argv0=${cmd%% *}; argv0=${argv0##*/}
     if [ "$argv0" = "$RUNTIME" ]; then
+      # codex 0.169+ runs hooks under a `codex app-server` child of the TUI;
+      # SIGTERMing that child leaves the TUI (the process the supervisor
+      # waits on) open (V9d). Step up to the same-named parent only for an
+      # app-server: a genuinely nested session (`claude -p` run inside a
+      # claude session) must keep naming itself, not its parent.
+      case "$cmd" in
+        *" app-server"*)
+          local pcmd; pcmd=$(ps -o command= -p "$ppid" 2>/dev/null)
+          argv0=${pcmd%% *}; argv0=${argv0##*/}
+          if [ "$argv0" = "$RUNTIME" ]; then
+            p="$ppid"
+            ppid=$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' ')
+          fi ;;
+      esac
       RUNTIME_PID="$p"
       # pid_start is not decoration: pids are recycled and a lock record
       # outlives its process by construction, so a bare pid would eventually

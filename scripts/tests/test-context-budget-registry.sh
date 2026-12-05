@@ -489,6 +489,31 @@ assert_eq "P1c: pid_start recorded beside the pid" \
 assert_eq "P1d: the registry record carries the same pid" \
   "$(jq -r '.pid // "none"' "$SESS/claude-ppp.json" 2>/dev/null)" "$(cat "$TMP/rt.pid" 2>/dev/null || echo none)"
 
+echo "P1n: a runtime nested under a same-named process (codex 0.169: TUI -> codex app-server -> hook) names the OUTER one"
+mkdir -p "$TMP/fake/nested"; cat > "$TMP/fake/nested/session-loop.sh" <<'EOS'
+#!/usr/bin/env bash
+echo $$ > "$TMP/sup.pid"
+"$TMP/bin/$FAKE_RT" -c 'echo $$ > "$TMP/rt.pid"; "$TMP/bin/$FAKE_RT" -c "echo \$\$ > \"$TMP/inner.pid\"; \"$CB\" register --project testproj --runtime $FAKE_RT --quiet >/dev/null 2>&1; :" app-server; :'
+EOS
+chmod +x "$TMP/fake/nested/session-loop.sh"
+rm -f "$REC" "$TMP/sup.pid" "$TMP/rt.pid" "$TMP/inner.pid"
+FAKE_RT=claude CLAUDE_CODE_SESSION_ID=ppp env FAKE_RT=claude bash "$TMP/fake/nested/session-loop.sh"
+assert_eq "P1n-a: session.pid is the outer runtime (the one the supervisor waits on), not the inner same-named child" \
+  "$(rec '.session.pid // "none"')" "$(cat "$TMP/rt.pid" 2>/dev/null || echo none)"
+assert_eq "P1n-b: supervisor still found as the outer runtime's parent" \
+  "$(jq -r '.supervisor_pid // "none"' "$SESS/claude-ppp.json" 2>/dev/null)" "$(cat "$TMP/sup.pid" 2>/dev/null || echo none)"
+
+echo "P1m: a genuinely nested session (same runtime, not an app-server) names ITSELF, never its parent"
+mkdir -p "$TMP/fake/nested2"; cat > "$TMP/fake/nested2/session-loop.sh" <<'EOS'
+#!/usr/bin/env bash
+"$TMP/bin/$FAKE_RT" -c 'echo $$ > "$TMP/rt.pid"; "$TMP/bin/$FAKE_RT" -c "echo \$\$ > \"$TMP/inner.pid\"; \"$CB\" register --project testproj --runtime $FAKE_RT --quiet >/dev/null 2>&1; :"; :'
+EOS
+chmod +x "$TMP/fake/nested2/session-loop.sh"
+rm -f "$REC" "$TMP/rt.pid" "$TMP/inner.pid"
+FAKE_RT=claude CLAUDE_CODE_SESSION_ID=ppp env FAKE_RT=claude bash "$TMP/fake/nested2/session-loop.sh"
+assert_eq "P1m: session.pid is the inner session, not the outer one it would SIGTERM" \
+  "$(rec '.session.pid // "none"')" "$(cat "$TMP/inner.pid" 2>/dev/null || echo none)"
+
 echo "P5: the same process under a new session id adopts the slot (/clear)"
 mk_transcript qqq 1000
 cat > "$TMP/fake/clear.sh" <<'EOS'
