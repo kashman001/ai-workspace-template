@@ -7,6 +7,14 @@
 
 ## Mission
 
+**START HERE (decided by user end of s9): port `work/context-decay/context-decay-explainer.html`
+onto the shared kit as `docs/context-budget-explainer.html`.** Read `docs/kit/AUTHORING.md` (+
+`docs/kit/DIAGRAMS.md` for the three SVG figures) first; keep content and the v5 hero fix; run
+`docs/kit/render-check.sh`; check it in Chrome; link it from `docs/README.md` and
+`docs/context-budget.md`; update the template backlog if a card applies. Then decide with the user
+whether the claude.ai artifact and the work-item copy are retired or kept in sync. After that,
+back to the dormant watch below.
+
 **Watch mode: rollover-cost savings validation.** R1–R5 from
 `docs/archive/rollover-cost-analysis-2026-08-11.md` shipped (new `scripts/rollover-prep.sh`
 + slimmed `skills/session-rollover/SKILL.md`). Predicted mechanical floor
@@ -53,10 +61,7 @@ verdict in the analysis doc. No other active mission.
 7. Explainer page (https://claude.ai/artifact/6iz8kc1PYDvVNZ3fyNeYGK, private) — finished s9.
    Local copy `context-decay-explainer.html` mirrors live v1796477842-a45b; keep them in sync. Its Codex/Copilot CLI "unattended
    chains supported" wording was kept by the user (decisions.md) — don't re-raise.
-8. OPEN (asked s9, unanswered): should the explainer also live in `docs/`? Rec: yes, as
-   `docs/context-budget-explainer.html`, linked from docs/README.md + docs/context-budget.md —
-   but docs/kit/AUTHORING.md wants human-facing pages on the shared kit, so that means a port
-   and a second copy to keep in sync. Ask the user before doing it.
+8. DONE-decided s9: user said YES — port the explainer into docs/ on the kit (now the Mission).
 
 ## State snapshot
 
