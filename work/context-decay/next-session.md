@@ -7,13 +7,10 @@
 
 ## Mission
 
-**START HERE (decided by user end of s9): port `work/context-decay/context-decay-explainer.html`
-onto the shared kit as `docs/context-budget-explainer.html`.** Read `docs/kit/AUTHORING.md` (+
-`docs/kit/DIAGRAMS.md` for the three SVG figures) first; keep content and the v5 hero fix; run
-`docs/kit/render-check.sh`; check it in Chrome; link it from `docs/README.md` and
-`docs/context-budget.md`; update the template backlog if a card applies. Then decide with the user
-whether the claude.ai artifact and the work-item copy are retired or kept in sync. After that,
-back to the dormant watch below.
+**Explainer port DONE (s10): PR #75** (`docs/context-budget-explainer.html` on the kit, branch
+`docs/context-budget-explainer`, 48/48 checks pass). Waiting on the user: (a) merge PR #75; (b) decide whether the
+claude.ai artifact and `work/context-decay/context-decay-explainer.html` are retired or kept in sync with the docs page.
+Ask (b) once, then go back to the dormant watch below.
 
 **Watch mode: rollover-cost savings validation.** R1–R5 from
 `docs/archive/rollover-cost-analysis-2026-08-11.md` shipped (new `scripts/rollover-prep.sh`
@@ -61,7 +58,7 @@ verdict in the analysis doc. No other active mission.
 7. Explainer page (https://claude.ai/artifact/6iz8kc1PYDvVNZ3fyNeYGK, private) — finished s9.
    Local copy `context-decay-explainer.html` mirrors live v1796477842-a45b; keep them in sync. Its Codex/Copilot CLI "unattended
    chains supported" wording was kept by the user (decisions.md) — don't re-raise.
-8. DONE-decided s9: user said YES — port the explainer into docs/ on the kit (now the Mission).
+8. Port to docs/ DONE s10 — PR #75.
 
 ## State snapshot
 
@@ -78,7 +75,7 @@ dir `work/kimi-k3-agent-integration/` belongs to another effort — leave it.
 ## First actions
 
 1. `scripts/context-budget.sh register` (skip if the SessionStart hook ran).
-0. FIRST: do the **START HERE** port under Mission (docs/ explainer on the kit) before items 2–3.
+0. Check PR #75 state (`gh pr view 75`); ask the user item (b) under Mission.
 2. `git pull --ff-only origin main` (another deployment also pushes here; if
    it diverges, that machine hasn't reset onto the rewritten history yet —
    do NOT merge old-history commits back in; tell the user).
