@@ -7,10 +7,29 @@
 
 ## Mission
 
-**Explainer port DONE (s10): PR #75** (`docs/context-budget-explainer.html` on the kit, branch
-`docs/context-budget-explainer`, 48/48 checks pass). Waiting on the user: (a) merge PR #75; (b) decide whether the
-claude.ai artifact and `work/context-decay/context-decay-explainer.html` are retired or kept in sync with the docs page.
-Ask (b) once, then go back to the dormant watch below.
+**START HERE (s11): finish PR #75 review + the V9d probe.**
+
+1. **V9d probe (user-run).** `work/v9d-chain-probe/runbook.md`. The user runs
+   `scripts/session-loop.sh v9d-chain-probe --runtime codex --max-sessions 2` (then the
+   copilot-cli run) in a normal terminal with `CONTEXT_DUMB_ZONE_WARN_TOKENS=1000
+   CONTEXT_DUMB_ZONE_TOKENS=2000` exported, and pastes `tail -20 work/v9d-chain-probe/.session-loop.log`
+   + codex/copilot-cli ledger rows. PASS = `verdict=staged` then `verdict=cap`, no `broken`. Note any
+   approval prompts the user had to answer (then it is not fully hands-off). Record results in
+   `work/v9d-chain-probe/results.md`; if PASS, update the support matrix in `docs/context-budget.md`
+   (~line 870, "codex and copilot-cli — unverified"). Delete or keep the probe item per user.
+2. **PR #75 Sourcery comments** (branch `docs/context-budget-explainer`; `gh api
+   repos/kashman001/ai-workspace-template/pulls/75/comments`). Fix in `docs/context-budget-explainer.html`:
+   (1,6) token counts not always exact: Gemini estimate fallback, Copilot VS Code flush lag (Stop-event
+   is authoritative); (2) Gemini/Antigravity have no end-of-turn hook, rollover is attended; (3) Gemini's
+   fixed `workspace` id can read the previous session's count; (4) WARN asks only when not
+   `ROLLOVER_RELAUNCH=auto`; (5) ~200K auto-compact is Claude Code-specific; (7) 150K is a target, not a
+   hard cap — soften "never reaches the dumb zone"; (9) register writes `session-state.json`, so "hooks only
+   read" is wrong; (10) the two doors are "planned endings", `/exit` is a third; (11) the compaction guard
+   needs the session to own a work item. (8) phone label size — reply, no change (render-check viewed,
+   DIAGRAMS.md expects it). (12) "Unattended chains supported" — set per the V9d result. Reply to each
+   comment, re-run kit greps + `docs/kit/render-check.sh` if figures change + `scripts/run-checks.sh`, push.
+   The PR also carries 5 work-item commits from local main — tell the user.
+3. Then ask the user once: retire or keep in sync the claude.ai artifact + `context-decay-explainer.html`.
 
 **Watch mode: rollover-cost savings validation.** R1–R5 from
 `docs/archive/rollover-cost-analysis-2026-08-11.md` shipped (new `scripts/rollover-prep.sh`
@@ -75,10 +94,5 @@ dir `work/kimi-k3-agent-integration/` belongs to another effort — leave it.
 ## First actions
 
 1. `scripts/context-budget.sh register` (skip if the SessionStart hook ran).
-0. Check PR #75 state (`gh pr view 75`); ask the user item (b) under Mission.
-2. `git pull --ff-only origin main` (another deployment also pushes here; if
-   it diverges, that machine hasn't reset onto the rewritten history yet —
-   do NOT merge old-history commits back in; tell the user).
-3. `grep -c 'rollover complete' .context-budget/context-ledger.jsonl` —
-   ≥45: run the savings comparison (mission); otherwise ask the user what's
-   next or stay dormant.
+2. Ask the user for the V9d run output (Mission 1) if not already pasted.
+3. `gh pr view 75` — then work Mission 2 on branch `docs/context-budget-explainer`.
