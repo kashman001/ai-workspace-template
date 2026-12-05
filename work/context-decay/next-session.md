@@ -7,29 +7,25 @@
 
 ## Mission
 
-**START HERE (s11): finish PR #75 review + the V9d probe.**
+**START HERE (s12): close out V9d codex, then ship PR #75 and the fix branch.**
 
-1. **V9d probe (user-run).** `work/v9d-chain-probe/runbook.md`. The user runs
-   `scripts/session-loop.sh v9d-chain-probe --runtime codex --max-sessions 2` (then the
-   copilot-cli run) in a normal terminal with `CONTEXT_DUMB_ZONE_WARN_TOKENS=1000
-   CONTEXT_DUMB_ZONE_TOKENS=2000` exported, and pastes `tail -20 work/v9d-chain-probe/.session-loop.log`
-   + codex/copilot-cli ledger rows. PASS = `verdict=staged` then `verdict=cap`, no `broken`. Note any
-   approval prompts the user had to answer (then it is not fully hands-off). Record results in
-   `work/v9d-chain-probe/results.md`; if PASS, update the support matrix in `docs/context-budget.md`
-   (~line 870, "codex and copilot-cli — unverified"). Delete or keep the probe item per user.
-2. **PR #75 Sourcery comments** (branch `docs/context-budget-explainer`; `gh api
-   repos/kashman001/ai-workspace-template/pulls/75/comments`). Fix in `docs/context-budget-explainer.html`:
-   (1,6) token counts not always exact: Gemini estimate fallback, Copilot VS Code flush lag (Stop-event
-   is authoritative); (2) Gemini/Antigravity have no end-of-turn hook, rollover is attended; (3) Gemini's
-   fixed `workspace` id can read the previous session's count; (4) WARN asks only when not
-   `ROLLOVER_RELAUNCH=auto`; (5) ~200K auto-compact is Claude Code-specific; (7) 150K is a target, not a
-   hard cap — soften "never reaches the dumb zone"; (9) register writes `session-state.json`, so "hooks only
-   read" is wrong; (10) the two doors are "planned endings", `/exit` is a third; (11) the compaction guard
-   needs the session to own a work item. (8) phone label size — reply, no change (render-check viewed,
-   DIAGRAMS.md expects it). (12) "Unattended chains supported" — set per the V9d result. Reply to each
-   comment, re-run kit greps + `docs/kit/render-check.sh` if figures change + `scripts/run-checks.sh`, push.
-   The PR also carries 5 work-item commits from local main — tell the user.
-3. Then ask the user once: retire or keep in sync the claude.ai artifact + `context-decay-explainer.html`.
+1. **V9d codex #4 verdict.** `tail -12 work/v9d-chain-probe/.session-loop.log`. PASS = session #4 ended
+   by itself (no Ctrl+C from the user; ask them) and `verdict=cap` follows. Fix under test: `b9e9198`
+   (`budget_hook_exit` steps from a `codex app-server` child up to the TUI). Record in
+   `work/v9d-chain-probe/results.md`. If it still hangs, check `ps` for the TUI's children and the
+   hook stderr. On PASS: update `docs/context-budget.md` support matrix (~line 876, "codex and
+   copilot-cli — unverified") for codex.
+2. **Open V9d issues (results.md).** (a) inside the codex sandbox `context-budget.sh supervised` exits 2
+   ("supervisor … not alive") while `launch-next-session.sh --check` sees it. Find which liveness
+   probe the sandbox blocks and align them. (b) exported `CONTEXT_DUMB_ZONE_*` didn't reach codex
+   sessions (threshold stayed 150000). Then Copilot CLI run 2 (`work/v9d-chain-probe/runbook.md`).
+3. **Fix branch `fix/runtime-pid-outermost`** (`7c5a790`, `b9e9198` + this rollover commit), off main:
+   run-checks, then merge to main locally. Pushing main is the user's call.
+4. **PR #75** (branch `docs/context-budget-explainer`, commit `db999a1` unpushed): set comment-12 rows
+   (Codex / Copilot CLI) per the V9d verdicts, push, and reply to all 12 Sourcery comments
+   (`gh api repos/kashman001/ai-workspace-template/pulls/75/comments`; (8) phone labels: reply only,
+   no change). Tell the user the PR also carries 5 work-item commits from main.
+5. Then ask once: retire or keep the claude.ai artifact + `context-decay-explainer.html` in sync.
 
 **Watch mode: rollover-cost savings validation.** R1–R5 from
 `docs/archive/rollover-cost-analysis-2026-08-11.md` shipped (new `scripts/rollover-prep.sh`
@@ -44,7 +40,8 @@ verdict in the analysis doc. No other active mission.
 ## Read these, in order
 
 1. This file.
-2. TOP block of `handoff.md` (session #9) — only if picking up related work.
+2. `work/v9d-chain-probe/results.md`.
+3. TOP block of `handoff.md` (session #11).
 
 ## Do NOT reload
 
@@ -81,18 +78,14 @@ verdict in the analysis doc. No other active mission.
 
 ## State snapshot
 
-Sessions #7–#9 only built the explainer page (no repo code changed). Older notes below.
-
-Session #6 worked on `main`, committed and pushed everything (tip `4fc894a`
-before the rollover bookkeeping commit). Whole history rewritten by
-filter-repo — pre-2026-08-11 SHAs in older docs are stale; backup bundle at
-`~/Developer/experiments/ai-workspace-template-pre-filter-backup.bundle`
-(user deletes when satisfied). No worktree, no running processes.
-`.rollover-options` carries `ROLLOVER_OPT_APPROVAL=auto`. Unrelated untracked
-dir `work/kimi-k3-agent-integration/` belongs to another effort — leave it.
+Branch `fix/runtime-pid-outermost` checked out (off local main, which is ahead of origin). PR branch
+`docs/context-budget-explainer` is ahead of origin by 1 (`db999a1`). `work/v9d-chain-probe/` files
+are uncommitted: a live supervisor may still be writing them, so leave them until the run ends.
+`ROLLOVER_RELAUNCH=manual`. Older notes: `handoff-archive.md`.
 
 ## First actions
 
-1. `scripts/context-budget.sh register` (skip if the SessionStart hook ran).
-2. Ask the user for the V9d run output (Mission 1) if not already pasted.
-3. `gh pr view 75` — then work Mission 2 on branch `docs/context-budget-explainer`.
+1. `scripts/context-budget.sh register --project context-decay`.
+2. `scripts/inbox.sh list --project context-decay`; handle every pending entry first. A pending
+   `steer` overrides START HERE: change your work to match it, and the next launcher you write.
+3. Mission item 1: read the probe log and ask the user whether #4 closed by itself.

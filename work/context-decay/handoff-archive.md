@@ -1,3 +1,19 @@
+# Session Handoff — 9 (2026-12-05) (session #9: explainer finished, item back to Dormant)
+
+**Summary.** Checked the explainer page in Chrome. All seven vendor cards render. The hero chart curves were clear, but the WARN label sat on top of the "checkpoint (work done)" note, so the label moved above its line (live v5, 1796477842-a45b; re-checked in Chrome). User chose to KEEP the Codex/Copilot CLI "Unattended chains supported" wording (decisions.md). Saved a local copy at `context-decay-explainer.html` (372 lines, matches v5) at the user's request. README Status back to Dormant with the page link; launcher restored to the dormant watch plus item 7 (explainer) and 8 (docs/ question).
+
+**Repos worked on.** None. Only this item's files changed.
+
+**Open questions.** Should the page also go in `docs/`? Asked at the end of s9, not answered yet (see launcher item 8).
+
+**Suggested skills.** None needed while dormant. If the page moves to docs/, read `docs/kit/AUTHORING.md` first.
+
+Learnings:
+- To scroll inside the artifact iframe: click blank page area, then press Page_Down/Home. Wheel scroll and `find` don't reach into the iframe. Navigating to the URL again keeps the iframe's scroll position.
+- read_artifact with no limit returns the whole clean source (no frame wrapper). That is simpler than the WebFetch recovery in memory when the page is under ~1 MiB.
+
+Inbox: none closed
+
 # Session Handoff — 7 (2026-12-05) (session #7: context-decay explainer artifact)
 
 **Summary.** Ad-hoc Q&A session (started unregistered, bound to this item at rollover) explained context decay, checkpoint and rollover, inventoried every artifact the mechanism creates/uses, and published an explainer page: https://claude.ai/artifact/6iz8kc1PYDvVNZ3fyNeYGK (private to owner; live version 1796477373-1ea3). It has a sawtooth token chart, the measure→warn→hand-off flow diagram, the two doors, artifact tables, and a vendor section: general case (7 steps + dispatcher diagram) then one card per vendor — Claude Code, Codex, Copilot CLI, Copilot VS Code, Gemini CLI, Antigravity, opencode. Facts sourced from docs/context-budget.md, docs/work-directory-conventions.md, context-budget.env.
