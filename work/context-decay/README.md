@@ -1,6 +1,8 @@
 # context-decay — measure each session's context from disk, warn early, roll over by handoff
 
-**Status:** Active (s7, 2026-12-05) — explainer artifact published; visual check + chain-claim wording pending, then back to Dormant
+**Status:** Dormant — all backlog findings resolved; remaining items externally gated
+
+**Explainer page:** https://claude.ai/artifact/6iz8kc1PYDvVNZ3fyNeYGK (private to owner) — the mechanism, the two doors, artifacts, and per-vendor cards. Local copy: `context-decay-explainer.html` (snapshot of live version 1796477842-a45b). Live slug `2e5a65d1-e007-44df-aec0-76f85711ac6c`: edit the local copy and republish it with publish_files, or edit live with edit_version and refresh the copy — never let them drift.
 
 The workspace's **context-budget system**: measure every agent session's live
 context usage exactly from disk, warn before the ~150K "dumb zone", and roll

@@ -1,23 +1,81 @@
-# context-decay — next session
+> **This file is the LAUNCHER (catch-up prompt).** Forward-only, and REPLACED
+> at each rollover: it holds what to do next, still-binding constraints, and
+> pointers — never session history. Past-tense provenance lives in `handoff.md`
+> (the append-only ledger). Convention: docs/work-directory-conventions.md.
+
+# Next Session — context-decay
 
 ## Mission
-Finish the context-decay explainer page (https://claude.ai/artifact/6iz8kc1PYDvVNZ3fyNeYGK, private) and settle its one unverified claim, then return the item to Dormant. The item's earlier dormant-watch items (externally gated) are unchanged — see `git show HEAD:work/context-decay/next-session.md` if needed.
+
+**Watch mode: rollover-cost savings validation.** R1–R5 from
+`docs/archive/rollover-cost-analysis-2026-08-11.md` shipped (new `scripts/rollover-prep.sh`
++ slimmed `skills/session-rollover/SKILL.md`). Predicted mechanical floor
+~10K → ~6–7K. Post-change data points so far: session #5's delta ~4.2K,
+session #6's delta (last two ledger entries). When `grep -c 'rollover
+complete' .context-budget/context-ledger.jsonl` reaches **≥45** (40
+pre-change + 5 post-change), compare post-change `rollover start`→`complete`
+deltas against pre-change medians (~11K local / ~20K heavy) and record the
+verdict in the analysis doc. No other active mission.
 
 ## Read these, in order
-1. `handoff.md` top block (session #7).
-2. The live artifact (read_artifact / get_artifact on slug 2e5a65d1-e007-44df-aec0-76f85711ac6c) — edit it with edit_version; there is no current local copy.
+
+1. This file.
+2. TOP block of `handoff.md` (session #9) — only if picking up related work.
 
 ## Do NOT reload
-- docs/context-budget.md in full — the page's facts were already sourced from it; grep a section only if a card needs re-checking.
+
+- `plan-snapshot-tool.md`, `context-decay-spec.md`,
+  `docs/archive/context-budget-design.html`, `trim-estimates.md` — reference only.
+- **Gemini auth on this machine** — settled dead ends
+  (`docs/operational-knowledge.md`); do not retry.
+- `docs/archive/ledger-analysis.md` — superseded on rollover cost by
+  `docs/archive/rollover-cost-analysis-2026-08-11.md`; re-read only at the next full pass.
+- Turn-1/standing-context trims — declined by user 2026-08-07; do not
+  re-propose.
+- Security/PII audit — done session #6, workspace clean; yahoo commit email
+  accepted by user; do not re-scan or re-raise.
+
+## Open items
+
+1. Savings validation (the mission above) — gate PASSED (68 completes on
+   2026-09-10; the launcher had pointed at the pre-M19 ledger path, so the
+   gate went unnoticed). Verdict in `savings-validation-2026-09-10.md`: the
+   predicted ~6–7K floor did NOT materialize (post median 12.3K vs pre 10.8K,
+   n=27/35). Next: decide whether to pursue the rollover cost further or close.
+2. USER ACTION: other machine needs `git reset --hard origin/main` + git
+   config email change (history was rewritten session #6 — old SHAs stale;
+   see handoff.md). If its push fails or SHAs mismatch, this is why.
+3. Gemini live-response verification — needs a user `GEMINI_API_KEY`.
+4. Copilot CLI adapter live verification — needs Copilot CLI installed.
+5. Next full ledger analysis — after ~40 new entries / first
+   `method=estimate` rows.
+6. User-global context cleanup — deferred by user 2026-08-07; only if raised.
+7. Explainer page (https://claude.ai/artifact/6iz8kc1PYDvVNZ3fyNeYGK, private) — finished s9.
+   Local copy `context-decay-explainer.html` mirrors live v1796477842-a45b; keep them in sync. Its Codex/Copilot CLI "unattended
+   chains supported" wording was kept by the user (decisions.md) — don't re-raise.
+8. OPEN (asked s9, unanswered): should the explainer also live in `docs/`? Rec: yes, as
+   `docs/context-budget-explainer.html`, linked from docs/README.md + docs/context-budget.md —
+   but docs/kit/AUTHORING.md wants human-facing pages on the shared kit, so that means a port
+   and a second copy to keep in sync. Ask the user before doing it.
 
 ## State snapshot
-- Branch main; only this item's ledger/launcher/README/decisions changed.
-- Page versions: v4 live (1796477373-1ea3). v3 hero-label fix and v4 vendor cards (Gemini CLI, Antigravity, opencode) not visually verified.
+
+Sessions #7–#9 only built the explainer page (no repo code changed). Older notes below.
+
+Session #6 worked on `main`, committed and pushed everything (tip `4fc894a`
+before the rollover bookkeeping commit). Whole history rewritten by
+filter-repo — pre-2026-08-11 SHAs in older docs are stale; backup bundle at
+`~/Developer/experiments/ai-workspace-template-pre-filter-backup.bundle`
+(user deletes when satisfied). No worktree, no running processes.
+`.rollover-options` carries `ROLLOVER_OPT_APPROVAL=auto`. Unrelated untracked
+dir `work/kimi-k3-agent-integration/` belongs to another effort — leave it.
 
 ## First actions
-1. `scripts/context-budget.sh register --project context-decay`
-2. `scripts/inbox.sh list --project context-decay` — handle every pending entry first; a pending `steer` overrides START HERE (change the work and the next launcher to match).
-3. START HERE: open the artifact in Chrome (claude-in-chrome; it is an iframe — use the page's section nav links) and confirm the hero chart labels don't collide with the curves and that all seven vendor cards render under "Across vendors".
-4. Ask the user, verbatim: "The Codex and Copilot CLI cards say unattended chains are supported — that's an inference (session-loop.sh takes --runtime; both have end-of-turn SIGTERM hooks) with no recorded live run. Keep it, soften it to 'supported by design, not yet run live', or verify with one `scripts/session-loop.sh <item> --runtime codex` run?" Apply the answer with edit_version.
-   No human present: soften the wording (the safe default), note it in the ledger, and stop.
-5. Add the artifact URL to `README.md`, set Status back to Dormant, then `checkpoint`.
+
+1. `scripts/context-budget.sh register` (skip if the SessionStart hook ran).
+2. `git pull --ff-only origin main` (another deployment also pushes here; if
+   it diverges, that machine hasn't reset onto the rewritten history yet —
+   do NOT merge old-history commits back in; tell the user).
+3. `grep -c 'rollover complete' .context-budget/context-ledger.jsonl` —
+   ≥45: run the savings comparison (mission); otherwise ask the user what's
+   next or stay dormant.

@@ -85,3 +85,6 @@ rewriting the personal yahoo email too (user explicitly accepted it as public).
 
 ## 2026-12-05 — explainer page follow-ups live in context-decay, not a new item (s7)
 Decision: track the context-decay explainer artifact's follow-ups in this item. Rejected: a new `work/context-decay-explainer/` item — overhead for ~2 follow-ups, and the open chain-claim question is about this item's mechanism docs. Decided by the user.
+
+## 2026-12-05 — explainer keeps "unattended chains supported" for Codex and Copilot CLI (s9)
+Decision: leave the Codex and Copilot CLI cards' "Unattended chains supported" wording as published. It is inferred (session-loop.sh takes --runtime; both runtimes have end-of-turn SIGTERM hooks), with no recorded live chain on either. Rejected: softening to "supported by design, not yet run live"; verifying with a live `session-loop.sh --runtime codex` run. Decided by the user.
