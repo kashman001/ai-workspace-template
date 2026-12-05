@@ -312,6 +312,18 @@ case "$(xerr)" in *"STILL ALIVE"*) bad "X4b: the agent survived" ;;
                   *) ok "X4b: the agent did not survive" ;; esac
 assert_eq "X4c: the agent died of SIGTERM" "$XRC" "143"
 
+echo "X4n: under a same-named app-server child (codex 0.169+), the TUI is terminated, not the child"
+mkdir -p "$XTMP/bin"; ln -sf "$(command -v bash)" "$XTMP/bin/codex"
+printf '%s\n' '"$XTMP/hook.sh" codex "$2" p 2>>"$XTMP/hook.err"; sleep 2' > "$XTMP/inner.sh"
+printf '%s\n' '"$XTMP/bin/codex" "$XTMP/inner.sh" app-server "$1"; sleep 1; echo "TUI ALIVE" >> "$XTMP/hook.err"' > "$XTMP/outer.sh"
+xsent sid-1; : > "$XTMP/hook.err"
+( env TF_SESSION_LOOP=1 WORKSPACE_ROOT="$XTMP" XTMP="$XTMP" "$XTMP/bin/codex" "$XTMP/outer.sh" sid-1 >/dev/null 2>&1 ) 2>/dev/null
+XRC=$?
+assert_contains "X4n-a: the exit was announced" "$(xerr)" "session-loop: terminating"
+case "$(xerr)" in *"TUI ALIVE"*) bad "X4n-b: the TUI survived (the app-server child was killed instead)" ;;
+                  *) ok "X4n-b: the TUI did not survive" ;; esac
+assert_eq "X4n-c: the TUI died of SIGTERM" "$XRC" "143"
+
 echo "X5: budget_hook_should_exit is the predicate the plugin path shares"
 # opencode kills from inside its own plugin process (process.pid), not from a
 # hook child's $PPID, so it needs the decision without the signal.

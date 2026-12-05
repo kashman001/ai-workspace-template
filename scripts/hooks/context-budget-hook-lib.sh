@@ -144,7 +144,20 @@ budget_hook_should_exit() {
 budget_hook_exit() {
   local rt="${1:-}" sid="${2:-}" proj="${3:-}"
   budget_hook_should_exit "$sid" "$proj" || return 0
-  echo "session-loop: terminating $rt session $sid at the turn boundary (pid $PPID)" >&2
-  kill -TERM "$PPID" 2>/dev/null
+  # codex 0.169+ spawns hooks from a `codex app-server` child of the TUI;
+  # SIGTERMing that child strands the TUI the supervisor waits on (V9d).
+  # Step up to a same-named parent for an app-server only (mirrors
+  # resolve_runtime_pid in context-budget.sh).
+  local target="$PPID" cmd pcmd pp
+  cmd=$(ps -o command= -p "$PPID" 2>/dev/null)
+  case "$cmd" in
+    *" app-server"*)
+      pp=$(ps -o ppid= -p "$PPID" 2>/dev/null | tr -d ' ')
+      pcmd=$(ps -o command= -p "${pp:-0}" 2>/dev/null)
+      cmd=${cmd%% *}; pcmd=${pcmd%% *}
+      [ -n "$pp" ] && [ "${cmd##*/}" = "${pcmd##*/}" ] && target="$pp" ;;
+  esac
+  echo "session-loop: terminating $rt session $sid at the turn boundary (pid $target)" >&2
+  kill -TERM "$target" 2>/dev/null
   return 0
 }
