@@ -6,6 +6,21 @@ next" belongs in next-session.md, NOT here.
 Convention: docs/work-directory-conventions.md.
 -->
 
+# Session Handoff — 12 (2026-12-05) (session #12: V9d codex PASS; three supervisor fixes merged to local main)
+
+**Summary.** V9d codex session #4 closed by itself (user confirmed), `rc=143`, after staging #5 cleanly, so the `b9e9198` turn-end kill works. Its `broken staged_invalid leg=lifetime` (59s < 60s) is a toy-session artifact; re-runs pass `--min-lifetime 0`. Fixes in `c2d3c9e`: (1) `session-loop.sh` sourced `context-budget.env` over exported `CONTEXT_DUMB_ZONE_*`, now captured/restored (test V2h); (2) the killed codex TUI left the terminal in mouse/raw mode (user saw it), and the supervisor now resets the terminal after each child; (3) `supervised` on EPERM (codex seatbelt blocks `kill -0` and `/bin/ps`) says "exists but cannot be checked", still exit 2 (test T20g). The "two checks disagree" finding was wrong: `--check` calls the same `supervised` but ran unsandboxed via the "always" approval. Support matrix in `docs/context-budget.md`: codex supervised verified live. Results are in `work/v9d-chain-probe/results.md` (commit `19af975`). run-checks all PASS. `fix/runtime-pid-outermost` was fast-forwarded into local main, which is 12 ahead of origin and NOT pushed.
+
+**Repos worked on.** This repo: scripts, tests, docs, work/v9d-chain-probe.
+
+**Open.** Copilot CLI run 2 (next); the terminal-reset fix has no live run yet; `launch-next-session.sh` has the same env-clobber pattern for the thresholds on the unsupervised path (not changed); PR #75 push + 12 replies; artifact keep/retire question.
+
+**Suggested skills.** `superpowers:receiving-code-review` for the PR #75 replies.
+
+Learnings:
+- Test codex sandbox behaviour directly with `codex sandbox -- bash -c '…'` (seatbelt, no model call).
+
+Inbox: none closed
+
 # Session Handoff — 11 (2026-12-05) (session #11: PR #75 fixes committed; V9d codex probe found and fixed two codex 0.169 bugs)
 
 **Summary.** PR #75: fixed 11 of 12 Sourcery comments in `docs/context-budget-explainer.html` (commit `db999a1` on branch `docs/context-budget-explainer`, NOT pushed, comments NOT replied to). Comment 12 rows now say "supported by design, not yet verified live". Kit greps 0/0, links OK, fig1 render-checked, run-checks 48/48. V9d codex probe ran live: the loop logic works, but on codex 0.169 the turn-end hook SIGTERMed the `codex app-server` child instead of the TUI, so windows hung at "Reconnecting to server". Two fixes on branch `fix/runtime-pid-outermost` (off main): `7c5a790` (registry pid, `resolve_runtime_pid`, tests P1n/P1m) and `b9e9198` (kill target in `budget_hook_exit`, test X4n). Narrowed to app-server only, so a nested `claude -p` can't SIGTERM its parent session. Findings are in `work/v9d-chain-probe/results.md`.
@@ -22,16 +37,3 @@ Learnings:
 - The codex turn-end kill path is `kill -TERM $PPID` in `scripts/hooks/context-budget-hook-lib.sh` (`budget_hook_exit`), independent of the registry pid. Fixing one doesn't fix the other.
 
 Inbox: none closed
-
-# Session Handoff — 10 (2026-12-05) (session #10: explainer ported to docs/ on the kit, PR #75)
-
-**Summary.** Ported the explainer to `docs/context-budget-explainer.html` on the shared kit (branch `docs/context-budget-explainer`, PR #75, not merged). Content kept as is. Tables are now static HTML, and the three figures were redrawn as kit diagrams at 600 wide; all 12 render-check shots were viewed. Linked from `docs/README.md` and `docs/context-budget.md`; a backlog change-log row was added. `scripts/run-checks.sh`: 48/48 pass. The user was away and asked for the work to be finished and a PR raised.
-
-**Repos worked on.** This repo only (docs/).
-
-**PR #75 review.** Sourcery left 12 inline comments, all about accuracy and all carried over from the original explainer (see the launcher). CI is green. The branch also carries 5 unpushed work-item commits from local main.
-
-**V9d probe (started this session).** Comment 12 questions the Codex/Copilot CLI "unattended chains supported" wording. Searched for evidence: `docs/context-budget.md` support matrix says unverified, `work/template-improvement-review` lists V9d as planned but never passed, and there are no codex/copilot rows in the ledger on this machine. The user asked to verify it now, so I scaffolded `work/v9d-chain-probe/` (thresholds via env, `runbook.md`). Run 1 (codex): the user's first command only reset the budget, because `--reset-cap` exits after resetting; the runbook is fixed, and the user is re-running without it. Rolled over at STOP.
-
-**Open.** V9d results (user is running them); merge PR #75 (user); artifact/local-copy decision.
-

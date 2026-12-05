@@ -16,7 +16,7 @@ scripts/session-loop.sh v9d-chain-probe --runtime codex --max-sessions 2   # the
 ## Run 2 — Copilot CLI
 ```sh
 scripts/session-loop.sh v9d-chain-probe --runtime copilot-cli --max-sessions 2 --reset-cap --reopen   # resets and exits
-scripts/session-loop.sh v9d-chain-probe --runtime copilot-cli --max-sessions 2   # the real run
+scripts/session-loop.sh v9d-chain-probe --runtime copilot-cli --max-sessions 2 --min-lifetime 0   # the real run (probe sessions are <60s)
 ```
 (same exports still set). Folder must be in `~/.copilot/config.json`
 trustedFolders (`scripts/setup.sh` adds it).
