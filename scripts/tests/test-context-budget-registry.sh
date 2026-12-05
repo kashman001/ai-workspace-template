@@ -406,6 +406,12 @@ out=$(run_as aaa supervised --project testproj 2>/dev/null); rc=$?
 assert_eq "T20c: ambiguous rc" "$rc" "2"
 case "$out" in ambiguous*) ok "T20c: ambiguous line" ;; *) bad "T20c: line was: $out" ;; esac
 assert_eq "T20c: stale block NOT cleared" "$(rec .chain.supervisor.pid)" "$DEAD_PID"
+# A pid this process may not signal (EPERM — pid 1 here, the supervisor inside
+# Codex's sandbox live) exists: say it cannot be checked, never "not alive".
+sup_block 1
+out=$(run_as aaa supervised --project testproj 2>/dev/null); rc=$?
+assert_eq "T20g: unprobeable pid rc" "$rc" "2"
+case "$out" in *"cannot be checked from here"*) ok "T20g: unprobeable line" ;; *) bad "T20g: line was: $out" ;; esac
 rm -f "$REC"
 out=$(TF_SESSION_LOOP_PROJECT=testproj run_as aaa supervised --project testproj 2>/dev/null); rc=$?
 assert_eq "T20d: env-only ambiguous rc" "$rc" "2"

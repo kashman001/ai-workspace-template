@@ -69,6 +69,7 @@ set -u
 . "$STUB_MAIN/scripts/lib/session-lib.sh"
 W="$STUB_MAIN/work/testproj"; REC="$W/session-state.json"; me="${TF_SESSION_SEQ:?}"
 printf 'project=%s loop=%s loopproj=%s\n' "${TF_SESSION_PROJECT:-}" "${TF_SESSION_LOOP:-}" "${TF_SESSION_LOOP_PROJECT:-}" > "$STUB_DIR/env-$me"
+printf '%s\n' "${CONTEXT_DUMB_ZONE_TOKENS:-}" > "$STUB_DIR/env-dumb-$me"
 cp "$REC" "$STUB_DIR/seen-$me.json"
 now() { date -u +%FT%TZ; }
 edit() { session_record_update "$REC" true "$@" || { echo "stub: record edit failed" >&2; exit 9; }; }
@@ -191,6 +192,11 @@ assert_eq "V2d: chain.closed names the session"  "$(rec '.chain.closed.by_seq')"
 assert_eq "V2e: chain.closed.reason"             "$(rec '.chain.closed.reason')" "quit_plain"
 assert_eq "V2f: chain.used charged"              "$(rec '.chain.used')" "1"
 assert_contains "V2g: the notify hook was paged" "$(cat "$NOTED")" "quit_plain"
+
+echo "V2h: an exported threshold beats the global env file's value in the child (V9d)"
+reset; printf 'CONTEXT_DUMB_ZONE_TOKENS=150000\n' >> "$MAIN/context-budget.env"
+CONTEXT_DUMB_ZONE_TOKENS=2000 run --max-sessions 1
+assert_eq "V2h: the child inherited the exported 2000" "$(cat "$TMP/env-dumb-8" 2>/dev/null)" "2000"
 
 echo "V3: quit_stop — the child closed through the stop door"
 reset; export STUB_BEHAVIOUR=quit-stop
