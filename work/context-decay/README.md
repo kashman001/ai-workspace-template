@@ -1,6 +1,6 @@
 # context-decay — measure each session's context from disk, warn early, roll over by handoff
 
-**Status:** Dormant — all backlog findings resolved; remaining items externally gated
+**Status:** Active (s7, 2026-12-05) — explainer artifact published; visual check + chain-claim wording pending, then back to Dormant
 
 The workspace's **context-budget system**: measure every agent session's live
 context usage exactly from disk, warn before the ~150K "dumb zone", and roll

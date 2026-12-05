@@ -82,3 +82,6 @@ force-pushed; HEAD tree hash verified unchanged. Backup bundle:
 would leave the 12 existing commits exposed.
 **Rejected:** noreply-config-only (stops recurrence but doesn't erase);
 rewriting the personal yahoo email too (user explicitly accepted it as public).
+
+## 2026-12-05 — explainer page follow-ups live in context-decay, not a new item (s7)
+Decision: track the context-decay explainer artifact's follow-ups in this item. Rejected: a new `work/context-decay-explainer/` item — overhead for ~2 follow-ups, and the open chain-claim question is about this item's mechanism docs. Decided by the user.
