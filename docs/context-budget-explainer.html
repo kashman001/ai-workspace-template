@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Context Decay Handling</title>
+<link rel="stylesheet" href="kit/kit.css">
+<script src="kit/kit.js" defer></script>
+</head>
+<body class="doc">
+<main>
+<p class="eyebrow">Context budget · explainer</p>
+<h1>Short sessions, handed off on disk, beat one long session that decays</h1>
+<p class="lede">An agent's quality drops once its context passes about 150K tokens, whatever window size the model advertises. This workspace measures every session's real token count from disk, warns at 120K, and at 150K ends the session on purpose: it writes a hand-off to files and starts a fresh session that reads only those files.</p>
+
+<figure>
+  <svg class="diagram" viewBox="0 0 600 306" role="img" aria-label="Context tokens over four sessions. Each climbs toward the 150K STOP line, then rolls over to a fresh session near 22K tokens, well before Claude Code's automatic compaction at about 200K. Session 2 rolls over between WARN and STOP after the user said yes at WARN; session 4 ends with a checkpoint.">
+    <line x1="45" y1="260" x2="480" y2="260"/>
+    <text class="small" x="22" y="260">0</text>
+    <text class="small" x="22" y="150">100K</text>
+    <text class="small" x="22" y="40">200K</text>
+    <line class="dash" x1="45" y1="40" x2="480" y2="40"/>
+    <text class="small" x="545" y="31">auto-compact</text>
+    <text class="small" x="545" y="49">~200K</text>
+    <text class="bad" x="262" y="68">Dumb zone: quality degrades</text>
+    <line class="bad" x1="45" y1="95" x2="480" y2="95"/>
+    <text class="small bad" x="545" y="95">STOP 150K</text>
+    <line class="info dash" x1="45" y1="128" x2="480" y2="128"/>
+    <text class="small info" x="545" y="128">WARN 120K</text>
+    <path class="info" d="M 45 236 C 95 224, 125 150, 150 95"/>
+    <path class="info" d="M 155 236 C 200 224, 230 160, 255 115"/>
+    <path class="info" d="M 260 236 C 310 224, 340 150, 365 95"/>
+    <path class="info" d="M 370 236 C 420 224, 455 190, 480 160"/>
+    <line class="bad dash" x1="150" y1="95" x2="155" y2="236"/>
+    <line class="bad dash" x1="255" y1="115" x2="260" y2="236"/>
+    <line class="bad dash" x1="365" y1="95" x2="370" y2="236"/>
+    <circle class="solid bad" cx="150" cy="95" r="4"/>
+    <circle class="solid bad" cx="255" cy="115" r="4"/>
+    <circle class="solid bad" cx="365" cy="95" r="4"/>
+    <circle class="solid ok" cx="480" cy="160" r="4"/>
+    <text x="97" y="280">Session 1</text>
+    <text x="205" y="280">Session 2</text>
+    <text x="312" y="280">Session 3</text>
+    <text x="425" y="280">Session 4</text>
+    <text class="small" x="205" y="298">said yes at WARN</text>
+    <text class="small ok" x="425" y="298">checkpoint</text>
+  </svg>
+  <figcaption>Each session climbs toward STOP (150K: roll over, no ask) and then hands off; red dashed drops are rollovers. At WARN (120K) the agent asks first. The next session starts at about 22K tokens: the shared context files plus the launcher. The work carries on through files, so no session reaches the dumb zone or the runtime's automatic compaction (~200K, a lossy summary you don't control). The curves show the shape, not measured data.</figcaption>
+</figure>
+<p class="note">Source: this workspace's <code>context-budget.md</code>, <code>work-directory-conventions.md</code> and <code>context-budget.env</code>.</p>
+
+<nav class="toc"><ol>
+  <li><a href="#decay">What decays, and the fix</a></li>
+  <li><a href="#mechanism">How it works</a></li>
+  <li><a href="#doors">Two doors</a></li>
+  <li><a href="#artifacts">Artifacts</a></li>
+  <li><a href="#vendors">Across vendors</a></li>
+  <li><a href="#specializations">Per-vendor specializations</a></li>
+</ol></nav>
+
+<section id="decay">
+<h2>Context decay is gradual, and the model can't see it happening</h2>
+<p>A session's context holds everything said, every file read and every tool output. As it grows, the model starts losing track of early details, mixing up facts from different stages of the work, repeating work, and contradicting earlier decisions.</p>
+<p>Two things make it hard to catch. <strong>The model can't measure its own usage:</strong> token counts are in the API response, which it never sees, and its guesses are usually too low. <strong>Automatic compaction loses information:</strong> the runtime's summary tends to drop decisions made only in conversation, rejected alternatives and open questions.</p>
+<h3>The fix: measure from disk, end sessions on purpose</h3>
+<ol class="points">
+  <li><b>Measure.</b> The token count is read from the runtime's own transcript file, never estimated by the agent.</li>
+  <li><b>Warn early.</b> At WARN the session can still finish cleanly. Keep STOP (150K) below the runtime's auto-compact point (~200K) so the deliberate hand-off always happens first.</li>
+  <li><b>Hand off through files.</b> The ending session writes what the next one needs (the launcher, the ledger, decisions) and the next session starts from those files. Files don't decay.</li>
+</ol>
+</section>
+
+<section id="mechanism">
+<h2>One loop: measure, warn, write the hand-off, start fresh</h2>
+<p>The runtime writes its transcript. A vendor hook runs the measurer, which reads the real token count from disk and logs it. Past a threshold, the hook puts a WARN or STOP message into the agent's context. The agent then writes the hand-off, and the launcher checks it before starting or preparing the next session.</p>
+<figure>
+  <svg class="diagram" viewBox="0 0 600 632" role="img" aria-label="Flow: the runtime transcript feeds a token count to the measurer, context-budget.sh, which the vendor hook runs. The measurer reads thresholds from context-budget.env, logs to .context-budget, and returns a status; the hook delivers WARN or STOP to the agent. At rollover the agent writes the hand-off files in work/item: next-session.md, handoff.md, decisions.md and session-state.json. launch-next-session.sh then starts session N+1, which reads next-session.md first.">
+    <text class="small" x="135" y="10">Session N (any vendor)</text>
+    <text class="small" x="470" y="10">Measure and warn</text>
+
+    <rect x="30" y="24" width="210" height="60" rx="5"/>
+    <text x="135" y="45">Agent (the model)</text>
+    <text class="small" x="135" y="66">does the work</text>
+    <rect x="30" y="144" width="210" height="60" rx="5"/>
+    <text x="135" y="165">Vendor hook</text>
+    <text class="small" x="135" y="186">per turn / tool call</text>
+    <rect x="30" y="264" width="210" height="60" rx="5"/>
+    <text x="135" y="285">Runtime transcript</text>
+    <text class="small" x="135" y="306">the runtime's .jsonl</text>
+
+    <rect x="350" y="24" width="240" height="60" rx="5"/>
+    <text x="470" y="45">context-budget.env</text>
+    <text class="small" x="470" y="66">WARN 120K · STOP 150K</text>
+    <rect class="solid info" x="350" y="144" width="240" height="60" rx="5"/>
+    <text class="inverse" x="470" y="165">context-budget.sh</text>
+    <text class="inverse" x="470" y="186">register, record, check</text>
+    <rect x="350" y="264" width="240" height="90" rx="5"/>
+    <text x="470" y="282">.context-budget/</text>
+    <text class="small" x="470" y="302">sessions/&lt;rt&gt;-&lt;id&gt;.json</text>
+    <text class="small" x="470" y="320">context-ledger.jsonl</text>
+    <text class="small" x="470" y="338">hook-*.status, .stamp</text>
+
+    <line class="arrow" x1="135" y1="144" x2="135" y2="85"/>
+    <text class="small" x="195" y="114">WARN / STOP</text>
+    <line class="arrow" x1="240" y1="164" x2="349" y2="164"/>
+    <text class="small" x="295" y="150">runs check</text>
+    <line class="arrow" x1="350" y1="186" x2="241" y2="186"/>
+    <text class="small" x="275" y="200">status</text>
+    <path class="arrow" d="M 240 294 H 300 V 230 H 400 V 205"/>
+    <text class="small" x="295" y="310">token count</text>
+    <line class="arrow" x1="470" y1="84" x2="470" y2="143"/>
+    <text class="small" x="530" y="114">thresholds</text>
+    <line class="arrow" x1="470" y1="204" x2="470" y2="263"/>
+    <text class="small" x="530" y="234">logs, pins</text>
+
+    <rect class="dash info" x="30" y="380" width="560" height="154" rx="5"/>
+    <text class="small bad" x="310" y="396">rollover: the agent writes work/&lt;item&gt;/</text>
+    <rect class="info" x="45" y="408" width="260" height="52" rx="5"/>
+    <text x="175" y="426">next-session.md</text>
+    <text class="small" x="175" y="446">launcher (replaced)</text>
+    <rect x="315" y="408" width="260" height="52" rx="5"/>
+    <text x="445" y="426">handoff.md</text>
+    <text class="small" x="445" y="446">ledger, newest on top</text>
+    <rect x="45" y="470" width="260" height="52" rx="5"/>
+    <text x="175" y="488">decisions.md</text>
+    <text class="small" x="175" y="508">why + rejected options</text>
+    <rect x="315" y="470" width="260" height="52" rx="5"/>
+    <text x="445" y="488">session-state.json</text>
+    <text class="small" x="445" y="508">seq, owner, next start</text>
+    <path class="arrow bad" d="M 30 54 H 12 V 434 H 44"/>
+
+    <line class="arrow bad" x1="310" y1="534" x2="310" y2="569"/>
+    <text class="small" x="420" y="552">launch-next-session.sh</text>
+    <rect class="bad" x="170" y="570" width="280" height="60" rx="5"/>
+    <text x="310" y="591">Session N+1</text>
+    <text class="small" x="310" y="612">reads next-session.md first</text>
+  </svg>
+  <figcaption>Red marks the rollover path. Hooks and the launcher's checks only read <code>session-state.json</code>; all writes go through <code>scripts/lib/session-lib.sh</code> under a lock. The launcher refuses to continue if the launcher file wasn't rewritten (<code>launcher_unchanged</code>), if git has a newer one (<code>launcher_stale</code>), or if the ledger has no numbered heading (<code>ledger_shape</code>).</figcaption>
+</figure>
+</section>
+
+<section id="doors">
+<h2>Every session ends through one of two doors, and both write to disk first</h2>
+<div class="grid">
+  <div class="card bad">
+    <h3>Rollover <small>the work continues</small></h3>
+    <p>Triggered by WARN or STOP. The <strong>ending</strong> session does the hand-off itself, because only it still has the conversation. It moves conversation-only state to disk, prunes, replaces <code>next-session.md</code>, adds a ledger block, then starts or prepares the next session.</p>
+    <p>If you say no at WARN, <strong>write-ahead mode</strong> turns on: between WARN and STOP (about 30K tokens) the agent saves state at each natural pause, so the rollover at STOP loses almost nothing.</p>
+    <p class="meta">skills/session-rollover/SKILL.md</p>
+  </div>
+  <div class="card info">
+    <h3>Checkpoint <small>the work stops here</small></h3>
+    <p>Used at the end of a chunk of work, not because of the budget. It updates the backlog, memory and docs to match what shipped, confirms the branch is clean, closes the ledger block (<code>ended.door</code>), and gives you a catch-up prompt for later.</p>
+    <p>Just quitting (<code>/exit</code>) can be recovered from: the next <code>register</code> takes over the slot. But anything that only existed in the conversation is lost.</p>
+    <p class="meta">skills/checkpoint/SKILL.md</p>
+  </div>
+</div>
+</section>
+
+<section id="artifacts">
+<h2>The artifacts these mechanisms create and use</h2>
+<p>Machine-local state lives in <code>.context-budget/</code> and <code>session-state.json</code>, both gitignored. The memory that survives from one session to the next is the launcher, the ledger and the decisions file.</p>
+
+<h3>Measuring: how many tokens has this session used?</h3>
+<table>
+  <thead><tr><th>Artifact</th><th>Written by</th><th>Read by</th><th>What it holds</th></tr></thead>
+  <tbody>
+    <tr><td>Runtime transcript (outside the repo, e.g. <code>~/.claude/projects/&lt;slug&gt;/&lt;id&gt;.jsonl</code>)</td><td>The runtime</td><td>context-budget.sh check / record</td><td>The real token counts. The agent never sees them, so the number always comes from this file.</td></tr>
+    <tr><td><code>.context-budget/sessions/&lt;runtime&gt;-&lt;id&gt;.json</code></td><td>register (SessionStart hook)</td><td>check, record</td><td>Ties the session to its exact transcript, plus pid, work item and parent, so concurrent sessions never measure each other.</td></tr>
+    <tr><td><code>.context-budget/context-ledger.jsonl</code></td><td>record, one line per measurement</td><td>People analysing usage</td><td>Time, runtime, tokens, method, threshold, OK/WARN/STOP, cache share, label. Gitignored; analyse a dated snapshot.</td></tr>
+    <tr><td><code>.gemini/telemetry.log</code></td><td>Gemini CLI</td><td>The measurer, for Gemini</td><td>Gemini's token counts; register resets it per session.</td></tr>
+  </tbody>
+</table>
+
+<h3>Warning: getting WARN and STOP to the agent</h3>
+<table>
+  <thead><tr><th>Artifact</th><th>Written by</th><th>Read by</th><th>What it holds</th></tr></thead>
+  <tbody>
+    <tr><td><code>context-budget.env</code></td><td>You (committed)</td><td>Every script</td><td>WARN 120K, STOP 150K, ROLLOVER_RELAUNCH, CONTEXT_BLOCK_AUTOCOMPACT, supervisor settings.</td></tr>
+    <tr><td><code>.context-budget/hook-&lt;rt&gt;-&lt;id&gt;.stamp</code></td><td>Hook core</td><td>Hook core</td><td>When the hook last measured; limits checks to one every 60s.</td></tr>
+    <tr><td><code>.context-budget/hook-&lt;rt&gt;-&lt;id&gt;.status</code></td><td>Hook core</td><td>Hook core</td><td>Which warnings were sent: at most one WARN and one STOP per session.</td></tr>
+    <tr><td><code>scripts/hooks/context-budget-adapters.conf</code></td><td>Committed</td><td>The dispatcher</td><td>One row per runtime: where its id and transcript come from, events, how a message is delivered.</td></tr>
+  </tbody>
+</table>
+
+<h3>Handing off: what rollover and checkpoint write in <code>work/&lt;item&gt;/</code></h3>
+<table>
+  <thead><tr><th>Artifact</th><th>Written by</th><th>Read by</th><th>What it holds</th></tr></thead>
+  <tbody>
+    <tr><td><code>next-session.md</code> (launcher)</td><td>The ending session; replaced each time</td><td>The next session, first thing</td><td>START HERE, first actions, any open question copied word for word. The launcher's checks require it to be rewritten.</td></tr>
+    <tr><td><code>handoff.md</code> (ledger)</td><td>The ending session; new block on top</td><td>The next session (top block)</td><td>What happened in each numbered session. Must have a numbered # Session Handoff heading.</td></tr>
+    <tr><td><code>handoff-archive.md</code></td><td>Moved there from handoff.md</td><td>Only when you need history</td><td>Older ledger blocks, kept out of the next session's context.</td></tr>
+    <tr><td><code>decisions.md</code></td><td>Rollover's reflect step, write-ahead mode</td><td>Later sessions, ADR promotion</td><td>Why choices were made and which options were rejected.</td></tr>
+  </tbody>
+</table>
+
+<h3>Coordinating: the record that links sessions into a chain</h3>
+<table>
+  <thead><tr><th>Artifact</th><th>Written by</th><th>Read by</th><th>What it holds</th></tr></thead>
+  <tbody>
+    <tr><td><code>session-state.json</code></td><td>Launcher (seq, launch, staged), measurer (session), supervisor (chain)</td><td>Hooks and the launcher's checks</td><td>Session number (never reused), owner, how it ended (ended.door), the next session's start command, chain state.</td></tr>
+    <tr><td><code>session-state.json.lock</code></td><td>session-lib.sh</td><td>session-lib.sh</td><td>Owner-named lock so concurrent writers never overwrite each other.</td></tr>
+  </tbody>
+</table>
+
+<h3>Subagents and helper sessions</h3>
+<table>
+  <thead><tr><th>Artifact</th><th>Written by</th><th>Read by</th><th>What it holds</th></tr></thead>
+  <tbody>
+    <tr><td><code>.agent-dispatch/&lt;slug&gt;.json</code></td><td>fleet.sh dispatch-open</td><td>fleet.sh children, dispatch-close</td><td>Record for a long-running child agent, including the rollover rules it was given.</td></tr>
+    <tr><td><code>.agent-dispatch/&lt;slug&gt;.report.md</code></td><td>The child</td><td>The parent</td><td>The child's result, on disk so it survives either side running out of context.</td></tr>
+    <tr><td><code>inbox/&lt;id&gt;.md</code>, <code>inbox/done/</code></td><td>inbox.sh add (helper session)</td><td>The running loop</td><td>Input for a running loop, as files instead of conversation.</td></tr>
+  </tbody>
+</table>
+</section>
+
+<section id="vendors">
+<h2>Across vendors: one general case, seven specializations</h2>
+<p>Every runtime gets one row in <code>scripts/hooks/context-budget-adapters.conf</code> and a one-line shim onto a single dispatcher. What differs is where the transcript lives, which event fires the check, how a message reaches the agent, and what trust step allows the hook to run at all. The thresholds, the measurer, the session record and the hand-off files are the same for every vendor. All agent entry files (<code>CLAUDE.md</code>, <code>AGENTS.md</code>, <code>GEMINI.md</code>) are symlinks to <code>CONTEXT.md</code>, which carries the standing "Context Budget" instruction.</p>
+<figure>
+  <svg class="diagram" viewBox="0 0 600 300" role="img" aria-label="Claude Code, Codex, Copilot CLI and Copilot VS Code each fire their own hook events into one dispatcher, context-budget-hook.sh with adapters.conf, which calls the shared core: context-budget.env, context-budget.sh, session-lib.sh, session-state.json, next-session.md, handoff.md and decisions.md.">
+    <rect x="0" y="0" width="250" height="60" rx="5"/>
+    <text x="125" y="20">Claude Code</text>
+    <text class="small" x="125" y="42">PostToolUse · Stop</text>
+    <rect x="0" y="80" width="250" height="60" rx="5"/>
+    <text x="125" y="100">Codex</text>
+    <text class="small" x="125" y="122">UserPromptSubmit · Stop</text>
+    <rect x="0" y="160" width="250" height="60" rx="5"/>
+    <text x="125" y="180">Copilot CLI</text>
+    <text class="small" x="125" y="202">sessionStart · agentStop</text>
+    <rect x="0" y="240" width="250" height="60" rx="5"/>
+    <text x="125" y="260">Copilot VS Code</text>
+    <text class="small" x="125" y="282">SessionStart · Stop</text>
+
+    <line class="arrow" x1="250" y1="30" x2="309" y2="20"/>
+    <line class="arrow" x1="250" y1="110" x2="309" y2="40"/>
+    <line class="arrow" x1="250" y1="190" x2="309" y2="60"/>
+    <line class="arrow" x1="250" y1="270" x2="309" y2="80"/>
+
+    <rect class="solid info" x="310" y="0" width="290" height="100" rx="5"/>
+    <text class="inverse" x="455" y="28">context-budget-hook.sh</text>
+    <text class="inverse" x="455" y="52">+ adapters.conf</text>
+    <text class="inverse" x="455" y="74">one row per vendor</text>
+
+    <line class="arrow" x1="455" y1="100" x2="455" y2="139"/>
+    <rect class="bad" x="310" y="140" width="290" height="160" rx="5"/>
+    <text x="455" y="160">Shared core</text>
+    <text class="small" x="455" y="184">context-budget.env</text>
+    <text class="small" x="455" y="202">context-budget.sh</text>
+    <text class="small" x="455" y="220">session-lib.sh</text>
+    <text class="small" x="455" y="238">session-state.json</text>
+    <text class="small" x="455" y="256">next-session.md</text>
+    <text class="small" x="455" y="274">handoff.md · decisions.md</text>
+  </svg>
+  <figcaption>Each vendor box shows the hook events it fires; its wiring file and transcript path are in the per-vendor tables below. Gemini CLI, Antigravity and opencode plug into the same dispatcher. Only the vendor side differs between vendors.</figcaption>
+</figure>
+
+<h3>The general case: seven steps every vendor goes through</h3>
+<ol class="points">
+  <li><b>Wire the hook.</b> A committed wiring file connects the vendor's hook events to a one-line shim onto <code>context-budget-hook.sh</code>.</li>
+  <li><b>Pass the trust gate.</b> The vendor must agree to run workspace hooks. If it doesn't, nothing is measured, and the agent falls back to running <code>register</code> itself, as CONTEXT.md tells it to.</li>
+  <li><b>Identify and register the session.</b> Get the session id (from an env var or the hook payload) and pin its exact transcript in <code>.context-budget/sessions/</code>.</li>
+  <li><b>Measure from disk.</b> Read the last token count from the vendor's transcript; log it to <code>context-ledger.jsonl</code>.</li>
+  <li><b>Deliver WARN / STOP.</b> Put the message into the agent's context, at most once per level per session.</li>
+  <li><b>Hand off and end the turn.</b> The agent writes the launcher and ledger; at the end of the turn the hook stops the session once the next one is staged.</li>
+  <li><b>Relaunch.</b> <code>launch-next-session.sh</code> checks the hand-off; a supervisor (<code>session-loop.sh</code>) can run the next session unattended where the vendor has a process to own.</li>
+</ol>
+</section>
+
+<section id="specializations">
+<h2>Specializations: how each vendor does each step</h2>
+<p>Each table has the same seven steps as the general case. Only the vendor-specific part is shown. Anthropic: Claude Code. OpenAI: Codex. GitHub: Copilot CLI and VS Code. Google: Gemini CLI and Antigravity. Open source: opencode.</p>
+
+<h3>Claude Code</h3>
+<table>
+  <thead><tr><th>Step</th><th>How Claude Code does it</th></tr></thead>
+  <tbody>
+    <tr><td>1. Wire the hook</td><td><code>.claude/settings.json</code> (hooks and status line only; never copy the hooks block into settings.local.json or each hook fires twice)</td></tr>
+    <tr><td>2. Pass the trust gate</td><td>None</td></tr>
+    <tr><td>3. Identify and register</td><td>Id from <code>$CLAUDE_CODE_SESSION_ID</code>; SessionStart runs register, SessionEnd runs release</td></tr>
+    <tr><td>4. Measure from disk</td><td><code>~/.claude/projects/&lt;slug&gt;/&lt;id&gt;.jsonl</code>: last main-chain usage, input + cache read + cache creation; subagent rows excluded</td></tr>
+    <tr><td>5. Deliver WARN / STOP</td><td>PostToolUse: stderr text + exit 2</td></tr>
+    <tr><td>6. Hand off and end the turn</td><td>Stop hook: SIGTERM once the next session is staged</td></tr>
+    <tr><td>7. Relaunch</td><td>Unattended chains supported</td></tr>
+  </tbody>
+</table>
+<p class="callout"><b>Compaction guard.</b> The only vendor with one: an opt-in PreCompact hook (<code>CONTEXT_BLOCK_AUTOCOMPACT=1</code>) blocks auto-compaction and tells the session to roll over instead.</p>
+
+<h3>Codex</h3>
+<table>
+  <thead><tr><th>Step</th><th>How Codex does it</th></tr></thead>
+  <tbody>
+    <tr><td>1. Wire the hook</td><td><code>.codex/config.toml</code></td></tr>
+    <tr><td>2. Pass the trust gate</td><td>Hash-based hook trust: prompts once per repo, again if the hook command changes; untrusted hooks are skipped silently. <code>codex exec</code> never prompts, so CI passes <code>--dangerously-bypass-hook-trust</code></td></tr>
+    <tr><td>3. Identify and register</td><td>Id from <code>$CODEX_THREAD_ID</code> (equals the rollout UUID); SessionStart registers, UserPromptSubmit re-registers a missing record</td></tr>
+    <tr><td>4. Measure from disk</td><td><code>~/.codex/sessions/YYYY/MM/DD/rollout-*-&lt;id&gt;.jsonl</code>: last <code>last_token_usage.total_tokens</code></td></tr>
+    <tr><td>5. Deliver WARN / STOP</td><td>UserPromptSubmit: <code>hookSpecificOutput.additionalContext</code></td></tr>
+    <tr><td>6. Hand off and end the turn</td><td>Stop hook: SIGTERM</td></tr>
+    <tr><td>7. Relaunch</td><td>Unattended chains supported</td></tr>
+  </tbody>
+</table>
+<p class="callout"><b>Watch the trust prompt.</b> A skipped hook fails silently, so the agent-side register is the safety net.</p>
+
+<h3>Copilot CLI</h3>
+<table>
+  <thead><tr><th>Step</th><th>How Copilot CLI does it</th></tr></thead>
+  <tbody>
+    <tr><td>1. Wire the hook</td><td><code>.github/hooks/context-budget.json</code></td></tr>
+    <tr><td>2. Pass the trust gate</td><td>Folder trust: hooks do nothing unless the workspace is in <code>~/.copilot/config.json</code> trustedFolders (<code>scripts/setup.sh</code> adds it; <code>check-dependencies.sh</code> warns)</td></tr>
+    <tr><td>3. Identify and register</td><td>Id from <code>$COPILOT_AGENT_SESSION_ID</code>; sessionStart registers from the payload's sessionId</td></tr>
+    <tr><td>4. Measure from disk</td><td><code>~/.copilot/session-state/&lt;id&gt;/events.jsonl</code>: last promptTokens / inputTokens / prompt_tokens. Turn 1 is an estimate about 10K low; exact from turn 2</td></tr>
+    <tr><td>5. Deliver WARN / STOP</td><td>sessionStart: <code>additionalContext</code></td></tr>
+    <tr><td>6. Hand off and end the turn</td><td>agentStop: SIGTERM, then <code>decision: block</code> at STOP</td></tr>
+    <tr><td>7. Relaunch</td><td>Unattended chains supported</td></tr>
+  </tbody>
+</table>
+<p class="callout"><b>Large transcripts.</b> Files reach 4 to 5 MB with multi-MB single lines, so tokens are read with flat grep, not jq.</p>
+
+<h3>Copilot VS Code (agent mode)</h3>
+<table>
+  <thead><tr><th>Step</th><th>How Copilot VS Code does it</th></tr></thead>
+  <tbody>
+    <tr><td>1. Wire the hook</td><td><code>.github/hooks/context-budget-vscode.json</code> (a default hook location, so no settings entry needed)</td></tr>
+    <tr><td>2. Pass the trust gate</td><td>Trusted workspace required</td></tr>
+    <tr><td>3. Identify and register</td><td>Id and transcript path from the hook payload; SessionStart registers. The terminal route falls back to <code>$VSCODE_TARGET_SESSION_LOG</code></td></tr>
+    <tr><td>4. Measure from disk</td><td><code>…/workspaceStorage/&lt;hash&gt;/chatSessions/&lt;id&gt;.jsonl</code>: last <code>promptTokens</code></td></tr>
+    <tr><td>5. Deliver WARN / STOP</td><td>SessionStart: <code>hookSpecificOutput.additionalContext</code></td></tr>
+    <tr><td>6. Hand off and end the turn</td><td>Stop: stderr + exit 2 at STOP (VS Code ignores a JSON block)</td></tr>
+    <tr><td>7. Relaunch</td><td>No unattended chain: there is no process for a supervisor to own. Rollover happens with a person present</td></tr>
+  </tbody>
+</table>
+<p class="callout"><b>One Copilot config per event.</b> On the Copilot CLI runtime this file stands down and the Copilot CLI config acts instead.</p>
+
+<h3>Gemini CLI (Google)</h3>
+<table>
+  <thead><tr><th>Step</th><th>How Gemini CLI does it</th></tr></thead>
+  <tbody>
+    <tr><td>1. Wire the hook</td><td><code>.gemini/settings.json</code></td></tr>
+    <tr><td>2. Pass the trust gate</td><td>None documented</td></tr>
+    <tr><td>3. Identify and register</td><td>Gemini has no session-id variable, so the id is fixed: <code>workspace</code>. register resets the telemetry log so a new session never reads old counts</td></tr>
+    <tr><td>4. Measure from disk</td><td>Workspace <code>.gemini/telemetry.log</code> (local OTLP export, wired in settings.json): last input token count. Without telemetry data, an estimate (bytes ÷ 4) from <code>~/.gemini/tmp/&lt;hash&gt;/logs.json</code></td></tr>
+    <tr><td>5. Deliver WARN / STOP</td><td>BeforeAgent: JSON-only stdout, <code>{}</code> when silent</td></tr>
+    <tr><td>6. Hand off and end the turn</td><td>No end-of-turn hook</td></tr>
+    <tr><td>7. Relaunch</td><td>No unattended chains: rollover with a person present only</td></tr>
+  </tbody>
+</table>
+<p class="callout"><b>Not yet verified live.</b> Exact counting from telemetry has not been checked against a live session. A next session's first check can read the previous session's last entry, which is accepted because Gemini sessions are started by hand.</p>
+
+<h3>Antigravity (Google, agy)</h3>
+<table>
+  <thead><tr><th>Step</th><th>How Antigravity does it</th></tr></thead>
+  <tbody>
+    <tr><td>1. Wire the hook</td><td><code>.agents/hooks.json</code>; the command starts with <code>cd ..</code> because agy runs hooks from the folder holding hooks.json. agy reads no other runtime's hook files</td></tr>
+    <tr><td>2. Pass the trust gate</td><td>None: agy runs workspace hooks with no trust step</td></tr>
+    <tr><td>3. Identify and register</td><td>Id from <code>$ANTIGRAVITY_CONVERSATION_ID</code> or the payload's conversationId; there is no SessionStart event, so it registers on the first PreInvocation. No id means no measurement, never a guess</td></tr>
+    <tr><td>4. Measure from disk</td><td><code>…/brain/&lt;id&gt;/.system_generated/logs/transcript_full.jsonl</code>: last PLANNER_RESPONSE input_tokens + cache_read_tokens</td></tr>
+    <tr><td>5. Deliver WARN / STOP</td><td>PreInvocation: <code>injectSteps[].ephemeralMessage</code>, JSON-only stdout</td></tr>
+    <tr><td>6. Hand off and end the turn</td><td>No end-of-turn hook</td></tr>
+    <tr><td>7. Relaunch</td><td>No unattended chains: rollover with a person present only</td></tr>
+  </tbody>
+</table>
+<p class="callout"><b>Fixture-verified.</b> Checked against fixtures and one real probe transcript (24,065 tokens, 90% cache); no live run yet against the committed hooks.json.</p>
+
+<h3>opencode</h3>
+<table>
+  <thead><tr><th>Step</th><th>How opencode does it</th></tr></thead>
+  <tbody>
+    <tr><td>1. Wire the hook</td><td><code>.opencode/opencode.json</code> plugin array → <code>.opencode/plugins/context-budget.js</code> → shim. Plugins are not auto-discovered: it must be listed</td></tr>
+    <tr><td>2. Pass the trust gate</td><td>None documented beyond listing the plugin</td></tr>
+    <tr><td>3. Identify and register</td><td>Id from <code>$OPENCODE_SESSION_ID</code></td></tr>
+    <tr><td>4. Measure from disk</td><td>opencode's sqlite session store: last token count, cache share from <code>tokens.cache.read</code>. No size-estimate fallback</td></tr>
+    <tr><td>5. Deliver WARN / STOP</td><td>chat.message: the plugin pushes a message part</td></tr>
+    <tr><td>6. Hand off and end the turn</td><td>session.idle: the dispatcher prints exit and the plugin stops the session</td></tr>
+    <tr><td>7. Relaunch</td><td>The end-of-turn exit is in place; the docs don't confirm a live unattended chain</td></tr>
+  </tbody>
+</table>
+<p class="callout"><b>JavaScript plugin.</b> The only vendor wired through a plugin rather than a hook config file.</p>
+
+<p class="note">Verification differs by vendor: Claude Code, Codex and both Copilots are verified against live sessions; Gemini CLI's exact count and Antigravity are verified only against fixtures or probes so far.</p>
+</section>
+</main>
+<footer><p>Rendered companion to <a href="context-budget.md">context-budget.md</a>, which is the reference. Per-vendor details come from its sections "Per-runtime adapters" and "Vendor hook deployments", where each runtime's verification status is recorded. See also <a href="work-directory-conventions.md">work-directory-conventions.md</a>.</p></footer>
+</body>
+</html>

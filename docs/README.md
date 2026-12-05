@@ -21,7 +21,7 @@ why loading less is the point).
 | Recreate this workspace from scratch | [`workspace-setup.md`](workspace-setup.md) |
 | Know what context to load for a task | [`zoom-model.md`](zoom-model.md) |
 | Track a multi-session effort under `work/` | [`work-directory-conventions.md`](work-directory-conventions.md) |
-| Measure context and roll sessions over | [`context-budget.md`](context-budget.md) |
+| Measure context and roll sessions over | [`context-budget.md`](context-budget.md) (visual explainer: [`context-budget-explainer.html`](context-budget-explainer.html)) |
 | Plan a work item as a node graph and drive it with `plan.sh` | [`plans.md`](plans.md) |
 | Leave a steer or review for a running loop from a helper session (`inbox.sh`) | [`inbox.md`](inbox.md) |
 | See every work item's status, owner, plan, and what needs you (`board.sh`) | [`scripts/board.sh`](../scripts/board.sh) header comment (`--json`, `--needs-me`, `--write-readme`, `--html`) |
