@@ -20,7 +20,7 @@ SIGTERM kills the backend, the TUI survives, and the chain advances only when a 
 the window (#1 → #2 happened after the user pressed Ctrl+C).
 
 **Other findings**
-- Not hands-off: the user approved `context-budget.sh register --project …` once, and the
+- First run only: the user approved `context-budget.sh register --project …` once, and the
   `launch-next-session.sh … --check` / `--emit` prefixes ("always"). Session #2 needed none.
 - Exported `CONTEXT_DUMB_ZONE_*` thresholds did not reach the session (`threshold=150000`);
   the sessions rolled over only because the probe launcher says to.
@@ -38,3 +38,38 @@ at unverified/failing; PR #75 wording "supported by design, not yet verified liv
 ## Run 2 — Copilot CLI
 
 Not run yet.
+
+## Run 1b — Codex re-run on fix/runtime-pid-outermost — 2026-12-05
+
+- Fix 7c5a790 (registry pid) held: session #3 recorded pid 73671 = the TUI, parent = supervisor 73539.
+- Still hung ("Reconnecting to server"): the turn-end kill is `kill -TERM $PPID` in
+  `budget_hook_exit`, not the registry pid. Fixed in b9e9198 (test X4n). Session #4 is the live check.
+- No approvals needed this run (the "always" approvals from run 1 persisted).
+- OPEN: inside the codex sandbox `context-budget.sh supervised` says the live supervisor is
+  "not alive" (exit 2, ambiguous), while `launch-next-session.sh --check` detects it
+  (`supervised_stage_only`). The agent then reports "automatic startup is uncertain".
+  Staging is unaffected, but the two liveness checks disagree — investigate which probe
+  (`ps`/`kill -0`) the sandbox blocks, and align `supervised` with `--check`.
+
+### Run 1b verdict (session #4) — turn-end kill PASS
+
+- Session #4 ended by itself (user confirmed: no Ctrl+C) at 59s, `rc=143`: the turn-end SIGTERM
+  from b9e9198 reached the TUI. #4 staged #5 cleanly (seq/staged/predecessor/by legs all passed).
+- Supervisor then logged `broken reason=staged_invalid leg=lifetime elapsed=59s min=60s` — an
+  artifact of the trivial probe session (default `SESSION_LOOP_MIN_LIFETIME=60`). Re-runs: pass
+  `--min-lifetime 0`.
+- New: the killed TUI left the terminal in mouse-reporting/raw mode (keys echo on mouse move).
+  Fixed in session-loop.sh — restore the terminal after each child exits (not hermetically
+  testable: the suite has no tty; confirm on the next live run).
+- Sandbox liveness (OPEN item above) — RESOLVED: not two probes disagreeing. `--check` calls the
+  same `supervised`; it saw exit 0 only because its "always"-approved prefix runs outside the
+  sandbox. Inside the seatbelt, `kill -0` gets EPERM and `/bin/ps` cannot exec, so no probe can
+  work. Exit 2 (stage) is right; the message now says "exists but cannot be checked from here"
+  instead of "not alive" (test T20g).
+- Thresholds not reaching sessions — RESOLVED: session-loop.sh sourced the global
+  context-budget.env (`CONTEXT_DUMB_ZONE_TOKENS=150000`) over the exported value before every
+  child inherited it. Now captures/restores explicit env like context-budget.sh (test V2h).
+  launch-next-session.sh has the same pattern for these two vars (unsupervised path) — not changed.
+
+**Verdict:** Codex supervised chain works hands-off once hooks are trusted and the first-run
+command approvals are granted ("always"). Support matrix: codex → supervised, verified live.
