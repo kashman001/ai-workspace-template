@@ -78,6 +78,7 @@ dir `work/kimi-k3-agent-integration/` belongs to another effort — leave it.
 ## First actions
 
 1. `scripts/context-budget.sh register` (skip if the SessionStart hook ran).
+0. FIRST: do the **START HERE** port under Mission (docs/ explainer on the kit) before items 2–3.
 2. `git pull --ff-only origin main` (another deployment also pushes here; if
    it diverges, that machine hasn't reset onto the rewritten history yet —
    do NOT merge old-history commits back in; tell the user).
