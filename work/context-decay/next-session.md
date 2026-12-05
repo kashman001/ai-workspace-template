@@ -7,6 +7,14 @@
 
 ## Mission
 
+**START HERE (decided by user end of s9): port `work/context-decay/context-decay-explainer.html`
+onto the shared kit as `docs/context-budget-explainer.html`.** Read `docs/kit/AUTHORING.md` (+
+`docs/kit/DIAGRAMS.md` for the three SVG figures) first; keep content and the v5 hero fix; run
+`docs/kit/render-check.sh`; check it in Chrome; link it from `docs/README.md` and
+`docs/context-budget.md`; update the template backlog if a card applies. Then decide with the user
+whether the claude.ai artifact and the work-item copy are retired or kept in sync. After that,
+back to the dormant watch below.
+
 **Watch mode: rollover-cost savings validation.** R1–R5 from
 `docs/archive/rollover-cost-analysis-2026-08-11.md` shipped (new `scripts/rollover-prep.sh`
 + slimmed `skills/session-rollover/SKILL.md`). Predicted mechanical floor
@@ -20,7 +28,7 @@ verdict in the analysis doc. No other active mission.
 ## Read these, in order
 
 1. This file.
-2. TOP block of `handoff.md` (session #6) — only if picking up related work.
+2. TOP block of `handoff.md` (session #9) — only if picking up related work.
 
 ## Do NOT reload
 
@@ -50,8 +58,14 @@ verdict in the analysis doc. No other active mission.
 5. Next full ledger analysis — after ~40 new entries / first
    `method=estimate` rows.
 6. User-global context cleanup — deferred by user 2026-08-07; only if raised.
+7. Explainer page (https://claude.ai/artifact/6iz8kc1PYDvVNZ3fyNeYGK, private) — finished s9.
+   Local copy `context-decay-explainer.html` mirrors live v1796477842-a45b; keep them in sync. Its Codex/Copilot CLI "unattended
+   chains supported" wording was kept by the user (decisions.md) — don't re-raise.
+8. DONE-decided s9: user said YES — port the explainer into docs/ on the kit (now the Mission).
 
 ## State snapshot
+
+Sessions #7–#9 only built the explainer page (no repo code changed). Older notes below.
 
 Session #6 worked on `main`, committed and pushed everything (tip `4fc894a`
 before the rollover bookkeeping commit). Whole history rewritten by
@@ -64,6 +78,7 @@ dir `work/kimi-k3-agent-integration/` belongs to another effort — leave it.
 ## First actions
 
 1. `scripts/context-budget.sh register` (skip if the SessionStart hook ran).
+0. FIRST: do the **START HERE** port under Mission (docs/ explainer on the kit) before items 2–3.
 2. `git pull --ff-only origin main` (another deployment also pushes here; if
    it diverges, that machine hasn't reset onto the rewritten history yet —
    do NOT merge old-history commits back in; tell the user).
