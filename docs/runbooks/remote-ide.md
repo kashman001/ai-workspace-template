@@ -107,6 +107,20 @@ needs `qrencode`). `REMOTE_IDE_DELIVER=copy|rex|auto` in
 `~/.config/remote-ide/config.env` sets the default. A stopped server is
 started once. Every address `rcode` prints is token-free.
 
+**The plain address and its default folder.** The bare address
+(`https://<host>.<tailnet>.ts.net/`, no `?folder=`) opens the server's default
+folder, not the folder you last used. That is your home folder unless you set
+`REMOTE_IDE_DEFAULT_FOLDER` in `~/.config/remote-ide/config.env`. Set it to
+your workspace root so a Safari bookmark of the plain address lands there:
+
+```bash
+# in ~/.config/remote-ide/config.env
+REMOTE_IDE_DEFAULT_FOLDER=$HOME/path/to/your-workspace   # write the full path
+scripts/remote-ide.sh up    # re-run to apply; the token and pairings are kept
+```
+
+`rcode <folder>` always opens the folder you name, whatever the default.
+
 **First use on the iPad:**
 - Terminal: Command Palette → **View: Toggle Terminal** (or ≡ → Terminal →
   New Terminal). There is no terminal button, and Ctrl+` needs a hardware keyboard.
@@ -167,7 +181,7 @@ Mark each line pass, fail or not run, with what was seen.
 | 3 | iPad, Tailscale on: open the pairing link in Safari. VS Code loads and shows the host's files. |pass (2026-12-06): pairing link via `rex open` → Open in Safari; VS Code loaded the host's files. |
 | 4 | iPad: View: Toggle Terminal; `hostname` prints the host; typing and paste work. |pass (2026-12-06): `hostname` printed KashifsMBPM5Max. |
 | 5 | iPad: install an extension; it appears under `~/.vscode-server/extensions` on the host. |pass (2026-12-06): Rainbow CSV installed from the iPad → `~/.vscode-server/extensions/mechatroner.rainbow-csv-3.24.1`. |
-| 6 | iPad: close the tab, open the plain address again: signed in without the token. |pass (2026-12-06): plain address in a new Safari tab opened VS Code signed in, in the last-opened folder. |
+| 6 | iPad: close the tab, open the plain address again: signed in without the token. |pass (2026-12-06): plain address in a new Safari tab opened VS Code signed in, without the token. It opens the server's default folder (`~` by default), not the last-used folder; `REMOTE_IDE_DEFAULT_FOLDER` was then set to the workspace root (section 5). |
 | 7 | iPad, Rex terminal on the host: `rcode .` opens Rex's in-app browser on that folder; **Open in Safari** shows VS Code in Safari in the same folder. `rcode --print .` only prints. |pass (2026-12-06): no `tkn=` in the address; Safari opened the folder `rcode` ran in, already signed in. `--print` not run by hand. |
 | 8 | Host: quit the Rex app completely. The iPad's VS Code tab still works. Reopen Rex: sessions intact. | |
 | 9 | Host: quit desktop VS Code. The iPad's VS Code tab still works. |pass (2026-12-06): desktop VS Code quit from the Dock; the iPad's VS Code terminal still ran `pwd`. |
