@@ -14,6 +14,7 @@ MAIN="$TMP/main"
 mkdir -p "$MAIN/scripts/lib" "$MAIN/work/testproj" "$MAIN/.context-budget/sessions"
 cp "$SRC_ROOT/scripts/launch-next-session.sh" "$SRC_ROOT/scripts/context-budget.sh" "$MAIN/scripts/"
 cp "$SRC_ROOT/scripts/lib/session-lib.sh" "$MAIN/scripts/lib/"
+cp "$SRC_ROOT/scripts/lib/copilot-rules.sh" "$MAIN/scripts/lib/"
 chmod +x "$MAIN/scripts/"*.sh
 printf 'ROLLOVER_RELAUNCH=manual\nROLLOVER_RUNTIME=claude\n' > "$MAIN/context-budget.env"
 echo "# launcher" > "$MAIN/work/testproj/next-session.md"

@@ -12,6 +12,8 @@ MAIN="$TMP/main"
 mkdir -p "$MAIN/scripts/lib" "$MAIN/work/testproj" "$MAIN/.context-budget/sessions" "$TMP/home"
 cp "$SRC_ROOT/scripts/launch-next-session.sh" "$SRC_ROOT/scripts/context-budget.sh" "$MAIN/scripts/"
 cp "$SRC_ROOT/scripts/lib/session-lib.sh" "$MAIN/scripts/lib/"
+cp "$SRC_ROOT/scripts/lib/copilot-rules.sh" "$MAIN/scripts/lib/" 2>/dev/null || true
+printf '#!/bin/sh\n' > "$MAIN/scripts/copilot.sh"   # the hand-start wrapper: never a rule
 chmod +x "$MAIN/scripts/"*.sh
 printf 'ROLLOVER_RELAUNCH=manual\nROLLOVER_RUNTIME=claude\n' > "$MAIN/context-budget.env"
 echo "# launcher" > "$MAIN/work/testproj/next-session.md"
@@ -151,6 +153,7 @@ assert_not_contains "P5c: no rule for a subdirectory" "$out" "scripts/lib"
 # Agents chain `script; printf 'rc=%s' "$?"` and `|| exit "$rc"`; Copilot asks for both
 # (V9d run 3). Neither adds a write: echo/script redirects already run unasked.
 assert_contains "P5e: copilot allows printf and exit" "$out" "shell\(printf\) shell\(exit\)"
+assert_not_contains "P5f: no rule for the scripts/copilot.sh wrapper" "$out" "scripts/copilot.sh"
 out=$(as_me --runtime codex --dry-run 2>&1)
 assert_not_contains "P5d: no --allow-tool off copilot" "$out" "--allow-tool"
 

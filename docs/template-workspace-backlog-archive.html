@@ -2500,6 +2500,27 @@
       workspace (<code>check</code> silent).</p>
   </div>
 
+  <div class="find low resolved" id="L41">
+    <h3><span class="id">L41</span> Hand-started Copilot sessions prompt on chained workspace-script commands
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/copilot.sh · scripts/lib/copilot-rules.sh · .vscode/settings.json</span></h3>
+    <p><span class="k">Evidence</span> — only launcher-started Copilot CLI runs got <code>--allow-tool shell(scripts/&lt;name&gt;:*)</code>
+      plus printf/exit rules. Hand-started CLI sessions had only the preToolUse hook
+      <code>.github/hooks/workspace-scripts.json</code>, which allows a lone <code>scripts/&lt;name&gt;</code> call and stays
+      silent on chains; Copilot in VS Code had no rules. A probe showed a hook <code>allow</code> approves the whole chain
+      with no per-part check, so widening the hook was rejected.</p>
+    <p><span class="k">Impact</span> — hand-started sessions (CLI and VS Code) stop for approval on routine
+      <code>script; printf 'rc=%s' "$?"</code> chains.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-05 (s16, <code>work/context-decay</code>). New <code>scripts/copilot.sh</code>
+      hand-start wrapper; the rules moved to <code>scripts/lib/copilot-rules.sh</code>, shared with
+      <code>launch-next-session.sh</code> (the wrapper itself gets no rule). <code>.vscode/settings.json</code>
+      <code>chat.tools.terminal.autoApprove</code> carries one anchored regex per workspace script plus printf/exit.
+      <code>scripts/tests/test-copilot-wrapper.sh</code> keeps the VS Code list in sync with <code>scripts/</code>, and the
+      launcher test gained P5f. <code>docs/context-budget.md</code> support matrix updated, and two stale Copilot lines fixed
+      (runtime table &ldquo;no copilot-cli records&rdquo;; copilot <code>sessionStart</code> &ldquo;no live run&rdquo;). Live: a chain
+      ran under the wrapper via <code>copilot -p</code> and was denied under plain <code>copilot -p</code>. VS Code
+      workspace-scope honoring: pending a live check by the user.</p>
+  </div>
+
   <h2>Decisions</h2>
 
   <div class="find dec resolved">
