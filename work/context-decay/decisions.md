@@ -100,3 +100,6 @@ Decision: `scripts/copilot.sh` starts Copilot CLI with the launcher's rules (sha
 
 ## 2026-12-06 — VS Code auto-approve rules: setup offers them y/N (s17)
 Decision: `scripts/setup-vscode-rules.py` adds the missing reference rules to VS Code User settings (text insertion keeps comments; never changes existing entries; backup first; `--dry-run`), and `scripts/setup.sh` offers it y/N in interactive runs only, printing a hint otherwise. Live check s17: with the rules in User settings, a `plan.sh …; printf …` chain ran unprompted. Rejected: always-add in setup (User settings cover every folder — a same-named `scripts/` file in another repo would be approved, silently, machine-wide for template users); hint-only. Decided by the user.
+
+## 2026-12-06 — session-loop: `--runtime` over an existing stage is announced, not refused (s19)
+Decision: when `--runtime` is given and a command is already staged, `session-loop.sh` logs one `--runtime <rt> ignored: session #N is already staged (command: …)` line and runs the staged command (L114). Rejected: refusing the start (a supervisor restart after a crash routinely re-passes `--runtime`; a refusal would stall an unattended chain overnight); restaging with the requested runtime (overrides the dying session's choice and makes the flag destructive). Decided by the agent, hands-off session.

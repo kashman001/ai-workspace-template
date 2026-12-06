@@ -486,7 +486,9 @@ as before.
 
 **Each iteration.** Nothing staged → the bootstrap: a direct call of the
 launcher with `--emit` (a refusal there is relayed with the launcher's code, or
-`stage_failed` if it printed none). A staged successor whose number already has
+`stage_failed` if it printed none). `--runtime` applies to that bootstrap only;
+given when a command is already staged, the loop logs that it ignored the flag
+and runs the staged command. A staged successor whose number already has
 a registered owner → `staged_invalid leg=spent` (the command was run by hand or
 by another chain; the s18 duplicate-session defect). Otherwise it consumes
 `staged` and charges `chain.used` in one write, logs `inbox pending=<n>` (the

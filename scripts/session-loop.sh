@@ -367,7 +367,12 @@ while :; do
     [ "$lrc" -eq 0 ] || refuse "${lcode:-stage_failed}" "rc=$lrc project=$PROJECT — the launcher refused to stage the first session (its line is above)"
     rec_load
     case "$REC_STATE" in ok) ;; *) refuse "${REC_STATE/absent/record_unreadable}" "record=$REC — after the bootstrap stage" ;; esac
+  elif [ -n "$RUNTIME" ]; then
+    # --runtime only shapes the bootstrap stage; a staged command keeps the
+    # runtime its stager chose. Say so once rather than drop the flag silently.
+    say "--runtime $RUNTIME ignored: session #$(rq '.staged.successor') is already staged (command: $(rq '.staged.command')); null the record's staged block to restage"
   fi
+  RUNTIME=""
   seq="$(rq '.seq // empty')"; succ="$(rq '.staged.successor // empty')"; CMD="$(rq '.staged.command // empty')"
   [ -n "$seq" ] && [ "$succ" = "$seq" ] && [ -n "$CMD" ] \
     || broken staged_invalid "leg=staged seq=${seq:-none} successor=${succ:-none} — the staged block does not name the record's number"

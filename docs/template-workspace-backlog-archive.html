@@ -2576,6 +2576,18 @@
       I3r/I3s assume a non-root user (root can signal pid 1 and write to read-only dirs); all three suites pass as a
       normal user with rsync installed.</p>
   </div>
+  <div class="find low resolved" id="L114">
+    <h3><span class="id">L114</span> session-loop.sh silently ignores --runtime when a command is already staged
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/session-loop.sh</span></h3>
+    <p><span class="k">Evidence</span> — <code>--runtime</code> only feeds the bootstrap stage (nothing staged). With a
+      command already in the record's <code>staged</code> block, the flag was dropped without a word, so
+      <code>session-loop.sh item --runtime codex</code> could start a Claude session.</p>
+    <p><span class="k">Impact</span> — a human restarting a chain on a different runtime got the old one, unaware.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-06 (s19, <code>work/context-decay</code>). The loop logs
+      <code>--runtime &lt;rt&gt; ignored: session #N is already staged (command: …)</code> once and runs the staged
+      command; documented in <code>docs/context-budget.md</code>. Not a refusal, so supervisor restarts stay
+      hands-off (<code>work/context-decay/decisions.md</code>). Test V2r.</p>
+  </div>
   </div>
 
   <h2>Decisions</h2>
