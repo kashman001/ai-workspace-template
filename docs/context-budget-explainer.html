@@ -296,7 +296,7 @@
     <tr><td>4. Measure from disk</td><td><code>~/.codex/sessions/YYYY/MM/DD/rollout-*-&lt;id&gt;.jsonl</code>: last <code>last_token_usage.total_tokens</code></td></tr>
     <tr><td>5. Deliver WARN / STOP</td><td>UserPromptSubmit: <code>hookSpecificOutput.additionalContext</code></td></tr>
     <tr><td>6. Hand off and end the turn</td><td>Stop hook: SIGTERM</td></tr>
-    <tr><td>7. Relaunch</td><td>Unattended chains supported by design, not yet verified live</td></tr>
+    <tr><td>7. Relaunch</td><td>Unattended chains verified live; the first run needs the hook-trust and command approvals</td></tr>
   </tbody>
 </table>
 <p class="callout"><b>Watch the trust prompt.</b> A skipped hook fails silently, so the agent-side register is the safety net.</p>
@@ -311,7 +311,7 @@
     <tr><td>4. Measure from disk</td><td><code>~/.copilot/session-state/&lt;id&gt;/events.jsonl</code>: last promptTokens / inputTokens / prompt_tokens. Turn 1 is an estimate about 10K low; exact from turn 2</td></tr>
     <tr><td>5. Deliver WARN / STOP</td><td>sessionStart: <code>additionalContext</code></td></tr>
     <tr><td>6. Hand off and end the turn</td><td>agentStop: SIGTERM, then <code>decision: block</code> at STOP</td></tr>
-    <tr><td>7. Relaunch</td><td>Unattended chains supported by design, not yet verified live</td></tr>
+    <tr><td>7. Relaunch</td><td>Unattended chains verified live; the launcher pre-approves workspace scripts, so a session prompts about once, for a chained command</td></tr>
   </tbody>
 </table>
 <p class="callout"><b>Large transcripts.</b> Files reach 4 to 5 MB with multi-MB single lines, so tokens are read with flat grep, not jq.</p>
