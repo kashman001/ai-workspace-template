@@ -7,24 +7,22 @@
 
 ## Mission
 
-**START HERE (s22) — no agent-doable items remain; everything open is user-gated.**
+**START HERE (s22) — address the Sourcery review on PR #78.** The user asked for it at the end of s21.
 Standing rule: everything must work on macOS, Linux and Windows (Windows = WSL).
 
-Ask the user which to take (one question at a time):
+1. Work through `work/context-decay/pr78-review.md` (12 findings already triaged: 10 to fix,
+   #11 trivial, #8 to push back on with evidence). Test-first; push each fix to
+   `deliver/main-s21` (the user asked for the PR, so pushing that branch is authorized;
+   never push `main`), then reply in each review thread.
+2. Then ask the user about L121 (WSL CI job, cost) or a new focus.
 
-1. PR #78 (`deliver/main-s21`, s15–s21) — review/merge is the user's; then `git fetch` and confirm main matches origin.
-2. Backlog **L121** (real WSL testing): add the GitHub Actions `windows-latest` +
-   `Vampire/setup-wsl` job? Costs CI minutes (Windows bills 2×) — the user's call.
-   If yes: run the suites from the WSL home and from a `/mnt/c` checkout with
-   `core.autocrlf=true`.
-3. A new focus for the work item, or close it.
-
-Commit locally only. Never push, merge, or delete branches.
+Never push `main`, merge, or delete branches.
 
 ## Read these, in order
 
 1. This file.
 2. TOP block of `handoff.md` (session #21).
+3. `pr78-review.md`.
 
 ## Do NOT reload
 
