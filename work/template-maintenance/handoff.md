@@ -6,6 +6,20 @@ next" belongs in next-session.md, NOT here.
 Convention: docs/work-directory-conventions.md.
 -->
 
+# Session Handoff — 30 (2026-11-27): Matt Pocock skills refreshed; rollover/checkpoint unchanged
+
+**Summary.** User asked to refresh the Matt Pocock skills and check whether `session-rollover`/`checkpoint` (which inline three rules from upstream `handoff`) needed updating. `aba3dbf` re-synced the set `4ae2317` → `70c7fbb`: content changes only in `domain-modeling` GLOSSARY-FORMAT and `to-tickets` (Parent names the parent's title); backlog log row added. Upstream `handoff` and `claude-handoff` are unchanged since the old pin, and the inlined contract still matches, so neither workspace skill changed. Pushed `main` on request (`b864e37..aba3dbf`). Also gave the user a prompt to copy this Mac's ccstatusline setup to another Mac (no repo change).
+
+**Decisions.** Work done in a temporary worktree on `main`, because the main checkout was on another item's branch (`work/workspace-board`, later `fix/copilot-allow-exit-printf`). No change to `checkpoint`/`session-rollover` (commit trailer).
+
+**Verification.** `run-checks.sh` 47/0 after the sync. Push: `b864e37..aba3dbf main -> main`.
+
+**Open questions.** None. Note for the user: this Mac's status line runs `npx -y ccstatusline@latest` every 10 s, while `docs/recommended-tooling.md` §1 recommends a global install and 60 s.
+
+**Inbox.** none closed.
+
+**Suggested skills.** `checkpoint` if nothing is queued; `diagnosing-bugs` when `test-jev.sh` next goes red (L105).
+
 # Session Handoff — 29 (2026-11-26): L97 handed to workspace-board
 
 **Summary.** Started the L97 grill with the user (one question at a time). Answers: build a small "needs me" view for the morning check after overnight loops; list hitl frontier nodes, interactive pauses nobody resumed, and BLOCKED/NEEDS_CONTEXT returns; leave out open dispatches (the user wanted a separate work item for them) and pending inbox entries. Before scaffolding that item, found `work/workspace-board/` already owns L97 (its README "absorbs L97"), with a live loop (`session-loop.sh workspace-board --reopen`) whose session 2 has uncommitted decisions today, including a broader "needs me" column. On the user's OK: no build here and no new work item. The user's answers went to workspace-board's inbox as steer `20261126T153129Z-c8ccc5eb-9c96`, and the L97 card got an Update line pointing there.
