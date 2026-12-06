@@ -56,8 +56,10 @@ if [ -f "$_cb_old_ledger" ]; then
   cat "$_cb_old_ledger" >> "$LEDGER" && rm -f "$_cb_old_ledger"
 fi
 
-# Precedence is per-variable: explicit env > context-budget.env > built-in
-# default (same capture/restore pattern as launch-next-session.sh).
+# Precedence is per-variable: explicit env > work/<item>/context-budget.env >
+# context-budget.env > built-in default (same capture/restore pattern as
+# launch-next-session.sh). The item layer is applied later, once the session
+# is known: apply_item_thresholds.
 EXPLICIT_TOTAL="${CONTEXT_DUMB_ZONE_TOKENS:-}"
 EXPLICIT_WARN="${CONTEXT_DUMB_ZONE_WARN_TOKENS:-}"
 EXPLICIT_STALE="${CONTEXT_LOCK_STALE_SECS:-}"
@@ -684,6 +686,38 @@ parent_record_path() {
   done
   return 1
 }
+
+# Per-item WARN/STOP: work/<item>/context-budget.env of the item the graded
+# session is bound to (--project, else its own record, else its parent's
+# record). Never a guess from mtimes or the cwd; no item or no file = return.
+# An item file that sets STOP also owns WARN (80% of the effective STOP when it
+# sets none); one that sets only WARN keeps the workspace STOP. Explicit env
+# still wins per variable. Does not assign PROJECT.
+apply_item_thresholds() {
+  local proj="$PROJECT" rec="$STATE_DIR/sessions/$RUNTIME-$SESSION_ID.json" psid prec f iT iW
+  [ -n "$proj" ] || proj=$(jq -r '.project // empty' "$rec" 2>/dev/null)
+  if [ -z "$proj" ]; then
+    psid=$(jq -r '.parent_session_id // empty' "$rec" 2>/dev/null)
+    [ -n "$psid" ] && prec=$(parent_record_path "$psid") \
+      && proj=$(jq -r '.project // empty' "$prec" 2>/dev/null)
+  fi
+  f="$WORKSPACE_ROOT/work/$proj/context-budget.env"
+  [ -n "$proj" ] && [ -f "$f" ] || return 0
+  # Subshell: the item file's other knobs (ROLLOVER_*, CONTEXT_LOCK_STALE_SECS,
+  # which is global-only) must not leak into this process.
+  read -r iT iW <<EOF
+$(unset CONTEXT_DUMB_ZONE_TOKENS CONTEXT_DUMB_ZONE_WARN_TOKENS
+  . "$f" >/dev/null 2>&1
+  printf '%s %s' "${CONTEXT_DUMB_ZONE_TOKENS:--}" "${CONTEXT_DUMB_ZONE_WARN_TOKENS:--}")
+EOF
+  [ "$iT" = - ] && iT=""; [ "$iW" = - ] && iW=""
+  if [ -n "$iT" ]; then
+    [ -n "$EXPLICIT_TOTAL" ] || THRESHOLD="$iT"
+    [ -n "$EXPLICIT_WARN" ]  || WARN="${iW:-$(( THRESHOLD * 80 / 100 ))}"
+  elif [ -n "$iW" ]; then
+    [ -n "$EXPLICIT_WARN" ]  || WARN="$iW"
+  fi
+}
 # D8/R2.10 — give the project lock a process identity. The refusal in
 # launch-next-session.sh ("held by LIVE session …, roll over from the holding
 # session instead") is correct but unactionable when the holder is a detached
@@ -1016,6 +1050,7 @@ cmd_register() {
      + (if $aid == "" then {} else {agent_id:$aid} end)' \
     > "$STATE_DIR/sessions/$RUNTIME-$SESSION_ID.json"
   note "registered $RUNTIME session $SESSION_ID artifact: $ARTIFACT"
+  apply_item_thresholds
   # SessionStart hooks fire before the runtime writes its first transcript
   # bytes — a missing/empty artifact at register time is expected, not an error.
   if [ ! -s "$ARTIFACT" ]; then
@@ -1030,6 +1065,7 @@ cmd_register() {
 
 cmd_record() {
   resolve_session
+  apply_item_thresholds
   # Record-file mtime = time of last measured activity: register's 7-day
   # `-mtime +7` purge must never collect a live, record-ing session's record
   # (R9). `record` at boundaries is the standing workspace discipline, so
@@ -1162,6 +1198,7 @@ cmd_close() {
 
 cmd_watch() {
   resolve_session
+  apply_item_thresholds
   note "watching $RUNTIME session every ${INTERVAL}s; threshold=$THRESHOLD warn=$WARN"
   local prev="OK" rc
   while true; do
@@ -1178,7 +1215,7 @@ cmd_watch() {
 }
 
 case "$COMMAND" in
-  check) resolve_session; emit_check ;;
+  check) resolve_session; apply_item_thresholds; emit_check ;;
   register) cmd_register ;;
   record) cmd_record ;;
   watch) cmd_watch ;;

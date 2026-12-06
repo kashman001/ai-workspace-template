@@ -227,6 +227,22 @@ model that degraded in the probe), or when Claude Code runs with
 `CLAUDE_CODE_DISABLE_1M_CONTEXT=1` or behind a gateway capped at 200K
 (compaction is back near 200K).
 
+How the per-item file combines with the shared one. For each value:
+environment variable > `work/<item>/context-budget.env` > `context-budget.env`
+> built-in default (STOP 200000; WARN 80% of STOP). An item file that sets
+STOP also sets WARN: if it gives no WARN, WARN is 80% of that STOP, not the
+shared 160000. So this one line in an item file
+
+```sh
+CONTEXT_DUMB_ZONE_TOKENS=150000
+```
+
+gives WARN 120000 / STOP 150000. An item file that sets only WARN keeps the
+shared STOP. The item file takes effect once the session is bound to the item
+(`register --project <item>`, the first action of every launcher). A session
+the `SessionStart` hook registered without a project is on the shared pair
+until then. Sub-agents are graded on their parent session's item.
+
 Claude Code can also enforce this: set `CONTEXT_BLOCK_AUTOCOMPACT=1` (global
 or per-item `context-budget.env`, or the environment) and the `PreCompact`
 hook (`scripts/hooks/context-budget-precompact-hook.sh`, matcher `auto`)
@@ -234,7 +250,7 @@ blocks auto-compaction while the session owns a work item, telling it to roll
 over. Off by default — a session that ignores STOP then hits the model's
 window instead of compacting. Manual `/compact` is never blocked.
 
-One shared pair for all sessions and roles — per-role thresholds were
+One pair per work item, shared by default — per-role thresholds were
 considered and ruled YAGNI (2026-08-06): thresholds encode where the model
 degrades, roles differ only in the *response* to crossing. Revisit only if
 dispatch records show mid-task `ROLLOVER_NEEDED` closures clustering in one
@@ -298,8 +314,8 @@ supervisor's own bootstrap depends on it.
 `work/<project>/context-budget.env` may set `ROLLOVER_RELAUNCH` (and/or
 `ROLLOVER_RUNTIME`) for that work item alone. Precedence in every script:
 explicit environment variable > per-item file > global `context-budget.env` >
-built-in default (`off`). Only the relaunch knobs are read per-item; WARN/STOP
-thresholds stay workspace-global. A registered codex session relaunches a codex
+built-in default (`off`). The same file can also set WARN/STOP (see
+"Thresholds"). A registered codex session relaunches a codex
 successor whatever `ROLLOVER_RUNTIME` says.
 
 ## The session record

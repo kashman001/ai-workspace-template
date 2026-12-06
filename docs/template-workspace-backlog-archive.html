@@ -2676,6 +2676,7 @@
       <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">context-budget.env · docs/context-budget.md</span></h3>
     <p><span class="k">Evidence</span> &mdash; <code>work/context-decay/threshold-research.md</code>: Claude Code 2.1.337 compacts 1M-window models near 367K, not ~200K; a live probe found no recall drop for Opus/Sonnet 5.5 from 50K to 300K (Haiku 5.5 slipped from 150K); sessions here start at 50&ndash;58K.</p>
     <p><span class="fix">Fixed:</span> 2026-12-06 (s23, user decision). WARN 160K / STOP 200K; the bound is restated as &ldquo;STOP plus overshoot below the lowest auto-compact trigger among runtimes in use&rdquo;; 120K/150K documented as the per-item override for Haiku and 200K-window setups. CONTEXT.md, explainer chart, structure guide, zoom model, session-rollover skill and script fallbacks follow.</p>
+    <p><span class="fix">Follow-up:</span> 2026-12-06 (PR #79 review). The per-item override was documented but no script read it. Now real: <code>context-budget.sh</code> reads WARN/STOP from <code>work/&lt;item&gt;/context-budget.env</code> for the item a session is bound to (an item STOP also owns WARN, 80% when unset), and <code>fleet.sh children</code> takes the parent&rsquo;s pair from the measurer. Tests: registry PT1&ndash;PT15 + H1, fleet-children F1&ndash;F3.</p>
   </div>
   </div>
 

@@ -41,17 +41,10 @@ WORKSPACE_ROOT="$(resolve_workspace_root "$(dirname "$0")/..")"
 STATE_DIR="$WORKSPACE_ROOT/.context-budget"
 MEASURER="$WORKSPACE_ROOT/scripts/context-budget.sh"
 
-# Thresholds: explicit env > context-budget.env > built-in default, the
-# measurer's precedence, so a child is graded on the same scale as its parent.
-EXPLICIT_TOTAL="${CONTEXT_DUMB_ZONE_TOKENS:-}"
-EXPLICIT_WARN="${CONTEXT_DUMB_ZONE_WARN_TOKENS:-}"
-if [ -f "$WORKSPACE_ROOT/context-budget.env" ]; then
-  . "$WORKSPACE_ROOT/context-budget.env" >/dev/null 2>&1 || true
-fi
-[ -n "$EXPLICIT_TOTAL" ] && CONTEXT_DUMB_ZONE_TOKENS="$EXPLICIT_TOTAL"
-[ -n "$EXPLICIT_WARN" ] && CONTEXT_DUMB_ZONE_WARN_TOKENS="$EXPLICIT_WARN"
-THRESHOLD="${CONTEXT_DUMB_ZONE_TOKENS:-200000}"
-WARN="${CONTEXT_DUMB_ZONE_WARN_TOKENS:-$(( THRESHOLD * 80 / 100 ))}"
+# Thresholds: none of its own. `children` takes threshold=/warn= from the
+# measurer's check line for the parent session, so a child is graded on the
+# parent's scale, per-item file included (parse_scale).
+THRESHOLD=""; WARN=""
 
 COMMAND=""; RUNTIME="auto"; ARTIFACT=""; PROJECT=""; QUIET=0
 PARENT_SESSION=""; AGENT_ID=""; ALL=0
@@ -113,10 +106,17 @@ resolve_own_session() {
   [ "$RUNTIME" = "auto" ] || set -- "$@" --runtime "$RUNTIME"
   [ -z "$ARTIFACT" ] || set -- "$@" --transcript "$ARTIFACT"
   [ "$QUIET" -eq 0 ] || set -- "$@" --quiet
+  [ -z "$PROJECT" ] || set -- "$@" --project "$PROJECT"
   line=$("$MEASURER" check "$@") || rc=$?
   { [ "$rc" -ne 3 ] && [ -n "$line" ]; } || exit 3
   RUNTIME="${line#runtime=}"; RUNTIME="${RUNTIME%% *}"
   ARTIFACT="${line##* artifact=}"
+  parse_scale "$line"
+}
+
+parse_scale() {  # $1 = a measurer check line -> THRESHOLD, WARN
+  THRESHOLD="${1##* threshold=}"; THRESHOLD="${THRESHOLD%% *}"
+  WARN="${1##* warn=}"; WARN="${WARN%% *}"
 }
 
 claude_child_measure() {
@@ -149,6 +149,12 @@ cmd_children() {
     ARTIFACT=$(jq -r '.artifact // empty' "$prec")
     [ -n "$ARTIFACT" ] && [ -f "$ARTIFACT" ] \
       || die "children: no artifact on record for parent $PARENT_SESSION"
+    # The parent's scale (its item's thresholds). Exit 0/1/2 is the parent's
+    # own budget, irrelevant here; 3 means no answer.
+    local line rc=0
+    line=$("$MEASURER" check --session-id "$PARENT_SESSION" --quiet) || rc=$?
+    { [ "$rc" -ne 3 ] && [ -n "$line" ]; } || exit 3
+    parse_scale "$line"
   else
     resolve_own_session
   fi

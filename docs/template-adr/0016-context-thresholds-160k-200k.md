@@ -70,6 +70,10 @@ Claude Code with the 1M window off or behind a 200K gateway.
   this decision.
 - Re-measure when the workspace adopts a new model generation. The probe in
   `work/context-decay/threshold-probe/` reruns with `run.sh <model> <size>`.
+- 2026-12-06: when this was written, no script read WARN/STOP from a work item's
+  `context-budget.env`, so the per-item override named above did not yet work (PR #79
+  review). It was made real afterwards: `context-budget.sh` reads the file of the item a
+  session is bound to, and `fleet.sh` grades sub-agents on their parent's item.
 
 ## Provenance
 
