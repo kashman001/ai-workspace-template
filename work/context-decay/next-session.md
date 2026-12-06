@@ -12,7 +12,7 @@ Standing rule: everything must work on macOS, Linux and Windows (Windows = WSL).
 
 Ask the user which to take (one question at a time):
 
-1. Push local main (see Open items 1) — the user runs it.
+1. PR #78 (`deliver/main-s21`, s15–s21) — review/merge is the user's; then `git fetch` and confirm main matches origin.
 2. Backlog **L121** (real WSL testing): add the GitHub Actions `windows-latest` +
    `Vampire/setup-wsl` job? Costs CI minutes (Windows bills 2×) — the user's call.
    If yes: run the suites from the WSL home and from a `/mnt/c` checkout with
@@ -34,14 +34,14 @@ Commit locally only. Never push, merge, or delete branches.
 
 ## Open items (user-gated)
 
-1. USER ACTION: push local main (`git push origin main:deliver/main-s16 && gh pr create --base main --head deliver/main-s16 --fill`).
+1. USER ACTION: review and merge PR #78.
 2. USER ACTION: the other machine needs `git reset --hard origin/main` + a git config email change.
 3. Gemini live-response verification needs a user `GEMINI_API_KEY`.
 4. Drift sweep WARN: TADR-0009 names the removed `scripts/hooks/rollover-clear-seed.sh` (ADR history — a person decides whether to annotate it).
 
 ## State snapshot
 
-Branch `main`, ~22 commits ahead of origin/main, nothing pushed. Linux gate:
+Branch `main`, delivered as PR #78 (`deliver/main-s21`), not yet merged. Linux gate:
 `scripts/linux-suites.sh <C.UTF-8|POSIX> [test-file ...]` (git-add new files first).
 
 ## First actions
