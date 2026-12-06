@@ -167,7 +167,7 @@ Mark each line pass, fail or not run, with what was seen.
 | 3 | iPad, Tailscale on: open the pairing link in Safari. VS Code loads and shows the host's files. |pass (2026-12-06): pairing link via `rex open` → Open in Safari; VS Code loaded the host's files. |
 | 4 | iPad: View: Toggle Terminal; `hostname` prints the host; typing and paste work. |pass (2026-12-06): `hostname` printed KashifsMBPM5Max. |
 | 5 | iPad: install an extension; it appears under `~/.vscode-server/extensions` on the host. |pass (2026-12-06): Rainbow CSV installed from the iPad → `~/.vscode-server/extensions/mechatroner.rainbow-csv-3.24.1`. |
-| 6 | iPad: close the tab, open the plain address again: signed in without the token. | |
+| 6 | iPad: close the tab, open the plain address again: signed in without the token. |pass (2026-12-06): plain address in a new Safari tab opened VS Code signed in, in the last-opened folder. |
 | 7 | iPad, Rex terminal on the host: `rcode .` opens Rex's in-app browser on that folder; **Open in Safari** shows VS Code in Safari in the same folder. `rcode --print .` only prints. |pass (2026-12-06): no `tkn=` in the address; Safari opened the folder `rcode` ran in, already signed in. `--print` not run by hand. |
 | 8 | Host: quit the Rex app completely. The iPad's VS Code tab still works. Reopen Rex: sessions intact. | |
 | 9 | Host: quit desktop VS Code. The iPad's VS Code tab still works. | |
