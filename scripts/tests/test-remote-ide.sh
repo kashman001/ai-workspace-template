@@ -326,6 +326,7 @@ OS=Linux ride down --purge; assert_nofile "Linux purge removes the unit" "$UNIT"
 fresh; touch "$ST/serve-denied"; OS=Linux ride up --accept-license
 assert_eq "Linux serve access denied exits 1" "$RC" 1
 assert_contains "prints the operator line" "$OUT" "sudo tailscale set --operator="
+assert_absent "access denied: runs no sudo" "$(cat "$ST/calls.log")" "sudo"
 fresh; OS=WSL ride up --accept-license
 assert_eq "WSL up exits 1" "$RC" 1; assert_contains "WSL points at the runbook" "$OUT" "docs/runbooks/remote-ide.md"
 
