@@ -220,7 +220,7 @@ Code compacts 1M-window models near 367K; Codex reportedly near 245K.
 Raised from 120K/150K on 2026-12-06. A live recall probe found no drop for
 Opus 5.5 or Sonnet 5.5 between 50K and 300K, sessions here already spend
 50–58K just starting, and the old 150K < ~200K constraint lapsed when Claude
-Code moved to 1M windows. Evidence and its limits:
+Code moved to 1M windows. Decision: TADR-0016; evidence and its limits:
 `work/context-decay/threshold-research.md`. **Keep the old 120000/150000 in a
 per-item `context-budget.env`** when the session model is Haiku 5.5 (the only
 model that degraded in the probe), or when Claude Code runs with
