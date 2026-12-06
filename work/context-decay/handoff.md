@@ -39,22 +39,3 @@ Learnings:
 - Copilot (1.0.121) splits a chained shell command and checks each part against `--allow-tool` rules; read-only parts (git status, grep, head, echo, `[`, `rc=$?`) need no rule; `printf` and `exit` do. The permission request lists the flagged parts (`.data.permissionRequest.commands`).
 
 Inbox: none closed
-
-# Session Handoff — 13 (2026-12-05) (session #13: V9d run 2 Copilot CLI PASS (attended); workspace-script approvals for Copilot)
-
-**Summary.** V9d run 2 done with the user at a terminal. False start: `--reset-cap --reopen` left run 1b's staged codex command, so `--runtime copilot-cli` launched codex (#5, user Ctrl-C'd). Real run #6 → #7 → cap, no `broken`: copilot-cli registration, threshold=2000 env (s12 fix), turn-end kill (windows closed on their own) and terminal restore (s12 fix) all confirmed live. User approved 18 Copilot prompts; transcripts showed 16 were plain "Yes" — Copilot DOES persist approvals saved as "don't ask again in this repo" (`~/.copilot/permissions-config.json`). User asked to pre-approve all workspace scripts, scoped to the workspace: (1) launcher passes `--allow-tool shell(scripts/<name>:*)` per executable in scripts/ (rules cannot glob — probed); (2) `.github/hooks/workspace-scripts.json` preToolUse hook answers `allow` for a lone `scripts/<name>` call (undocumented by Copilot; probed live with a denied control; chains stay silent). Merged to local main (`ef460ff`). run-checks 49/49.
-
-**Repos worked on.** This repo: `scripts/launch-next-session.sh`, `scripts/hooks/copilot-allow-workspace-scripts.sh`, `.github/hooks/workspace-scripts.json`, tests `test-launch-next-session.sh` (P5b–d), `test-copilot-allow-hook.sh` (new), `docs/context-budget.md` support matrix, `work/v9d-chain-probe/results.md` ("Run 2").
-
-**Decisions.** decisions.md s13 entries (allow-list over attended/allow-all; repo hook over seeding permissions-config.json).
-
-**Current state.** main = local, 16 ahead of origin (push is the user's call). PR #75 untouched this session. Run 3 (live chain with the fixes) not done.
-
-**Open questions.** `--runtime` silently ignored when a command is already staged (session-loop bootstrap only) — not fixed. launch-next-session.sh env clobber (s12 open item) unchanged.
-
-**Suggested skills.** tdd for any fix; none for Run 3 (runbook).
-
-Inbox: none closed.
-
-Learnings:
-- Copilot CLI: `--allow-tool` rules cannot glob a command path; preToolUse `{"permissionDecision":"allow"}` is honoured though undocumented; `copilot -p` denies unapproved tools, which makes it a cheap non-tty permission probe.

@@ -15,7 +15,7 @@ shipped system itself lives in `scripts/context-budget.sh`,
   reference doc `docs/context-budget.md`.
 - **Start here:** `next-session.md` (launcher), then the top block of
   `handoff.md` (ledger). Convention: `docs/work-directory-conventions.md`.
-- **Status:** active — V9d probe done; delivery PRs #75/#76 pending (see the launcher).
+- **Status:** active — V9d probe done; PRs #75/#76 merged (s15); open items in the launcher.
 
 Other files: `context-decay-spec.md` (implemented spec — do not reload),
 `decisions.md` (Tier-2 decision notes), `research/` (session-pinning research

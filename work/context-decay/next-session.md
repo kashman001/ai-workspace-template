@@ -9,9 +9,11 @@
 
 **START HERE (s16): no delivery pending except 2 small local commits; pick from open items with the user.**
 
-1. Local main is ahead of `origin/main` by the s15 commits (backlog row + work-item records).
-   `origin/main` is protected — delivery is a PR from a branch (`git push origin main:<branch>`,
-   `gh pr create`). Pushing/opening the PR is the user's call: ask once.
+1. The s15 commits went up as **PR #77** (`deliver/main-s15`). If still open: `gh pr checks 77`,
+   report, merging is the user's call; after merge `git pull --ff-only origin main`.
+   For any later local commits: `origin/main` is protected, so deliver via
+   `git push origin main:<branch>` then `gh pr create --base main --head <branch>` (the `--head`
+   is required — the checkout stays on `main`). Pushing/opening a PR is the user's call: ask once.
 2. Then ask the user which open item (below) to take, if any. One question at a time.
 3. Optional, only if the user wants it: live run 4 of the V9d probe to see the printf/exit rules
    remove the last prompt (`work/v9d-chain-probe/` runbook "Run 2" commands; `--reset-cap --reopen` first).
@@ -47,7 +49,7 @@ pursue or close is pending. Don't start it unasked.
 
 ## State snapshot
 
-Branch `main`, clean tree, ahead of origin/main by the s15 commits. Only local branch: main;
+Branch `main`, clean tree; s15 commits on PR #77 (`deliver/main-s15`). Only local branch: main;
 no extra worktrees. v9d-chain-probe at cap, `staged` = #10. `ROLLOVER_RELAUNCH=manual`.
 
 ## First actions
