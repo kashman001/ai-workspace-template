@@ -166,7 +166,7 @@ Mark each line pass, fail or not run, with what was seen.
 | 2 | From another device on the same Wi-Fi, `curl http://<host LAN address>:18000/` is refused. |pass (2026-12-06): from kashifs-m4promini, `curl http://192.168.50.192:18000/` → connection refused (curl exit 7); the tailnet HTTPS address → 403 (token required). |
 | 3 | iPad, Tailscale on: open the pairing link in Safari. VS Code loads and shows the host's files. |pass (2026-12-06): pairing link via `rex open` → Open in Safari; VS Code loaded the host's files. |
 | 4 | iPad: View: Toggle Terminal; `hostname` prints the host; typing and paste work. |pass (2026-12-06): `hostname` printed KashifsMBPM5Max. |
-| 5 | iPad: install an extension; it appears under `~/.vscode-server/extensions` on the host. | |
+| 5 | iPad: install an extension; it appears under `~/.vscode-server/extensions` on the host. |pass (2026-12-06): Rainbow CSV installed from the iPad → `~/.vscode-server/extensions/mechatroner.rainbow-csv-3.24.1`. |
 | 6 | iPad: close the tab, open the plain address again: signed in without the token. | |
 | 7 | iPad, Rex terminal on the host: `rcode .` opens Rex's in-app browser on that folder; **Open in Safari** shows VS Code in Safari in the same folder. `rcode --print .` only prints. |pass (2026-12-06): no `tkn=` in the address; Safari opened the folder `rcode` ran in, already signed in. `--print` not run by hand. |
 | 8 | Host: quit the Rex app completely. The iPad's VS Code tab still works. Reopen Rex: sessions intact. | |
