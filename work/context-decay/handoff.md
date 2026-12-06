@@ -6,20 +6,20 @@ next" belongs in next-session.md, NOT here.
 Convention: docs/work-directory-conventions.md.
 -->
 
-# Session Handoff — 15 (2026-12-05) (session #15: PRs #76 + #75 merged; local cleanup; explainer copies retired)
+# Session Handoff — 15 (2026-12-05) (session #15: PRs #76, #75, #77 merged; local cleanup; explainer copies retired; checkpoint)
 
-**Summary.** Both PRs green (run-checks, secret-scan, Sourcery); user had the session merge them: #76 then #75 (merge commits 7f6ce84, 76f8873); local main fast-forwarded. `fix/session-lock-noclobber` (005f835) checked against main: lock fix superseded by M54/M55 (owner-named lock, stronger), its L105 card collides with main's L105; only unique content was the 2026-11-10 PR #69 backlog change-log row — salvaged (8a43229), branch deleted. All 12 other local branches (0 commits off origin/main) deleted with `git branch -d`; 3 clean worktrees removed. Explainer: claude.ai artifact `2e5a65d1…` deleted (user-confirmed), `context-decay-explainer.html` removed; `docs/context-budget-explainer.html` is the only copy (README updated).
+**Summary.** Both PRs green (run-checks, secret-scan, Sourcery); user had the session merge them: #76 then #75 (merge commits 7f6ce84, 76f8873); local main fast-forwarded. `fix/session-lock-noclobber` (005f835) checked against main: lock fix superseded by M54/M55 (owner-named lock, stronger), its L105 card collides with main's L105; only unique content was the 2026-11-10 PR #69 backlog change-log row — salvaged (8a43229), branch deleted. All 12 other local branches (0 commits off origin/main) deleted with `git branch -d`; 3 clean worktrees removed. Explainer: claude.ai artifact `2e5a65d1…` deleted (user-confirmed), `context-decay-explainer.html` removed; `docs/context-budget-explainer.html` is the only copy (README updated). The s15 commits went up as **PR #77** (`deliver/main-s15`); Sourcery's 3 findings fixed (35a1279: stale README status line, launcher `gh pr create` lacked `--head`, ledger held 3 blocks → block 13 archived) and replied; green; merged on the user's go (a94e39b). Checkpoint: `docs/operational-knowledge.md` gained the zsh `path` trap and the `--head` note on the protected-main entry; `work/README.md` board regenerated.
 
 **Decisions.** Salvage the row, drop the branch (commit trailer 8a43229). Retire both explainer copies — user choice.
 
-**Current state.** Local main = origin/main + 2 local commits (8a43229 backlog row; s15 rollover commit). Main is protected: delivering them needs a PR (user's call). Remote branches untouched (user chose local-only cleanup).
+**Current state.** Local main = origin/main (a94e39b) + 1 local checkpoint commit (ops-knowledge, board, ledger, launcher) — undelivered; needs a PR (user's call). Remote branches untouched (user chose local-only cleanup); `deliver/main-s15` left on origin. Drift sweep: one WARN, `docs/template-adr/0009-clear-based-rollover-relaunch.md` names removed `scripts/hooks/rollover-clear-seed.sh` (ADR history — a person decides).
 
-**Open questions.** Deliver the 2 local commits via PR? Optional V9d run 4. Watch-mode rollover-cost verdict still pending.
+**Open questions.** Deliver the checkpoint commit via PR? Which open item next? Optional V9d run 4. Watch-mode rollover-cost verdict still pending.
 
 **Suggested skills.** none special.
 
 Learnings:
-- none new.
+- zsh (the agent Bash tool's shell here) ties `path` to `PATH`: a loop variable named `path` makes every later command `not found`. Recorded in `docs/operational-knowledge.md`.
 
 # Session Handoff — 14 (2026-12-05) (session #14: V9d run 3 Copilot PASS; printf/exit fix; PR #75 pushed + replied; local main delivered as PR #76)
 

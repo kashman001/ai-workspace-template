@@ -621,5 +621,18 @@ violations`): the ruleset on `main` requires a pull request and passing
 status checks, and blocks force-push and deletion
 (`gh api repos/<owner>/<repo>/rules/branches/main --jq '.[].type'`). To ship
 local main, push it to a branch (`git push origin main:refs/heads/deliver/<name>`)
-and open a PR; after it merges, `git pull --ff-only` (or merge) in the main
+and open a PR with `gh pr create --base main --head deliver/<name>` (the
+checkout stays on `main`, so without `--head` it targets the wrong branch);
+after it merges, `git pull --ff-only` (or merge) in the main
 checkout before the next delivery.
+
+## zsh: a shell variable named `path` wipes `PATH`
+
+**Last confirmed:** 2026-12-05
+
+The agent Bash tool runs zsh on macOS. In zsh, lowercase `path` is an array
+tied to `PATH`, so `path=$(...)` inside a loop replaces the command search
+path and every later command fails with `command not found` (seen:
+`for id in ...; do path=$(gh api ...); ...` → `command not found: gh`). Use
+another name (`f`, `file`). Same tie for `cdpath`, `fpath`, `manpath`;
+`status` is read-only in zsh (assignment errors). Bash scripts (`#!/usr/bin/env bash`) are unaffected.
