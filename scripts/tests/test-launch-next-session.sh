@@ -145,6 +145,11 @@ out=$(as_me --runtime gemini --dry-run 2>&1)
 assert_contains "P4: gemini -i argv" "$out" "gemini -i"
 out=$(as_me --runtime copilot --dry-run 2>&1)
 assert_contains "P5: copilot -i argv" "$out" "copilot -i"
+# Copilot approvals are per command; a chain must not stop on a workspace script.
+assert_contains "P5b: copilot allows each workspace script" "$out" "--allow-tool shell\(scripts/context-budget.sh:\*\) shell\(scripts/launch-next-session.sh:\*\)"
+assert_not_contains "P5c: no rule for a subdirectory" "$out" "scripts/lib"
+out=$(as_me --runtime codex --dry-run 2>&1)
+assert_not_contains "P5d: no --allow-tool off copilot" "$out" "--allow-tool"
 
 # ---------------------------------------------------------------------------
 echo "S: schema_mismatch"
