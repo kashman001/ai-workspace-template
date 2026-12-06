@@ -147,6 +147,9 @@ echo "== up (macOS)"
 fresh; ride up --accept-license
 assert_eq "up exits 0" "$RC" 0
 assert_file "licence acceptance recorded" "$CONF/license-accepted"
+assert_eq "licence record mode 600" "$(mode_of "$CONF/license-accepted")" "-rw-------"
+assert_eq "log file pre-created mode 600 (it holds the token once)" "$(mode_of "$TMP/home/Library/Logs/remote-ide/serve-web.log")" "-rw-------"
+assert_eq "log folder mode 700" "$(mode_of "$TMP/home/Library/Logs/remote-ide")" "drwx------"
 T="$(token)"
 case "$T" in *[!0-9a-f]*) bad "token is lowercase hex" ;; *) [ "${#T}" -eq 64 ] && ok "token is 64 hex chars" || bad "token length ${#T}" ;; esac
 assert_eq "token file mode 600" "$(mode_of "$CONF/connection-token")" "-rw-------"

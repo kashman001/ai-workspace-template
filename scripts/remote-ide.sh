@@ -277,7 +277,9 @@ svc_install() {  # write the service file; (re)load it when new or changed
   if [ "$HOST_OS" = Darwin ]; then content="$(plist_content)" || exit $?; else content="$(unit_content)" || exit $?; fi
   [ -f "$SERVICE_FILE" ] && [ "$(cat "$SERVICE_FILE")" = "$content" ] && changed=0
   if [ "$HOST_OS" = Darwin ]; then
-    [ "$DRY" -eq 1 ] || { mkdir -p "$LOG_DIR" && chmod 700 "$LOG_DIR"; }
+    # launchd creates the log with mode 644 and the server prints the token in it once:
+    # create it ourselves, 600 in a 700 folder (launchd keeps an existing file's mode).
+    [ "$DRY" -eq 1 ] || { mkdir -p "$LOG_DIR" && chmod 700 "$LOG_DIR" && touch "$LOG_DIR/serve-web.log" && chmod 600 "$LOG_DIR/serve-web.log"; }
     if [ "$changed" -eq 1 ]; then
       write_file "$SERVICE_FILE" 644 "$content" || die "could not write $SERVICE_FILE" 1
       svc_loaded && run launchctl bootout "$GUI/$LABEL" >/dev/null 2>&1
@@ -342,7 +344,7 @@ cmd_up() {
   # writes start here
   if [ ! -f "$LICENSE_FILE" ]; then
     if [ "$DRY" -eq 1 ]; then echo "would record licence acceptance in $LICENSE_FILE"
-    else (umask 077; mkdir -p "$CONF") && chmod 700 "$CONF" && echo "accepted $LICENSE_URL on $(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$LICENSE_FILE"; fi
+    else (umask 077; mkdir -p "$CONF" && echo "accepted $LICENSE_URL on $(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$LICENSE_FILE") && chmod 700 "$CONF"; fi
   fi
   if [ ! -f "$TOKEN_FILE" ]; then
     if [ "$DRY" -eq 1 ]; then echo "would create the token file $TOKEN_FILE (mode 600)"; else write_token; fi
