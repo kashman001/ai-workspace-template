@@ -7,29 +7,18 @@
 
 ## Mission
 
-**START HERE (s15): land the two delivery PRs, then settle the leftovers.**
-`origin/main` is protected (PR + status checks; direct push is refused —
-`docs/operational-knowledge.md`, last entry). Local main went up as branch
-`deliver/main-s14`, **PR #76** (25 commits: Codex pid/turn-end fixes, Copilot approvals incl.
-printf/exit, work-item records). **PR #75** is the explainer page. 5 work-item commits ride on both;
-either merge order is clean.
+**START HERE (s16): no delivery pending except 2 small local commits; pick from open items with the user.**
 
-1. Check CI: `gh pr checks 76`, `gh pr checks 75`. A failure → fix on the PR branch
-   (for #76 commit on local main, then `git push origin main:deliver/main-s14`). Reproduce Linux
-   failures per `docs/operational-knowledge.md` → "BSD-only idioms".
-2. Merging is the user's call: report both PRs' check status and ask once
-   ("merge #76 then #75?"). After merges: `git pull --ff-only origin main` in the main checkout.
-3. Then ask the user, one question at a time:
-   a. `fix/session-lock-noclobber` (005f835, local only) conflicts with origin/main and looks
-      superseded by PRs #73/#74 — discard?
-   b. Delete ~12 stale local branches + 3 worktrees under `.claude/worktrees/` (doc-review-skill,
-      stage4, tir-s2)? None holds anything off origin (s14 inventory, ledger block 14).
-   c. Retire the claude.ai explainer artifact + `context-decay-explainer.html`, or keep in sync?
-4. Optional, only if the user wants it: live run 4 of the V9d probe to see the printf/exit rules
-   remove the last prompt (runbook "Run 2" commands; `--reset-cap --reopen` first).
+1. The s15 commits went up as **PR #77** (`deliver/main-s15`). If still open: `gh pr checks 77`,
+   report, merging is the user's call; after merge `git pull --ff-only origin main`.
+   For any later local commits: `origin/main` is protected, so deliver via
+   `git push origin main:<branch>` then `gh pr create --base main --head <branch>` (the `--head`
+   is required — the checkout stays on `main`). Pushing/opening a PR is the user's call: ask once.
+2. Then ask the user which open item (below) to take, if any. One question at a time.
+3. Optional, only if the user wants it: live run 4 of the V9d probe to see the printf/exit rules
+   remove the last prompt (`work/v9d-chain-probe/` runbook "Run 2" commands; `--reset-cap --reopen` first).
 
-**No human in the loop:** do step 1 (and CI fixes), record the status in the ledger, stop with the
-merge question open. Never merge, push to main, or delete branches unattended.
+**No human in the loop:** record status in the ledger and stop. Never merge, push to main, or delete branches unattended.
 
 **Watch mode** (background): rollover-cost verdict in `savings-validation-2026-09-10.md`;
 pursue or close is pending. Don't start it unasked.
@@ -37,7 +26,7 @@ pursue or close is pending. Don't start it unasked.
 ## Read these, in order
 
 1. This file.
-2. TOP block of `handoff.md` (session #14) — includes the undelivered inventory.
+2. TOP block of `handoff.md` (session #15).
 
 ## Do NOT reload
 
@@ -45,9 +34,9 @@ pursue or close is pending. Don't start it unasked.
   `trim-estimates.md` — reference only.
 - Gemini auth on this machine — settled dead ends (`docs/operational-knowledge.md`).
 - Turn-1/standing-context trims — declined by user 2026-08-07.
-- Copilot permission design — settled (decisions.md s13 + s14): rules per script + printf/exit;
-  hook allows lone script calls. Don't re-probe.
-- PR #75 review comments — all 12 replied (s14); drafts in `pr75-replies.md`.
+- Copilot permission design — settled (decisions.md s13 + s14). Don't re-probe.
+- Explainer: `docs/context-budget-explainer.html` is the only copy; the artifact is deleted.
+- Local branch/worktree cleanup — done s15; remote branches deliberately left.
 
 ## Open items
 
@@ -56,17 +45,16 @@ pursue or close is pending. Don't start it unasked.
 3. Hand-started Copilot sessions (hook only) still prompt on chained commands.
 4. USER ACTION: the other machine needs `git reset --hard origin/main` + a git config email change.
 5. Gemini live-response verification — needs a user `GEMINI_API_KEY`.
-6. Not inventoried: ~28 other `origin/*` branches.
+6. Not inventoried: ~28 `origin/*` branches (user chose local-only cleanup in s15).
 
 ## State snapshot
 
-Branch `main` (local) = `origin/deliver/main-s14` (PR #76), including the s14 rollover commit.
-Clean tree. v9d-chain-probe
-at cap, `staged` = #10. `ROLLOVER_RELAUNCH=manual`.
+Branch `main`, clean tree; s15 commits on PR #77 (`deliver/main-s15`). Only local branch: main;
+no extra worktrees. v9d-chain-probe at cap, `staged` = #10. `ROLLOVER_RELAUNCH=manual`.
 
 ## First actions
 
 1. `scripts/context-budget.sh register --project context-decay`.
 2. `scripts/inbox.sh list --project context-decay`; handle every pending entry first. A pending
    `steer` overrides START HERE: change your work to match it, and the next launcher you write.
-3. Mission step 1: `gh pr checks 76; gh pr checks 75`.
+3. `git fetch -q origin && git status -sb` — confirm the ahead count, then Mission step 1.

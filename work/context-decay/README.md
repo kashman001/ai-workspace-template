@@ -1,8 +1,8 @@
 # context-decay — measure each session's context from disk, warn early, roll over by handoff
 
-**Status:** Active — delivering: PR #76 (local main) and PR #75 (explainer) await CI + merge
+**Status:** Active — PRs #75/#76 merged; open items only (see `next-session.md`)
 
-**Explainer page:** https://claude.ai/artifact/6iz8kc1PYDvVNZ3fyNeYGK (private to owner) — the mechanism, the two doors, artifacts, and per-vendor cards. Local copy: `context-decay-explainer.html` (snapshot of live version 1796477842-a45b). Live slug `2e5a65d1-e007-44df-aec0-76f85711ac6c`: edit the local copy and republish it with publish_files, or edit live with edit_version and refresh the copy — never let them drift.
+**Explainer page:** `docs/context-budget-explainer.html` — the mechanism, the two doors, artifacts, and per-vendor cards. The only copy (the claude.ai artifact and the work-item snapshot were retired in s15).
 
 The workspace's **context-budget system**: measure every agent session's live
 context usage exactly from disk, warn before the ~150K "dumb zone", and roll
@@ -15,7 +15,7 @@ shipped system itself lives in `scripts/context-budget.sh`,
   reference doc `docs/context-budget.md`.
 - **Start here:** `next-session.md` (launcher), then the top block of
   `handoff.md` (ledger). Convention: `docs/work-directory-conventions.md`.
-- **Status:** active — V9d probe done; delivery PRs #75/#76 pending (see the launcher).
+- **Status:** active — V9d probe done; PRs #75/#76 merged (s15); open items in the launcher.
 
 Other files: `context-decay-spec.md` (implemented spec — do not reload),
 `decisions.md` (Tier-2 decision notes), `research/` (session-pinning research
