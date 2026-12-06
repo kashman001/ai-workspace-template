@@ -145,3 +145,12 @@ preToolUse hook alone; #9 was staged by the fixed launcher (`ps`: one `--allow-t
 come from compound commands in the skill text. Options (user's call): have the skill issue
 single commands, or let the hook allow chains made only of workspace scripts plus read-only
 builtins.
+
+**After run 3 (branch `fix/copilot-allow-exit-printf`, 463161e):** `copilot -p` probes (v1.0.121,
+macOS) with the launcher's rules: `script && script` and `script && git status && grep` ran
+unasked; `script; printf … "$?"` was denied until `shell(printf)` was added; the
+`rc=$?; [ … ] || exit "$rc"` chain was denied only for `exit` (the request lists it alone) until
+`shell(exit)` was added. `echo x > file` and `script > file` ran unasked with no rule, so a
+printf rule adds no write ability. Launcher now appends both rules (test P5e; green on macOS
+and ubuntu 24.04/26.04). Hand-started Copilot sessions (hook only) still prompt on any chain.
+Not yet seen live in a chain.
