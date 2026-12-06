@@ -611,3 +611,15 @@ without them (the ledger regex's `[—-]` needs a UTF-8 locale):
 
 Caught 2026-10-08: the first `checks` run (37884567606) failed `test-plan.sh`,
 `test-session-loop.sh`, and `test-context-budget-registry.sh` on these.
+
+## `origin/main` is protected — deliver local main through a PR
+
+**Last confirmed:** 2026-12-05
+
+`git push origin main` is refused (`push declined due to repository rule
+violations`): the ruleset on `main` requires a pull request and passing
+status checks, and blocks force-push and deletion
+(`gh api repos/<owner>/<repo>/rules/branches/main --jq '.[].type'`). To ship
+local main, push it to a branch (`git push origin main:refs/heads/deliver/<name>`)
+and open a PR; after it merges, `git pull --ff-only` (or merge) in the main
+checkout before the next delivery.

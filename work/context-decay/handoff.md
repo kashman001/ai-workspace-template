@@ -6,6 +6,25 @@ next" belongs in next-session.md, NOT here.
 Convention: docs/work-directory-conventions.md.
 -->
 
+# Session Handoff — 14 (2026-12-05) (session #14: V9d run 3 Copilot PASS; printf/exit fix; PR #75 pushed + replied; local main delivered as PR #76)
+
+**Summary.** V9d run 3 (Copilot CLI, user attended): #8 (hook only) → #9 (hook + `--allow-tool` rules) staged and capped cleanly; 5 prompts (run 2: 18), all compound commands. `copilot -p` probes found only `printf`/`exit` parts still flagged under the rules; the launcher now also allows both (463161e, test P5e; green on macOS + ubuntu 24.04/26.04 containers). PR #75: relaunch rows set to verified (9705330), branch pushed, all 12 Sourcery comments replied (drafts: `work/context-decay/pr75-replies.md`). User asked to push main: direct push refused (main protected: PR + status checks), so local main (25 commits incl. the merged printf/exit fix f5a4e85) went up as branch `deliver/main-s14`, **PR #76**.
+
+**Decisions.** printf/exit rules over hook chain-parsing — `decisions.md` (s14). Protected-main delivery route — `docs/operational-knowledge.md` (last entry).
+
+**Current state.** Local main = origin `deliver/main-s14` (PR #76, checks pending). PR #75 run-checks was pending at hand-off. Results: `work/v9d-chain-probe/results.md` "Run 3" + "After run 3". Support-matrix sentence updated in `docs/context-budget.md` ("copilot-cli — supervised").
+
+**Undelivered inventory (verified s14).** F: `fix/session-lock-noclobber` (005f835) conflicts with origin/main, likely superseded by PRs #73/#74 — ask the user before discarding. G/H: ~12 stale local branches + 3 worktrees under `.claude/worktrees/` (doc-review-skill, stage4, tir-s2) hold nothing off origin — cleanup is the user's call. Not checked: ~28 other `origin/*` branches.
+
+**Open questions.** Merge order #76 vs #75 (5 work commits overlap; either order is clean). Retire or keep the claude.ai explainer artifact + `context-decay-explainer.html` (launcher step 3, still unasked). Hand-started Copilot sessions still prompt on chains (hook only).
+
+**Suggested skills.** none special; `superpowers:verification-before-completion` before claiming CI green.
+
+Learnings:
+- Copilot (1.0.121) splits a chained shell command and checks each part against `--allow-tool` rules; read-only parts (git status, grep, head, echo, `[`, `rc=$?`) need no rule; `printf` and `exit` do. The permission request lists the flagged parts (`.data.permissionRequest.commands`).
+
+Inbox: none closed
+
 # Session Handoff — 13 (2026-12-05) (session #13: V9d run 2 Copilot CLI PASS (attended); workspace-script approvals for Copilot)
 
 **Summary.** V9d run 2 done with the user at a terminal. False start: `--reset-cap --reopen` left run 1b's staged codex command, so `--runtime copilot-cli` launched codex (#5, user Ctrl-C'd). Real run #6 → #7 → cap, no `broken`: copilot-cli registration, threshold=2000 env (s12 fix), turn-end kill (windows closed on their own) and terminal restore (s12 fix) all confirmed live. User approved 18 Copilot prompts; transcripts showed 16 were plain "Yes" — Copilot DOES persist approvals saved as "don't ask again in this repo" (`~/.copilot/permissions-config.json`). User asked to pre-approve all workspace scripts, scoped to the workspace: (1) launcher passes `--allow-tool shell(scripts/<name>:*)` per executable in scripts/ (rules cannot glob — probed); (2) `.github/hooks/workspace-scripts.json` preToolUse hook answers `allow` for a lone `scripts/<name>` call (undocumented by Copilot; probed live with a denied control; chains stay silent). Merged to local main (`ef460ff`). run-checks 49/49.
@@ -24,18 +43,3 @@ Inbox: none closed.
 
 Learnings:
 - Copilot CLI: `--allow-tool` rules cannot glob a command path; preToolUse `{"permissionDecision":"allow"}` is honoured though undocumented; `copilot -p` denies unapproved tools, which makes it a cheap non-tty permission probe.
-
-# Session Handoff — 12 (2026-12-05) (session #12: V9d codex PASS; three supervisor fixes merged to local main)
-
-**Summary.** V9d codex session #4 closed by itself (user confirmed), `rc=143`, after staging #5 cleanly, so the `b9e9198` turn-end kill works. Its `broken staged_invalid leg=lifetime` (59s < 60s) is a toy-session artifact; re-runs pass `--min-lifetime 0`. Fixes in `c2d3c9e`: (1) `session-loop.sh` sourced `context-budget.env` over exported `CONTEXT_DUMB_ZONE_*`, now captured/restored (test V2h); (2) the killed codex TUI left the terminal in mouse/raw mode (user saw it), and the supervisor now resets the terminal after each child; (3) `supervised` on EPERM (codex seatbelt blocks `kill -0` and `/bin/ps`) says "exists but cannot be checked", still exit 2 (test T20g). The "two checks disagree" finding was wrong: `--check` calls the same `supervised` but ran unsandboxed via the "always" approval. Support matrix in `docs/context-budget.md`: codex supervised verified live. Results are in `work/v9d-chain-probe/results.md` (commit `19af975`). run-checks all PASS. `fix/runtime-pid-outermost` was fast-forwarded into local main, which is 12 ahead of origin and NOT pushed.
-
-**Repos worked on.** This repo: scripts, tests, docs, work/v9d-chain-probe.
-
-**Open.** Copilot CLI run 2 (next); the terminal-reset fix has no live run yet; `launch-next-session.sh` has the same env-clobber pattern for the thresholds on the unsupervised path (not changed); PR #75 push + 12 replies; artifact keep/retire question.
-
-**Suggested skills.** `superpowers:receiving-code-review` for the PR #75 replies.
-
-Learnings:
-- Test codex sandbox behaviour directly with `codex sandbox -- bash -c '…'` (seatbelt, no model call).
-
-Inbox: none closed

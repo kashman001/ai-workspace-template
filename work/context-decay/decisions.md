@@ -91,3 +91,6 @@ Decision: leave the Codex and Copilot CLI cards' "Unattended chains supported" w
 
 ## 2026-12-05 — Copilot chains pre-approve workspace scripts (s13)
 Decision: the launcher passes `--allow-tool shell(scripts/<name>:*)` for each executable in scripts/, and a committed preToolUse hook (`.github/hooks/workspace-scripts.json`) allows a lone `scripts/<name>` call in every Copilot CLI session in the workspace. Rejected: leaving Copilot chains attended (18 prompts in V9d run 2); `--allow-all-tools` (any command unprompted); seeding `~/.copilot/permissions-config.json` from setup.sh (per-machine, undocumented format). Decided by the user.
+
+## 2026-12-05 — Copilot launcher also allows printf and exit (s14)
+Decision: after V9d run 3 (5 prompts, all compound commands), the launcher appends `--allow-tool shell(printf) shell(exit)`. `copilot -p` probes showed Copilot splits chains and checks each part; with the script rules, only `printf` and `exit` parts were flagged. A printf rule adds no write ability: `echo x > file` and `script > file` already run unasked. Rejected: widening the preToolUse hook to parse chains (security-sensitive shell parsing in bash; hand-started sessions still prompt on chains — open); rewriting skill text to avoid printf (the agent invented the pattern, no skill text to change).
