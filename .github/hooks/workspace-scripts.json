@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "type": "command",
+        "bash": "scripts/hooks/copilot-allow-workspace-scripts.sh",
+        "matcher": "bash",
+        "timeoutSec": 10
+      }
+    ]
+  }
+}

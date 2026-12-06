@@ -106,3 +106,17 @@ Gap: `--runtime` is silently ignored when a command is already staged — OPEN, 
 **Verdict:** Copilot CLI supervised chain mechanics PASS (staging, registration, thresholds,
 turn-end kill, terminal restore). Like codex, the first run needs command approvals; answering
 "don't ask again in this repo" makes them persist. Allow-list in the launcher: decision open.
+
+**Fix (branch `fix/copilot-allow-workspace-scripts`, user's call):** the launcher now starts
+Copilot with `--allow-tool shell(scripts/<name>:*)` for each executable file in `scripts/`
+(Copilot rules cannot glob: `shell(scripts/*:*)` was denied in a `copilot -p` probe). Rules
+last for that run only; nothing is saved to `~/.copilot`. Tests P5b–P5d. Live `copilot -p`
+with the generated 31 rules ran context-budget.sh, board.sh and check-ledger.py unprompted.
+File writes still prompt. Run 3 (live chain with the fix) not yet done.
+
+**Workspace-wide (user's call):** `.github/hooks/workspace-scripts.json` →
+`scripts/hooks/copilot-allow-workspace-scripts.sh`, a preToolUse hook answering
+`{"permissionDecision":"allow"}` for one lone call to an executable `scripts/<name>`
+(optional `2>&1`); silent otherwise. Probe: hook allow → `copilot -p` ran `scripts/plan.sh`;
+control without the hook → denied; a `; touch …` chain → denied, file not created.
+Tests: `scripts/tests/test-copilot-allow-hook.sh` (22). run-checks 49/49.
