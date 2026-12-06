@@ -11,6 +11,10 @@ context usage **exactly, from disk**, warns before the threshold, and rolls work
 over to a fresh session via a deliberate handoff instead of uncontrolled
 automatic compaction.
 
+New to this? The rendered explainer
+[`context-budget-explainer.html`](context-budget-explainer.html) shows the
+whole loop in three figures; this file stays the reference.
+
 Pieces: `scripts/context-budget.sh` (the measurer: `check`, `register`,
 `record`, `release`, `close`, `supervised`, `watch`) ·
 `scripts/launch-next-session.sh` (the launcher: gates, then launch or stage
