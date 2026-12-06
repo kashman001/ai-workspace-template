@@ -2,12 +2,15 @@
 
 Run in a normal terminal (needs a tty), from the workspace root.
 
+The probe thresholds are set per command, never `export`ed: an exported value
+leaks into anything started later from that shell (s17: `code .` gave VS Code
+threshold=2000, so every agent chat there hit STOP and tried to roll over).
+
 ## Run 1 — Codex
 ```sh
 cd ~/Developer/experiments/ai-workspace-template
-export CONTEXT_DUMB_ZONE_WARN_TOKENS=1000 CONTEXT_DUMB_ZONE_TOKENS=2000
-scripts/session-loop.sh v9d-chain-probe --runtime codex --max-sessions 2 --reset-cap   # resets the budget and EXITS
-scripts/session-loop.sh v9d-chain-probe --runtime codex --max-sessions 2   # the real run
+CONTEXT_DUMB_ZONE_WARN_TOKENS=1000 CONTEXT_DUMB_ZONE_TOKENS=2000 scripts/session-loop.sh v9d-chain-probe --runtime codex --max-sessions 2 --reset-cap   # resets the budget and EXITS
+CONTEXT_DUMB_ZONE_WARN_TOKENS=1000 CONTEXT_DUMB_ZONE_TOKENS=2000 scripts/session-loop.sh v9d-chain-probe --runtime codex --max-sessions 2   # the real run
 ```
 - If Codex asks to trust the workspace hooks: approve. If it asks to approve a
   command: approve (note it — that is "attended", see results).
@@ -15,10 +18,10 @@ scripts/session-loop.sh v9d-chain-probe --runtime codex --max-sessions 2   # the
 
 ## Run 2 — Copilot CLI
 ```sh
-scripts/session-loop.sh v9d-chain-probe --runtime copilot-cli --max-sessions 2 --reset-cap --reopen   # resets and exits
-scripts/session-loop.sh v9d-chain-probe --runtime copilot-cli --max-sessions 2 --min-lifetime 0   # the real run (probe sessions are <60s)
+CONTEXT_DUMB_ZONE_WARN_TOKENS=1000 CONTEXT_DUMB_ZONE_TOKENS=2000 scripts/session-loop.sh v9d-chain-probe --runtime copilot-cli --max-sessions 2 --reset-cap --reopen   # resets and exits
+CONTEXT_DUMB_ZONE_WARN_TOKENS=1000 CONTEXT_DUMB_ZONE_TOKENS=2000 scripts/session-loop.sh v9d-chain-probe --runtime copilot-cli --max-sessions 2 --min-lifetime 0   # the real run (probe sessions are <60s)
 ```
-(same exports still set). Folder must be in `~/.copilot/config.json`
+Folder must be in `~/.copilot/config.json`
 trustedFolders (`scripts/setup.sh` adds it).
 
 ## PASS
