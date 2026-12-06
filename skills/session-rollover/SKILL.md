@@ -252,7 +252,8 @@ signal only arrives when you run `record` — in an extended discussion, run
    and the supervisor waits for Enter between sessions; `handsoff` — you were
    mid-execution; the launcher carries only *position*. A human `touch
    work/<project>/.hands-off` or `.interactive` overrides you; do not check for
-   those files yourself.
+   those files yourself; when one overrides your `--loop-mode`, `--emit`
+   prints a notice naming it.
 
    **Not supervised — `--clear` (Claude Code only, same process).**
    `scripts/launch-next-session.sh <project> --clear` puts the bootstrap prompt

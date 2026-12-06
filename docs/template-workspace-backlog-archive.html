@@ -2500,8 +2500,8 @@
       workspace (<code>check</code> silent).</p>
   </div>
 
-  <div class="find low resolved" id="L41">
-    <h3><span class="id">L41</span> Hand-started Copilot sessions prompt on chained workspace-script commands
+  <div class="find low resolved" id="L116">
+    <h3><span class="id">L116</span> Hand-started Copilot sessions prompt on chained workspace-script commands
       <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/copilot.sh · scripts/lib/copilot-rules.sh · .vscode/settings.json</span></h3>
     <p><span class="k">Evidence</span> — only launcher-started Copilot CLI runs got <code>--allow-tool shell(scripts/&lt;name&gt;:*)</code>
       plus printf/exit rules. Hand-started CLI sessions had only the preToolUse hook
@@ -2600,6 +2600,17 @@
     <p><span class="fix">Fixed:</span> 2026-12-06 (s19, <code>work/context-decay</code>). Explicit values are captured
       before sourcing and restored after. Test M1t drives the exec path under a pseudo-terminal
       (<code>python3</code> <code>pty</code>) with a stub runtime that records the env it inherits.</p>
+  </div>
+  <div class="find low resolved" id="L117">
+    <h3><span class="id">L117</span> A mode marker silently overrides the rolling session's --loop-mode
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/launch-next-session.sh · skills/session-rollover</span></h3>
+    <p><span class="k">Evidence</span> — <code>work/context-decay/.interactive</code> (git-ignored, created 2026-12-05) beat
+      s19's <code>--emit --loop-mode handsoff</code>; the supervisor logged <code>mode=interactive</code> for s16–s19 while
+      the ledger said "staged handsoff". The skill tells agents not to check the markers, and the launcher said nothing.</p>
+    <p><span class="k">Impact</span> — an unattended chain waited for Enter between sessions; nobody could see why.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-06 (s20, <code>work/context-decay</code>). The marker still wins (it is the
+      human override), but the launcher now prints a notice on stderr naming the marker whenever it overrides an
+      explicit, different <code>--loop-mode</code>; the skill says so. Test E2o/E2p.</p>
   </div>
   </div>
 

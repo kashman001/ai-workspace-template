@@ -100,8 +100,13 @@ _hands=0; _inter=0
 if [ "$_hands" -eq 1 ] && [ "$_inter" -eq 1 ]; then
   die "both .hands-off and .interactive exist in work/$PROJECT — remove one"
 fi
+_asked="$LOOP_MODE"
 [ "$_hands" -eq 1 ] && LOOP_MODE="handsoff"
 [ "$_inter" -eq 1 ] && LOOP_MODE="interactive"
+if [ -n "$_asked" ] && [ "$_asked" != "$LOOP_MODE" ]; then
+  _marker=".hands-off"; [ "$_inter" -eq 1 ] && _marker=".interactive"
+  echo "launch-next-session: work/$PROJECT/$_marker overrides --loop-mode $_asked; mode is $LOOP_MODE (remove the marker to stop it)" >&2
+fi
 [ -n "$LOOP_MODE" ] || LOOP_MODE="handsoff"
 case "$LOOP_MODE" in
   interactive|handsoff) : ;;

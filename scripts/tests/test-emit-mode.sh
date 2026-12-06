@@ -84,6 +84,12 @@ reset
 as_me --emit --loop-mode interactive --loop-reason "asked" >/dev/null 2>&1
 assert_eq "E2m: --loop-mode reaches the record"      "$(rec .launch.mode)" "interactive"
 assert_eq "E2n: --loop-reason reaches the record"    "$(rec .launch.reason)" "asked"
+reset; touch "$MAIN/work/testproj/.interactive"
+out="$(as_me --emit --loop-mode handsoff 2>&1)"
+rm -f "$MAIN/work/testproj/.interactive"
+assert_eq "E2o: a .interactive marker beats --loop-mode" "$(rec .launch.mode)" "interactive"
+case "$out" in *".interactive"*handsoff*) ok "E2p: the override is announced" ;;
+  *) bad "E2p: the marker silently overrode --loop-mode handsoff: $out" ;; esac
 
 echo "E3: --dry-run still mutates nothing"
 reset; cp "$REC" "$TMP/rec.before"
