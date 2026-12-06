@@ -12,11 +12,13 @@ Convention: docs/work-directory-conventions.md.
 
 **Decisions.** decisions.md s21 (content-based check, not extension; rejected `* text=auto`, blanket `* text eol=lf`, setup repair).
 
-**Current state.** main ahead of origin/main by 22+ commits, nothing pushed. Drift sweep: one pre-existing WARN (TADR-0009 names a removed hook — ADR history, left alone).
+**Current state.** main delivered as PR #78 (`deliver/main-s21`), unmerged; local main 1 commit ahead of it (triage file). Drift sweep: one pre-existing WARN (TADR-0009 names a removed hook — ADR history, left alone).
 
 **Open questions.** Whether to add the L121 CI job (cost).
 
-**Next steps.** Launcher (`next-session.md`): only user-gated items remain.
+**After checkpoint (user back).** User asked for PRs: pushed `main` as `deliver/main-s21` → **PR #78** (s15–s21, 24 commits; CI green). Sourcery left 12 inline findings; each checked against the code and triaged in `pr78-review.md` (10 fix, #11 trivial, #8 wrong — `su` keeps env, verified in Docker). No fix written, nothing replied yet — budget WARN; user chose rollover.
+
+**Next steps.** Launcher (`next-session.md`): work `pr78-review.md`.
 
 **Key files.** `.gitattributes`, `scripts/check-workspace-structure.sh`, `scripts/tests/test-check-workspace-structure.sh`, backlog L121, archive L120.
 
