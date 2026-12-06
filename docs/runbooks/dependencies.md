@@ -31,6 +31,7 @@ Act only on items the check reports as missing. Re-run after each install.
 | `uv` | recommended | graphify install (`uv tool install "graphifyy[mcp]"`) |
 | `python3` | recommended | graphify runtime / general tooling |
 | `yt-dlp` | recommended | workspace-local YouTube transcript MCP server |
+| `rsync` | recommended | vendored-skill refresh (`scripts/sync-vendored-skills.sh`); preinstalled on macOS, missing on slim Linux images |
 | `graphify` | optional | per-repo knowledge graph |
 
 ## 2. Install commands per OS
@@ -52,6 +53,7 @@ sudo apt-get update && sudo apt-get install -y git jq procps
 # node:  https://nodejs.org  (or nvm)
 # uv:    curl -LsSf https://astral.sh/uv/install.sh | sh
 # yt-dlp: sudo apt-get install -y yt-dlp  (or: python3 -m pip install --user yt-dlp)
+# rsync: sudo apt-get install -y rsync
 # graphify: uv tool install "graphifyy[mcp]"
 ```
 

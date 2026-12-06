@@ -40,7 +40,7 @@ done
 # exists (check-drift.sh can't see tree lines — they aren't backticked paths).
 if [ -f docs/workspace-structure.md ]; then
   tree="$(awk '/^## `scripts\/`/{s=1} s&&/^```/{n++; if(n==2) exit; next} s&&n==1' docs/workspace-structure.md \
-    | sed -nE 's/^[├└]── ([^ ]+).*/\1/p')"
+    | sed -nE 's/^(├|└)── ([^ ]+).*/\2/p')"
   if [ -n "$tree" ]; then
     missing=0
     while IFS= read -r e; do

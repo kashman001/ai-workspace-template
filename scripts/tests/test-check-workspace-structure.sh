@@ -68,6 +68,11 @@ mkdir -p "$TMP/w/scripts/hooks" "$TMP/w/scripts/tests"
 out="$(run "$TMP/w")"; rc=$?
 assert_eq "W5 exit 1" "$rc" "1"
 assert_contains "W5 reason" "$out" "scripts/gone.sh"
+# Byte locale (Linux POSIX/C): a [├└] bracket matches single bytes, so no
+# tree line parsed and the check passed vacuously (L112).
+out="$(LC_ALL=C LANG=C run "$TMP/w")"; rc=$?
+assert_eq "W5c exit 1 under LC_ALL=C" "$rc" "1"
+assert_contains "W5c reason under LC_ALL=C" "$out" "scripts/gone.sh"
 touch "$TMP/w/scripts/gone.sh"; chmod +x "$TMP/w/scripts/gone.sh"
 out="$(run "$TMP/w")"; rc=$?
 assert_eq "W5 exit 0 once the script exists" "$rc" "0"

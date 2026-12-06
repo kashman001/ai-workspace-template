@@ -76,7 +76,7 @@
 
   <div class="scorecards">
     <div class="sc"><div class="num">5</div><div class="lab">Open</div></div>
-    <div class="sc green"><div class="num">166</div><div class="lab">Resolved</div></div>
+    <div class="sc green"><div class="num">168</div><div class="lab">Resolved</div></div>
     <div class="sc blue"><div class="num">5</div><div class="lab">Decided</div></div>
     <div class="sc"><div class="num">0</div><div class="lab">Won't fix</div></div>
     <div class="sc green"><div class="num">6</div><div class="lab">Strengths</div></div>
@@ -374,6 +374,8 @@
       <tr><td>2026-12-05</td><td>Resolved <strong>L41</strong> (found and fixed in the same pass, s16, <code>work/context-decay</code>): hand-started Copilot sessions no longer prompt on <code>script; printf 'rc=%s' "$?"</code> chains. New <code>scripts/copilot.sh</code> wrapper, rules shared via <code>scripts/lib/copilot-rules.sh</code>, VS Code <code>chat.tools.terminal.autoApprove</code> list, <code>scripts/tests/test-copilot-wrapper.sh</code>, launcher test P5f, and <code>docs/context-budget.md</code> updated. VS Code workspace-scope honoring pending a live check.</td></tr>
       <tr><td>2026-12-06</td><td>Resolved <strong>L110</strong> (found and fixed in the same pass, s18, <code>work/context-decay</code>): the <code>launch-next-session.sh</code> freshness gate scanned <code>rev-list --all</code>, so VS Code agent-host checkpoint refs (<code>refs/agents/*</code>) tripped <code>launcher_stale refs=unknown</code>. It now scans <code>--branches --remotes</code>; launcher test F6.</td></tr>
       <tr><td>2026-12-06</td><td>Resolved <strong>L111</strong> (found and fixed in the same pass, s18, <code>work/context-decay</code>): first Linux run of the suites. Ledger-heading parse used <code>[—-]</code> (breaks in byte locales) and <code>$USER@$(hostname -s)</code> aborted under <code>set -u</code> with <code>USER</code> unset. Now <code>(—|-)</code> and <code>${USER:-$(id -un)}@$(uname -n | cut -d. -f1)</code>; tests A8b, R8o2, R1o/p, L1m.</td></tr>
+      <tr><td>2026-12-06</td><td>Resolved <strong>L112</strong> (found and fixed in the same pass, s19, <code>work/context-decay</code>): <code>check-workspace-structure.sh</code> parsed the scripts/ tree with <code>[├└]</code>, which matches nothing in byte locales, so the check passed vacuously. Now <code>(├|└)</code>; test W5c (<code>LC_ALL=C</code>).</td></tr>
+      <tr><td>2026-12-06</td><td>Resolved <strong>L113</strong> (found and fixed in the same pass, s19, <code>work/context-decay</code>): <code>rsync</code> (used by <code>sync-vendored-skills.sh</code>, absent on slim Linux) is now a recommended dependency in <code>check-dependencies.sh</code> and the runbook; test D7. Remaining Linux failures were root-in-container artifacts, not bugs.</td></tr>
     </tbody>
   </table>
 
