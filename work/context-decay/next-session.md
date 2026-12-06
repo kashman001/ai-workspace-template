@@ -53,6 +53,7 @@ pursue or close is pending. Don't start it unasked.
 4. USER ACTION: the other machine needs `git reset --hard origin/main` + a git config email change.
 5. Gemini live-response verification — needs a user `GEMINI_API_KEY`.
 6. Not inventoried: ~28 `origin/*` branches.
+7. `launch-next-session.sh` freshness gate false-positive: VS Code agent-host "baseline checkpoint" commits (no branch, e.g. 6e5db97) trip `launcher_stale refs=unknown`; s16 staged with `--skip-freshness`. Fix: ignore commits not reachable from any ref.
 
 ## State snapshot
 
