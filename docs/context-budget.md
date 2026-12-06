@@ -876,7 +876,8 @@ only; every Copilot CLI session in the workspace, hand-started too, also gets
 `.github/hooks/workspace-scripts.json`, a `preToolUse` hook that answers `allow` for a
 lone `scripts/<name>` call — Copilot documents only `deny`/`ask` there, `allow` was
 probed live — and stays silent on chains, pipes and redirects; anything else, file
-writes included, still prompts); for both, the logout shape is not
+writes included, still prompts — live, a session with both asked once, for a compound
+command `script; printf … "$?"`); for both, the logout shape is not
 captured (a logout reads as a plain quit, and reopening is one command); gemini, copilot-vscode and
 antigravity (`.agents/hooks.json`, no turn-end hook) — attended only. Codex
 covers the CLI and the VS Code extension; Copilot covers the CLI and VS Code

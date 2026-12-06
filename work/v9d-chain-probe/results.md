@@ -120,3 +120,28 @@ File writes still prompt. Run 3 (live chain with the fix) not yet done.
 (optional `2>&1`); silent otherwise. Probe: hook allow → `copilot -p` ran `scripts/plan.sh`;
 control without the hook → denied; a `; touch …` chain → denied, file not created.
 Tests: `scripts/tests/test-copilot-allow-hook.sh` (22). run-checks 49/49.
+
+## Run 3 — Copilot CLI with the approval fixes (session #14 of context-decay, 2026-12-05)
+
+Setup: #8 was a pre-fix staged command (`copilot -i …`, no `--allow-tool`), so it tested the
+preToolUse hook alone; #9 was staged by the fixed launcher (`ps`: one `--allow-tool` with a
+`shell(scripts/<name>:*)` rule per script), so it tested hook + rules.
+- Log: #8 `ended rc=0` → `verdict=staged seq=8 successor=9` → #9 `ended rc=0` →
+  `verdict=staged seq=9 successor=10` → `verdict=cap used=2 cap=2`. No `broken`.
+- **5 prompts (run 2: 18)**, all answered with a plain "Yes": 4 in #8, 1 in #9
+  (transcripts `~/.copilot/session-state/{0cf1d56d…,e384cf3a…}/events.jsonl`). No file-write prompt.
+- Every prompt was a compound command written by the rollover skill:
+  #8 — `context-budget.sh record … && git status --short && grep …`;
+  `context-budget.sh supervised …; printf 'supervised_exit=%s\n' "$?"`;
+  `launch-next-session.sh --check && scripts/check-ledger.py …`;
+  `context-budget.sh record …; rc=$?; [ … ] || exit "$rc"; launch-next-session.sh --emit …`.
+  #9 — `launch-next-session.sh --check; printf 'rc=%s\n' "$?"`.
+- No lone script call prompted in either session (#8: the hook; #9: hook and/or rules — the
+  transcript does not say which answered). #9 also ran `scripts/session-loop.sh --help 2>&1 |
+  head -80` unprompted, so the rules cover a script piped into a read-only command; the
+  `printf … "$?"` tail is what still asks.
+
+**Verdict:** PASS, nearly hands-off — 1 prompt per session with the fixed launcher. The rest
+come from compound commands in the skill text. Options (user's call): have the skill issue
+single commands, or let the hook allow chains made only of workspace scripts plus read-only
+builtins.

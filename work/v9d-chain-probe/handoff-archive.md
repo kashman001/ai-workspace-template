@@ -1,3 +1,7 @@
+# Session Handoff — 5 (2026-12-05)
+
+Session 5 · Codex · probe rollover.
+
 # Session Handoff — 4 (2026-12-05)
 
 Session 4 · Codex · probe rollover.

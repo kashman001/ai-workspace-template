@@ -9,7 +9,7 @@ purpose, so you are already past STOP.
 
 ## Ledger
 
-Session 7 · Copilot CLI · probe rollover.
+Session 9 · Copilot CLI · probe rollover.
 
 ## First actions
 
