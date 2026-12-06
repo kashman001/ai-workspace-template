@@ -636,7 +636,9 @@ scripts/
 - `setup.sh` — dependency preflight, then bootstrap: creates `.env` from
   `.env.example`, the required symlinks (`CLAUDE.md`, `AGENTS.md`,
   `GEMINI.md`, `repos/README.md`), the per-user config copies (`.mcp.json`,
-  `.claude/settings.local.json`), seeds Copilot folder trust, offers (y/N,
+  `.claude/settings.local.json`) after first adding any missing required
+  `.gitignore` rules (`scripts/lib/required-ignores.txt`, append-only), seeds
+  Copilot folder trust, offers (y/N,
   interactive runs only) to add the Copilot-in-VS-Code auto-approve rules to
   VS Code User settings via `setup-vscode-rules.py`, optionally clones repos.
 - `check-dependencies.sh` — the required-vs-optional tooling manifest:
@@ -650,7 +652,8 @@ scripts/
 - `check-workspace-structure.sh` — validates that documented directories
   exist, symlinks resolve, scripts are executable, the repo-context doc
   templates are present, every top-level entry in the `scripts/` tree above
-  exists, `repos/README.md` is not git-ignored, and the generated guide HTML
+  exists, `repos/README.md` is not git-ignored, the required `.gitignore`
+  rules are present (git repos only), and the generated guide HTML
   matches its Markdown source (sha1 freshness warning).
   (It does **not** reconcile the registry against the on-disk repos.)
   Tested by `scripts/tests/test-check-workspace-structure.sh`.
@@ -865,6 +868,14 @@ agent conversation history.
 | `.env` | **No** | Environment values |
 | `.context-budget/` | **No** | Context-budget runtime state (session registrations, hook stamps) |
 | `.service-access.local.json` | **No** | Machine-specific credential cache |
+
+The ignore rules the workspace's own scripts depend on — per-user secrets and
+the runtime state under `.context-budget/` and `work/*/` — are listed in
+`scripts/lib/required-ignores.txt`. `scripts/setup.sh` appends any that the
+workspace's `.gitignore` lacks (which happens when the template is merged into
+a repo with its own `.gitignore`), and `scripts/check-workspace-structure.sh`
+fails until they are present. Add a rule there when a script starts writing
+new local state.
 
 ---
 

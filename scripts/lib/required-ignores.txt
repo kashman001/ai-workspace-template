@@ -1,0 +1,23 @@
+# Ignore rules the workspace depends on: per-user secrets and the runtime
+# state its scripts write. One rule per line: <.gitignore pattern> <sample path>.
+# scripts/setup.sh appends any pattern whose sample path is not ignored;
+# scripts/check-workspace-structure.sh fails on it. Why each is load-bearing:
+# the comments beside the same lines in the template's .gitignore.
+.env                                  .env
+.service-access.local.json            .service-access.local.json
+.mcp.json                             .mcp.json
+.vscode/mcp.json                      .vscode/mcp.json
+.claude/settings.local.json           .claude/settings.local.json
+.context-budget/                      .context-budget/sessions/x.json
+work/*/session-state.json             work/x/session-state.json
+work/*/session-state.json.lock        work/x/session-state.json.lock
+work/*/session-state.json.lock.reap.* work/x/session-state.json.lock.reap.1
+work/*/session-state.json.tmp.*       work/x/session-state.json.tmp.1
+work/*/.session-loop.log              work/x/.session-loop.log
+work/*/.agent-dispatch/               work/x/.agent-dispatch/a.json
+work/*/.hands-off                     work/x/.hands-off
+work/*/.interactive                   work/x/.interactive
+work/*/inbox/.tmp-*                   work/x/inbox/.tmp-1.md
+.gemini/telemetry.log                 .gemini/telemetry.log
+.claude/worktrees/                    .claude/worktrees/a/f
+.worktrees/                           .worktrees/a/f

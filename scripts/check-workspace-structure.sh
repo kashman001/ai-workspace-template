@@ -73,6 +73,13 @@ fi
 if git -C "$ROOT" rev-parse --git-dir >/dev/null 2>&1; then
   if git check-ignore -q repos/README.md; then bad "repos/README.md is gitignored (should be tracked)"
   else ok "repos/README.md not ignored"; fi
+  # Required ignore rules (secrets + runtime state); scripts/setup.sh adds missing ones.
+  missing=0
+  while read -r pat sample; do
+    case "$pat" in ''|'#'*) continue ;; esac
+    git check-ignore -q --no-index "$sample" || { bad ".gitignore lacks $pat — run scripts/setup.sh"; missing=1; }
+  done < scripts/lib/required-ignores.txt
+  [ "$missing" = 0 ] && ok "required .gitignore rules present"
 fi
 
 if [ "$fail" = 0 ]; then echo "All checks passed."; exit 0

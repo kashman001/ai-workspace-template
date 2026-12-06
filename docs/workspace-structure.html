@@ -6,7 +6,7 @@
 <title>Dev-AI Workspace Structure — ai-workspace-template guide</title>
 <link rel="stylesheet" href="kit/kit.css">
 <script src="kit/kit.js" defer></script>
-<!-- source-md-sha1: d302b85534a33d4bf7df6feecdaf34839246039e -->
+<!-- source-md-sha1: bed837cb290ec2d0ccbb468cba5367854430a6ba -->
 </head>
 <body class="doc">
 <main>
@@ -760,9 +760,11 @@ creates <code>.env</code> from <code>.env.example</code>, the required
 symlinks (<code>CLAUDE.md</code>, <code>AGENTS.md</code>,
 <code>GEMINI.md</code>, <code>repos/README.md</code>), the per-user
 config copies (<code>.mcp.json</code>,
-<code>.claude/settings.local.json</code>), seeds Copilot folder trust,
-offers (y/N, interactive runs only) to add the Copilot-in-VS-Code
-auto-approve rules to VS Code User settings via
+<code>.claude/settings.local.json</code>) after first adding any missing
+required <code>.gitignore</code> rules
+(<code>scripts/lib/required-ignores.txt</code>, append-only), seeds
+Copilot folder trust, offers (y/N, interactive runs only) to add the
+Copilot-in-VS-Code auto-approve rules to VS Code User settings via
 <code>setup-vscode-rules.py</code>, optionally clones repos.</li>
 <li><code>check-dependencies.sh</code> — the required-vs-optional
 tooling manifest: <code>req</code> lines (git, gh, jq, hook wiring) exit
@@ -778,7 +780,8 @@ ones only degrade the status. Tested by
 documented directories exist, symlinks resolve, scripts are executable,
 the repo-context doc templates are present, every top-level entry in the
 <code>scripts/</code> tree above exists, <code>repos/README.md</code> is
-not git-ignored, and the generated guide HTML matches its Markdown
+not git-ignored, the required <code>.gitignore</code> rules are present
+(git repos only), and the generated guide HTML matches its Markdown
 source (sha1 freshness warning). (It does <strong>not</strong> reconcile
 the registry against the on-disk repos.) Tested by
 <code>scripts/tests/test-check-workspace-structure.sh</code>.</li>
@@ -1326,6 +1329,16 @@ stamps)</td>
 </tr>
 </tbody>
 </table>
+<p>The ignore rules the workspace's own scripts depend on — per-user
+secrets and the runtime state under <code>.context-budget/</code> and
+<code>work/*/</code> — are listed in
+<code>scripts/lib/required-ignores.txt</code>.
+<code>scripts/setup.sh</code> appends any that the workspace's
+<code>.gitignore</code> lacks (which happens when the template is merged
+into a repo with its own <code>.gitignore</code>), and
+<code>scripts/check-workspace-structure.sh</code> fails until they are
+present. Add a rule there when a script starts writing new local
+state.</p>
 <hr />
 </section>
 <section id="recommended-contextmd-sections">

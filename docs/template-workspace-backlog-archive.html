@@ -2612,6 +2612,19 @@
       human override), but the launcher now prints a notice on stderr naming the marker whenever it overrides an
       explicit, different <code>--loop-mode</code>; the skill says so. Test E2o/E2p.</p>
   </div>
+  <div class="find low resolved" id="L118">
+    <h3><span class="id">L118</span> Setup never ensures the ignore rules the workspace scripts depend on
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/setup.sh · scripts/check-workspace-structure.sh</span></h3>
+    <p><span class="k">Evidence</span> — the rules for secrets and runtime state (<code>.env</code>, <code>.context-budget/</code>,
+      <code>work/*/session-state.json</code>, <code>.session-loop.log</code>, the mode markers, …) lived only in the template's
+      <code>.gitignore</code>. A workspace merged into a repo with its own <code>.gitignore</code> got none of them, and no check noticed.</p>
+    <p><span class="k">Impact</span> — <code>setup.sh</code> could create <code>.env</code> unignored; a tracked <code>.session-loop.log</code>
+      disables the supervisor's stall guard; a tracked mode marker travels to every clone.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-06 (s20, <code>work/context-decay</code>, user-requested). New
+      <code>scripts/lib/required-ignores.txt</code> (pattern + sample path). <code>setup.sh</code> appends missing rules before it
+      creates the per-user files (append-only); <code>check-workspace-structure.sh</code> fails on any sample path
+      <code>git check-ignore --no-index</code> does not ignore. Tests W6, T9.</p>
+  </div>
   </div>
 
   <h2>Decisions</h2>

@@ -111,5 +111,18 @@ else
   echo "  skip: python3 not installed"
 fi
 
+echo "T9: setup.sh restores a missing required .gitignore rule, idempotently"
+grep -v '^work/\*/\.interactive$' .gitignore > .gitignore.new && mv .gitignore.new .gitignore
+git check-ignore -q --no-index work/x/.interactive && bad "T9 precondition: rule still present" || ok "T9 precondition: rule removed"
+out=$(HOME="$SANDBOX_HOME" scripts/setup.sh </dev/null 2>&1); rc=$?
+assert_eq "T9a: exit 0" "$rc" "0"
+assert_contains "T9b: announces the added rule" "$out" "work/*/.interactive"
+git check-ignore -q --no-index work/x/.interactive && ok "T9c: rule restored" || bad "T9c: rule not restored"
+before="$(cat .gitignore)"
+HOME="$SANDBOX_HOME" scripts/setup.sh </dev/null >/dev/null 2>&1
+assert_eq "T9d: second run leaves .gitignore unchanged" "$(cat .gitignore)" "$before"
+out=$(scripts/check-workspace-structure.sh 2>&1); rc=$?
+assert_eq "T9e: structure check passes after repair" "$rc" "0"
+
 echo; echo "passed=$PASS failed=$FAIL"
 [ "$FAIL" -eq 0 ]

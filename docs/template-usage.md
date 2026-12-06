@@ -125,7 +125,7 @@ grep -rIn --exclude-dir=.git --exclude='*.html' -e '<[a-z-]\+>' -e 'TODO' -e 'Fi
   context budget hits WARN/STOP — see `docs/context-budget.md`). Add your own as needed
   and list each in `CONTEXT.md` → "Workspace Skills". Drop any you don't want (e.g.
   `rlm`'s leaf sub-LM is a nested `claude -p`, so it's most useful with Claude Code).
-- **Scripts** — `scripts/setup.sh` (symlinks, config copies, `--clone-repos`),
+- **Scripts** — `scripts/setup.sh` (symlinks, required `.gitignore` rules, config copies, `--clone-repos`),
   `check-dependencies.sh`, `check-workspace-structure.sh`, and
   `check-service-access.sh` are functional out of the box; extend them as the
   workspace grows.

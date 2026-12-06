@@ -4,7 +4,7 @@
 #          valid fixture exits 0, then a missing dir, a broken entrypoint
 #          symlink, a non-executable script, and a scripts/ tree entry in
 #          docs/workspace-structure.md naming a missing file each exit 1 with a
-#          ✗ reason.
+#          ✗ reason; so does a .gitignore missing a required rule (W6).
 #          (The date-line warning is covered by test-context-prefix-stability.sh.)
 set -u
 SRC_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -27,6 +27,7 @@ fixture() {
   printf '# registry\n' > "$1/docs/repos-registry.md"
   ln -s ../docs/repos-registry.md "$1/repos/README.md"
   for f in code-structure.md design.md api.md; do : > "$1/docs/repo-context/_templates/$f"; done
+  mkdir -p "$1/scripts/lib"; cp "$SRC_ROOT/scripts/lib/required-ignores.txt" "$1/scripts/lib/"
 }
 run() { bash "$1/scripts/check-workspace-structure.sh" 2>&1; }
 
@@ -76,6 +77,16 @@ assert_contains "W5c reason under LC_ALL=C" "$out" "scripts/gone.sh"
 touch "$TMP/w/scripts/gone.sh"; chmod +x "$TMP/w/scripts/gone.sh"
 out="$(run "$TMP/w")"; rc=$?
 assert_eq "W5 exit 0 once the script exists" "$rc" "0"
+
+echo "W6: .gitignore misses a required rule — exit 1, names the rule"
+fixture "$TMP/w"; git -C "$TMP/w" init -q
+grep -v '^work/\*/\.interactive$' "$SRC_ROOT/.gitignore" > "$TMP/w/.gitignore"
+out="$(run "$TMP/w")"; rc=$?
+assert_eq "W6a exit 1" "$rc" "1"
+assert_contains "W6b reason" "$out" "work/*/.interactive"
+cp "$SRC_ROOT/.gitignore" "$TMP/w/.gitignore"
+out="$(run "$TMP/w")"; rc=$?
+assert_eq "W6c exit 0 with the template .gitignore" "$rc" "0"
 
 echo
 echo "check-workspace-structure: $PASS passed, $FAIL failed"
