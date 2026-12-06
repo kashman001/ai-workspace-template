@@ -130,6 +130,68 @@ echo "S8: default discovery — no VS Code user dir means skip, exit 0"
 out="$(HOME="$TMP/nohome" XDG_CONFIG_HOME= APPDATA= "$TOOL" 2>&1)"; rc=$?
 check "S8: exit 0, says skipping" '[ "$rc" -eq 0 ] && printf "%s" "$out" | grep -qi "skip"'
 
+echo "S9: comment-only file is an empty object (PR #78 review #10)"
+mkdir -p "$TMP/s9"; f="$TMP/s9/settings.json"
+printf '// only a comment\n/* and a block */\n' > "$f"
+"$TOOL" --settings "$f" >/dev/null 2>&1; rc=$?
+check "S9a: exit 0, all rules added" '[ "$rc" -eq 0 ] && [ "$(aa "$f" | jq length)" = "$NRULES" ]'
+check "S9b: comments kept" 'grep -q "// only a comment" "$f" && grep -q "/\* and a block \*/" "$f"'
+
+echo "S10: a symlinked settings.json stays a symlink (review #5)"
+mkdir -p "$TMP/s10/dotfiles"; printf '{}\n' > "$TMP/s10/dotfiles/vscode.json"
+ln -s dotfiles/vscode.json "$TMP/s10/settings.json"
+"$TOOL" --settings "$TMP/s10/settings.json" >/dev/null 2>&1; rc=$?
+check "S10a: link kept" '[ "$rc" -eq 0 ] && [ -L "$TMP/s10/settings.json" ]'
+check "S10b: target updated" '[ "$(aa "$TMP/s10/dotfiles/vscode.json" | jq length)" = "$NRULES" ]'
+
+echo "S11: file mode kept under a loose umask (review #6)"
+mkdir -p "$TMP/s11"; f="$TMP/s11/settings.json"; printf '{}\n' > "$f"; chmod 600 "$f"
+(umask 022; "$TOOL" --settings "$f" >/dev/null 2>&1); rc=$?
+mode="$(ls -l "$f" | cut -c1-10)"
+check "S11: still -rw------- (got $mode)" '[ "$rc" -eq 0 ] && [ "$mode" = "-rw-------" ]'
+check "S11b: no temp file left" '[ "$(ls -A "$TMP/s11" | grep -vc -e "^settings.json$" -e "\.bak-")" = 0 ]'
+
+echo "S12: UTF-8 with a BOM and non-ASCII text, CRLF kept (review #11)"
+mkdir -p "$TMP/s12"; f="$TMP/s12/settings.json"
+printf '\357\273\277{\r\n  "x": "caf\303\251"\r\n}\r\n' > "$f"
+"$TOOL" --settings "$f" >/dev/null 2>&1; rc=$?
+check "S12a: exit 0, rules added" '[ "$rc" -eq 0 ] && [ "$(aa "$f" | jq length)" = "$NRULES" ]'
+check "S12b: non-ASCII kept" 'grep -q "café" "$f"'
+CR="$(printf '\r')"
+check "S12c: untouched CRLF line kept, BOM dropped" '[ "$(head -1 "$f")" = "{$CR" ]'
+
+echo "S13: a change made while updating is not overwritten (review #4)"
+mkdir -p "$TMP/s13"; f="$TMP/s13/settings.json"; printf '{ "a": 1 }\n' > "$f"
+python3 -I - "$TOOL" "$f" <<'PY' >/dev/null 2>&1; rc=$?
+import importlib.machinery, importlib.util, sys
+tool, path = sys.argv[1], sys.argv[2]
+loader = importlib.machinery.SourceFileLoader("svr", tool)
+m = importlib.util.module_from_spec(importlib.util.spec_from_loader("svr", loader)); loader.exec_module(m)
+real_merge = m.merge
+def racing_merge(text, rules):            # VS Code saves while we merge
+    out = real_merge(text, rules)
+    open(path, "w").write('{ "a": 2 }\n')
+    return out
+m.merge = racing_merge
+sys.exit(m.main(["--settings", path]))
+PY
+check "S13a: refused (exit 1)" '[ "$rc" -eq 1 ]'
+check "S13b: the newer save survives" '[ "$(cat "$f")" = "{ \"a\": 2 }" ]'
+check "S13c: no temp file left" '[ "$(ls -A "$TMP/s13" | grep -vc -e "^settings.json$" -e "\.bak-")" = 0 ]'
+
+echo "S14: WSL — the Windows-side VS Code User settings are a default target (review #7)"
+mkdir -p "$TMP/s14/bin" "$TMP/s14/home" "$TMP/s14/win/Roaming/Code/User"
+printf '#!/bin/sh\nprintf "C:\\\\Users\\\\u\\\\AppData\\\\Roaming\\r\\n"\n' > "$TMP/s14/bin/cmd.exe"
+printf '#!/bin/sh\n[ "$1" = "C:\\\\Users\\\\u\\\\AppData\\\\Roaming" ] && echo "%s"\n' "$TMP/s14/win/Roaming" > "$TMP/s14/bin/wslpath"
+chmod +x "$TMP/s14/bin/cmd.exe" "$TMP/s14/bin/wslpath"
+out="$(WSL_DISTRO_NAME=Ubuntu PATH="$TMP/s14/bin:$PATH" HOME="$TMP/s14/home" XDG_CONFIG_HOME= APPDATA= \
+  "$TOOL" --dry-run 2>&1)"; rc=$?
+check "S14a: Windows-side settings listed, exit 3" \
+  '[ "$rc" -eq 3 ] && printf "%s" "$out" | grep -qF "$TMP/s14/win/Roaming/Code/User/settings.json"'
+out="$(WSL_DISTRO_NAME= PATH="$TMP/s14/bin:$PATH" HOME="$TMP/s14/home" XDG_CONFIG_HOME= APPDATA= \
+  "$TOOL" --dry-run 2>&1)"; rc=$?
+check "S14b: not WSL — Windows side ignored" '[ "$rc" -eq 0 ] && ! printf "%s" "$out" | grep -q "win/Roaming"'
+
 echo
 echo "test-setup-vscode-rules: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

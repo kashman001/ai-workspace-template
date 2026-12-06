@@ -9,21 +9,24 @@ Usage:   scripts/setup-vscode-rules.py [--dry-run] [--settings PATH]
          --dry-run   list what would be added; write nothing. Exit 3 when rules
                      are missing, 0 when up to date.
          --settings  target this file instead of the default VS Code (and
-                     VS Code Insiders) User settings for this OS.
+                     VS Code Insiders) User settings for this OS; under WSL,
+                     also the Windows-side ones (%APPDATA%).
 Exit:    0 done or nothing to do (also: no VS Code user dir found), 1 a target
-         could not be parsed or has a non-object autoApprove value (untouched),
+         could not be parsed, has a non-object autoApprove value, or changed
+         while being updated (left as it was),
          2 bad arguments, 3 dry-run with rules missing.
 Safety:  User settings apply to EVERY folder VS Code opens — a rule such as
          scripts/plan.sh also approves a same-named script in another repo.
          Only missing rules are added; existing entries (including a rule you
          set to false) are never changed. Comments are kept: rules are inserted
          as text, not by re-serializing the file. A timestamped backup is
-         written before any change. scripts/setup.sh offers this (y/N).
+         written before any change. A symlinked settings.json stays a link; the
+         file's mode is kept. scripts/setup.sh offers this (y/N).
          No auto-approve rule covers this script (copilot_no_rule in
          scripts/lib/copilot-rules.sh): an agent running it is always asked.
 See: docs/context-budget.md → Copilot permission rules.
 """
-import json, os, re, shutil, sys, time
+import json, os, re, shutil, subprocess, sys, tempfile, time
 
 KEY = "chat.tools.terminal.autoApprove"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -92,6 +95,9 @@ def merge(text, rules):
     if not text.strip():
         text = "{}\n"
     toks = tokenize(text)
+    if not toks:                          # comments only: an empty object
+        text += "\n{}\n"
+        toks = tokenize(text)
     data = parse(toks)
     if not isinstance(data, dict) or toks[0][0] != "{":
         raise ValueError("top level is not an object")
@@ -143,17 +149,64 @@ def default_targets():
         base = os.environ.get("APPDATA") or os.path.join(home, "AppData", "Roaming")
     else:
         base = os.environ.get("XDG_CONFIG_HOME") or os.path.join(home, ".config")
+    bases = [base]
+    win = wsl_appdata()
+    if win:
+        bases.append(win)
     out = []
-    for app in ("Code", "Code - Insiders"):
-        user = os.path.join(base, app, "User")
-        if os.path.isdir(user):
-            out.append(os.path.join(user, "settings.json"))
+    for b in bases:
+        for app in ("Code", "Code - Insiders"):
+            user = os.path.join(b, app, "User")
+            if os.path.isdir(user):
+                out.append(os.path.join(user, "settings.json"))
     return out
 
 
+def wsl_appdata():
+    """Under WSL, the Windows %APPDATA% as a Linux path: VS Code on Windows
+    (Remote-WSL included) keeps its User settings there. None elsewhere."""
+    if not os.environ.get("WSL_DISTRO_NAME") or not shutil.which("cmd.exe"):
+        return None
+    try:
+        win = subprocess.run(["cmd.exe", "/c", "echo %APPDATA%"], capture_output=True,
+                             text=True, timeout=10, cwd="/").stdout.strip()
+        if not win or "%" in win:
+            return None
+        path = subprocess.run(["wslpath", win], capture_output=True, text=True,
+                              timeout=10).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return path or None
+
+
+def read_text(path):
+    """UTF-8 (a BOM is accepted and dropped); line endings kept as they are."""
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        return f.read()
+
+
+def write_settings(path, original, new):
+    """Replace the file the path resolves to (a symlink stays a symlink), with its
+    mode kept, unless it changed since it was read (VS Code saved meanwhile)."""
+    real = os.path.realpath(path)
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(real), prefix=".settings.json.",
+                               suffix=".tmp-setup-vscode-rules")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="") as f:
+            f.write(new)
+        if os.path.exists(real):
+            shutil.copymode(real, tmp)
+        if (read_text(real) if os.path.exists(real) else "") != original:
+            raise ValueError("it changed while being updated — run again")
+        os.replace(tmp, real)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
+
+
 def reference_rules():
-    with open(os.path.join(ROOT, ".vscode", "settings.json")) as f:
-        ref = parse(tokenize(f.read()))
+    ref = parse(tokenize(read_text(os.path.join(ROOT, ".vscode", "settings.json"))))
     return [r for r, v in ref.get(KEY, {}).items() if v is True]
 
 
@@ -178,7 +231,7 @@ def main(argv):
     rules = reference_rules()
     rc = 0
     for path in targets:
-        text = open(path).read() if os.path.exists(path) else ""
+        text = read_text(path) if os.path.exists(path) else ""
         try:
             new, added, kept = merge(text, rules)
         except (ValueError, json.JSONDecodeError) as e:
@@ -201,10 +254,12 @@ def main(argv):
             bak = f"{path}.bak-{time.strftime('%Y%m%d%H%M%S')}"
             shutil.copy2(path, bak)
             print(f"setup-vscode-rules: backup {bak}")
-        tmp = path + ".tmp-setup-vscode-rules"
-        with open(tmp, "w") as f:
-            f.write(new)
-        os.replace(tmp, path)
+        try:
+            write_settings(path, text, new)
+        except (OSError, ValueError) as e:
+            print(f"setup-vscode-rules: {path}: not updated ({e})", file=sys.stderr)
+            rc = 1
+            continue
         print(f"setup-vscode-rules: {path}: added {len(added)} rule(s)")
     return rc
 
