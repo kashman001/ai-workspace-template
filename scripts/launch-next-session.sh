@@ -144,6 +144,9 @@ fi
 EXPLICIT_RELAUNCH="${ROLLOVER_RELAUNCH:-}"
 EXPLICIT_RUNTIME="${ROLLOVER_RUNTIME:-}"
 EXPLICIT_STALE="${CONTEXT_LOCK_STALE_SECS:-}"
+# The thresholds too: the successor this script execs inherits its env, so a
+# sourced file must not overwrite an exported value (session-loop.sh's rule).
+EXPLICIT_TOTAL="${CONTEXT_DUMB_ZONE_TOKENS:-}"; EXPLICIT_WARN="${CONTEXT_DUMB_ZONE_WARN_TOKENS:-}"
 if [ -f "$WORKSPACE_ROOT/context-budget.env" ]; then
   . "$WORKSPACE_ROOT/context-budget.env" >/dev/null 2>&1 || true
 fi
@@ -160,6 +163,8 @@ fi
 CONTEXT_LOCK_STALE_SECS="$LOCK_STALE"
 [ -n "$EXPLICIT_RELAUNCH" ] && ROLLOVER_RELAUNCH="$EXPLICIT_RELAUNCH"
 [ -n "$EXPLICIT_RUNTIME" ] && ROLLOVER_RUNTIME="$EXPLICIT_RUNTIME"
+[ -n "$EXPLICIT_TOTAL" ] && CONTEXT_DUMB_ZONE_TOKENS="$EXPLICIT_TOTAL"
+[ -n "$EXPLICIT_WARN" ] && CONTEXT_DUMB_ZONE_WARN_TOKENS="$EXPLICIT_WARN"
 MODE="${ROLLOVER_RELAUNCH:-off}"
 FALLBACK_RUNTIME="${ROLLOVER_RUNTIME:-claude}"
 

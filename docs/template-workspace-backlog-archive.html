@@ -2588,6 +2588,19 @@
       command; documented in <code>docs/context-budget.md</code>. Not a refusal, so supervisor restarts stay
       hands-off (<code>work/context-decay/decisions.md</code>). Test V2r.</p>
   </div>
+  <div class="find low resolved" id="L115">
+    <h3><span class="id">L115</span> launch-next-session.sh overwrites exported thresholds before exec'ing the successor
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/launch-next-session.sh</span></h3>
+    <p><span class="k">Evidence</span> — the launcher sources the global and per-item <code>context-budget.env</code>;
+      an exported <code>CONTEXT_DUMB_ZONE_TOKENS</code>/<code>_WARN_TOKENS</code> was overwritten by the files' values,
+      and on a real terminal the successor is <code>exec</code>'d with that env. <code>session-loop.sh</code> already
+      restored explicit values (V9d); the unsupervised path did not. Contradicts the documented precedence
+      (explicit env &gt; per-item &gt; global).</p>
+    <p><span class="k">Impact</span> — a deliberately low test threshold reverted to 150000 in the next session, silently.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-06 (s19, <code>work/context-decay</code>). Explicit values are captured
+      before sourcing and restored after. Test M1t drives the exec path under a pseudo-terminal
+      (<code>python3</code> <code>pty</code>) with a stub runtime that records the env it inherits.</p>
+  </div>
   </div>
 
   <h2>Decisions</h2>

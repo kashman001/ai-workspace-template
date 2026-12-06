@@ -366,6 +366,18 @@ assert_contains "M1b: run: line with the env pair" "$out" "run: TF_SESSION_PROJE
 assert_eq       "M1c: seq 9"                       "$(rec .seq)" "9"
 assert_eq       "M1d: staged null (nothing to consume)" "$(rec .staged)" "null"
 assert_eq       "M1e: pending null"                "$(rec .launch.pending)" "null"
+# On a real terminal the launcher execs the successor, which inherits its env:
+# an exported threshold must beat the env files' values there too (as in
+# session-loop.sh), or a deliberately low test threshold is silently undone.
+reset; cp "$MAIN/context-budget.env" "$TMP/cbenv.bak"
+printf 'CONTEXT_DUMB_ZONE_TOKENS=150000\nCONTEXT_DUMB_ZONE_WARN_TOKENS=120000\n' >> "$MAIN/context-budget.env"
+mkdir -p "$TMP/ttybin"; rm -f "$TMP/tty-env"
+printf '#!/bin/sh\necho "$CONTEXT_DUMB_ZONE_TOKENS $CONTEXT_DUMB_ZONE_WARN_TOKENS" > "%s"\n' "$TMP/tty-env" > "$TMP/ttybin/claude"
+chmod +x "$TMP/ttybin/claude"
+run_lns CLAUDE_CODE_SESSION_ID=sid-me PATH="$TMP/ttybin:$PATH" CONTEXT_DUMB_ZONE_TOKENS=2000 CONTEXT_DUMB_ZONE_WARN_TOKENS=1500 \
+  python3 -c 'import pty,sys; pty.spawn(sys.argv[1:])' "$LNS" testproj </dev/null >/dev/null 2>&1
+assert_eq "M1t: the exec'd successor inherits the exported thresholds" "$(cat "$TMP/tty-env" 2>/dev/null)" "2000 1500"
+cp "$TMP/cbenv.bak" "$MAIN/context-budget.env"
 reset
 out=$(run_lns ROLLOVER_RELAUNCH=off CLAUDE_CODE_SESSION_ID=sid-me "$LNS" testproj 2>&1 </dev/null); rc=$?
 assert_eq           "M2a: off exit 0"            "$rc" "0"
