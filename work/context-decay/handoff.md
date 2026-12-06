@@ -14,7 +14,7 @@ Convention: docs/work-directory-conventions.md.
 
 **Current state.** Local main = origin/main (a94e39b) + 1 local checkpoint commit (ops-knowledge, board, ledger, launcher) — undelivered; needs a PR (user's call). Remote branches untouched (user chose local-only cleanup); `deliver/main-s15` left on origin. Drift sweep: one WARN, `docs/template-adr/0009-clear-based-rollover-relaunch.md` names removed `scripts/hooks/rollover-clear-seed.sh` (ADR history — a person decides).
 
-**Open questions.** Deliver the checkpoint commit via PR? Which open item next? Optional V9d run 4. Watch-mode rollover-cost verdict still pending.
+**Open questions.** None for s16's direction — after the checkpoint the user steered: next work is the hand-started Copilot chain-prompt gap + the two stale Copilot lines in `docs/context-budget.md`, delivered in one PR with fda7597 (launcher Mission). Optional V9d run 4 still open. Watch-mode rollover-cost verdict still pending.
 
 **Suggested skills.** none special.
 
