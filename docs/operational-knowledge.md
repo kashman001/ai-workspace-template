@@ -604,9 +604,12 @@ traps that pass on a Mac and fail or no-op on Linux:
   Reproduce Linux-only failures locally in `docker run ubuntu:26.04` (start
   Docker Desktop with `open -a Docker`; image needs `apt-get install jq procps`).
 
-Reproduce CI locally in a container that mirrors the runner — `USER` and
-`LANG=C.UTF-8` are set there, and a bare container fails dozens of extra cases
-without them (the ledger regex's `[—-]` needs a UTF-8 locale):
+Reproduce CI locally in a container that mirrors the runner. Since L111
+(2026-12-06) the scripts no longer need `USER` or a UTF-8 locale: the
+ledger regex is `(—|-)`, not the byte-locale-unsafe bracket `[—-]`, and
+`USER` falls back to `id -un`. Keep the env below to mirror CI anyway; a
+bare-container run of every suite under both locales is
+`work/context-decay/linux-suites.sh <C.UTF-8|POSIX>`.
 `docker run --rm -e USER=runner -e LANG=C.UTF-8 -v "$PWD":/src:ro ubuntu:24.04 bash -c 'apt-get update -qq && apt-get install -y -qq jq git python3 procps >/dev/null && cp -a /src /w && cd /w && bash scripts/tests/<suite>'`.
 
 Caught 2026-10-08: the first `checks` run (37884567606) failed `test-plan.sh`,

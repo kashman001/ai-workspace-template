@@ -1,6 +1,6 @@
 # context-decay — measure each session's context from disk, warn early, roll over by handoff
 
-**Status:** Active — s17 shipped setup-vscode-rules.py; 10 commits await the user's push/PR (see `next-session.md`)
+**Status:** Active — s18 fixed L110 + L111 (Linux portability); next: remaining Linux failures (see `next-session.md`)
 
 **Explainer page:** `docs/context-budget-explainer.html` — the mechanism, the two doors, artifacts, and per-vendor cards. The only copy (the claude.ai artifact and the work-item snapshot were retired in s15).
 
