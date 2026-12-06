@@ -617,6 +617,7 @@ scripts/
 ├── context-experiment.sh          # Reproducible headless context experiment harness
 ├── link-local-work.sh             # Share ignored work/<item>/ dirs into a worktree by symlink (L45)
 ├── launch-next-session.sh         # Relaunch a rollover successor seeded with the bootstrap prompt
+├── copilot.sh                     # Start Copilot CLI by hand with the workspace's per-run allow rules
 ├── attach-session.sh              # Re-attach a chained rollover successor to its work item
 ├── session-loop.sh                # Supervisor: run a chain of rollover sessions unattended
 ├── inbox.sh                       # Work-item inbox: helpers add entries, the loop owner closes them
@@ -655,7 +656,9 @@ scripts/
   exist, symlinks resolve, scripts are executable, the repo-context doc
   templates are present, every top-level entry in the `scripts/` tree above
   exists, `repos/README.md` is not git-ignored, the required `.gitignore`
-  rules are present and every tracked shebang script has an `eol=lf`
+  rules are present in the committed `.gitignore` (a machine-local exclude
+  file does not count), no tracked file sits under one, and every tracked
+  shebang script has an `eol=lf`
   `.gitattributes` rule (git repos only), and the generated guide HTML
   matches its Markdown source (sha1 freshness warning).
   (It does **not** reconcile the registry against the on-disk repos.)
@@ -877,10 +880,16 @@ the runtime state under `.context-budget/` and `work/*/` — are listed in
 `scripts/lib/required-ignores.txt`. `scripts/setup.sh` appends any that the
 workspace's `.gitignore` lacks (which happens when the template is merged into
 a repo with its own `.gitignore`), and `scripts/check-workspace-structure.sh`
-fails until they are present. Add a rule there when a script starts writing
-new local state.
+fails until they are present. Only the committed `.gitignore` counts: a rule in
+`.git/info/exclude` or a global excludes file protects one machine, not every
+clone. A rule also does not untrack a file committed before it — the check
+fails on such a file and prints the `git rm --cached` command (setup never
+untracks anything itself). Both scripts read the list through
+`scripts/lib/required-ignores.sh`. Add a rule to `required-ignores.txt` when a
+script starts writing new local state.
 
 `.gitattributes` pins scripts (`*.sh`, `*.py`, `*.mjs`, `scripts/git-hooks/*`)
+and the data files they parse (`scripts/lib/*.txt`)
 to LF line endings. Without it, a Windows checkout with `core.autocrlf=true`
 gives them CRLF, and `#!/usr/bin/env bash\r` fails under WSL. The structure
 check fails on any tracked file starting with `#!` that no rule covers — add

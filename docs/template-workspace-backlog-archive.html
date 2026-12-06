@@ -2643,6 +2643,33 @@
     <p><span class="k">Impact</span> &mdash; every script breaks for a Windows user who clones outside WSL.</p>
     <p><span class="fix">Fixed:</span> 2026-12-06 (s21, <code>work/context-decay</code>, user-requested). <code>.gitattributes</code> sets <code>text eol=lf</code> for <code>*.sh</code>, <code>*.py</code>, <code>*.mjs</code> and <code>scripts/git-hooks/*</code>. <code>check-workspace-structure.sh</code> fails on any tracked file starting with <code>#!</code> that no rule covers (one <code>awk</code> pass + one <code>git check-attr --stdin</code>, no slowdown). Test W7, seen red first; documented in <code>docs/workspace-structure.md</code>.</p>
   </div>
+  <div class="find high resolved" id="L122">
+    <h3><span class="id">L122</span> The VS Code User-settings writer was itself auto-approved
+      <span class="sev high">High</span><span class="status resolved">Resolved</span><span class="area">scripts/lib/copilot-rules.sh, .vscode/settings.json, scripts/hooks/copilot-allow-workspace-scripts.sh</span></h3>
+    <p><span class="k">Evidence</span> &mdash; PR #78 review (Sourcery). <code>scripts/setup-vscode-rules.py</code> copies the reference rules into VS Code USER settings, which cover every folder. It was approved three ways: a rule in <code>.vscode/settings.json</code>, a Copilot CLI <code>--allow-tool</code> rule (every executable in <code>scripts/</code>), and the Copilot <code>preToolUse</code> hook. The hook also approved <code>scripts/copilot.sh</code>.</p>
+    <p><span class="k">Impact</span> &mdash; an agent could add any rule to <code>.vscode/settings.json</code> and push it machine-wide with no prompt, bypassing the y/N in <code>setup.sh</code>.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-06 (s22, <code>work/context-decay</code>, user-requested). One list, <code>copilot_no_rule</code> in <code>scripts/lib/copilot-rules.sh</code>, excludes the helper and <code>copilot.sh</code> from all three. Tests W2f, V1b, B15&ndash;B16, seen red first.</p>
+  </div>
+  <div class="find med resolved" id="L123">
+    <h3><span class="id">L123</span> The VS Code settings writer could lose a newer save, a symlink, the file mode, or the Windows-side file
+      <span class="sev med">Medium</span><span class="status resolved">Resolved</span><span class="area">scripts/setup-vscode-rules.py</span></h3>
+    <p><span class="k">Evidence</span> &mdash; PR #78 review: a fixed temp name and a blind <code>os.replace</code>; a symlinked <code>settings.json</code> replaced by a plain file; mode taken from the umask; a comments-only file rejected; the platform default encoding; under WSL only the Linux-side config dirs searched.</p>
+    <p><span class="k">Impact</span> &mdash; lost settings, a broken dotfiles link, settings readable by others, and rules silently not added for WSL users.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-06 (s22, <code>work/context-decay</code>). Unique temp file; re-read before replacing and refuse if changed; write to the link target; <code>copymode</code>; comments-only = <code>{}</code>; UTF-8 (BOM accepted), line endings kept; under WSL the Windows <code>%APPDATA%</code> is a target too (stub-tested; not run on a live WSL host). Tests S9&ndash;S14.</p>
+  </div>
+  <div class="find med resolved" id="L124">
+    <h3><span class="id">L124</span> Required ignore rules were satisfied by machine-local excludes, and ignored tracked files
+      <span class="sev med">Medium</span><span class="status resolved">Resolved</span><span class="area">scripts/lib/required-ignores.sh, scripts/setup.sh, scripts/check-workspace-structure.sh, .gitattributes</span></h3>
+    <p><span class="k">Evidence</span> &mdash; PR #78 review: <code>git check-ignore --no-index</code> also reads <code>core.excludesFile</code> and <code>.git/info/exclude</code>; a rule does not untrack an already committed file; a CRLF checkout of <code>required-ignores.txt</code> left <code>\r</code> on each sample path.</p>
+    <p><span class="k">Impact</span> &mdash; another clone could commit <code>.env</code> or runtime state while every check passed here.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-06 (s22, <code>work/context-decay</code>). New <code>scripts/lib/required-ignores.sh</code>: rules are tested in a scratch repo holding only a copy of <code>.gitignore</code>; the structure check fails on a tracked file under a rule and prints <code>git rm --cached</code>; CR stripped, and <code>scripts/lib/*.txt</code> is <code>eol=lf</code>. Tests W7e, W8&ndash;W10, T10&ndash;T11.</p>
+  </div>
+  <div class="find low resolved" id="L125">
+    <h3><span class="id">L125</span> The scripts tree in the structure guide omitted <code>copilot.sh</code>
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">docs/workspace-structure.md</span></h3>
+    <p><span class="k">Evidence</span> &mdash; PR #78 review.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-06 (s22). Added to the tree; HTML regenerated.</p>
+  </div>
   </div>
 
   <h2>Decisions</h2>
