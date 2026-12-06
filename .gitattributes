@@ -6,3 +6,5 @@
 *.py   text eol=lf
 *.mjs  text eol=lf
 scripts/git-hooks/* text eol=lf
+# Data files the scripts parse line by line (a stray \r breaks the match).
+scripts/lib/*.txt text eol=lf

@@ -50,16 +50,12 @@ fi
 #     creates the per-user files they protect. Append-only; never edits a line.
 #     Matters when the template is merged into a repo with its own .gitignore.
 #     Verify-only counterpart: scripts/check-workspace-structure.sh.
-is_ignored(){
-  if git rev-parse --git-dir >/dev/null 2>&1; then git check-ignore -q --no-index "$2"
-  else [ -f .gitignore ] && grep -qxF "$1" .gitignore; fi
-}
-while read -r pat sample; do
-  case "$pat" in ''|'#'*) continue ;; esac
-  is_ignored "$pat" "$sample" && continue
+#     Only the committed .gitignore counts (scripts/lib/required-ignores.sh).
+. scripts/lib/required-ignores.sh
+while read -r pat; do
   [ -s .gitignore ] && [ -n "$(tail -c1 .gitignore)" ] && echo >> .gitignore
   echo "$pat" >> .gitignore && log "added $pat to .gitignore (required by the workspace scripts)"
-done < scripts/lib/required-ignores.txt
+done < <(ri_missing)
 
 # 3. Per-user config copies (gitignored) from the *.example templates
 copy_if_missing(){ if [ -f "$1" ] && [ ! -e "$2" ]; then cp "$1" "$2" && log "created $2 (from $1)"; fi; }

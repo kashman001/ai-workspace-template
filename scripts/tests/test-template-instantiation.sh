@@ -124,5 +124,20 @@ assert_eq "T9d: second run leaves .gitignore unchanged" "$(cat .gitignore)" "$be
 out=$(scripts/check-workspace-structure.sh 2>&1); rc=$?
 assert_eq "T9e: structure check passes after repair" "$rc" "0"
 
+echo "T10: a rule only in .git/info/exclude is still added to .gitignore (PR #78 review #2)"
+grep -v '^work/\*/\.hands-off$' .gitignore > .gitignore.new && mv .gitignore.new .gitignore
+printf 'work/*/.hands-off\n' >> "$(git rev-parse --git-dir)/info/exclude"
+out=$(HOME="$SANDBOX_HOME" scripts/setup.sh </dev/null 2>&1); rc=$?
+assert_eq "T10a: exit 0" "$rc" "0"
+grep -qxF 'work/*/.hands-off' .gitignore && ok "T10b: rule written to .gitignore" || bad "T10b: rule not in .gitignore"
+
+echo "T11: a CRLF required-ignores.txt adds nothing to a complete .gitignore (review #9)"
+cp scripts/lib/required-ignores.txt "$SANDBOX_HOME/ri.bak"
+sed 's/$/\r/' "$SANDBOX_HOME/ri.bak" > scripts/lib/required-ignores.txt
+before="$(cat .gitignore)"
+HOME="$SANDBOX_HOME" scripts/setup.sh </dev/null >/dev/null 2>&1
+assert_eq "T11: .gitignore unchanged" "$(cat .gitignore)" "$before"
+cp "$SANDBOX_HOME/ri.bak" scripts/lib/required-ignores.txt
+
 echo; echo "passed=$PASS failed=$FAIL"
 [ "$FAIL" -eq 0 ]

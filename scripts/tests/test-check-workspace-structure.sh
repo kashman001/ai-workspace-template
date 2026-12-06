@@ -5,7 +5,9 @@
 #          symlink, a non-executable script, and a scripts/ tree entry in
 #          docs/workspace-structure.md naming a missing file each exit 1 with a
 #          ✗ reason; so does a .gitignore missing a required rule (W6) and a
-#          tracked shebang script with no eol=lf .gitattributes rule (W7).
+#          tracked shebang script with no eol=lf .gitattributes rule (W7), a
+#          rule present only in a machine-local exclude file (W8), and a file
+#          already tracked under a required rule (W9). W10: CRLF rules file.
 #          (The date-line warning is covered by test-context-prefix-stability.sh.)
 set -u
 SRC_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -28,7 +30,8 @@ fixture() {
   printf '# registry\n' > "$1/docs/repos-registry.md"
   ln -s ../docs/repos-registry.md "$1/repos/README.md"
   for f in code-structure.md design.md api.md; do : > "$1/docs/repo-context/_templates/$f"; done
-  mkdir -p "$1/scripts/lib"; cp "$SRC_ROOT/scripts/lib/required-ignores.txt" "$1/scripts/lib/"
+  mkdir -p "$1/scripts/lib"
+  cp "$SRC_ROOT/scripts/lib/required-ignores.txt" "$SRC_ROOT/scripts/lib/required-ignores.sh" "$1/scripts/lib/" 2>/dev/null
 }
 run() { bash "$1/scripts/check-workspace-structure.sh" 2>&1; }
 
@@ -107,6 +110,41 @@ assert_eq "W7c exit 0 once a rule covers it" "$rc" "0"
 echo "W7d: the template's own .gitattributes covers every tracked shebang file"
 out="$(bash "$SRC_ROOT/scripts/check-workspace-structure.sh" 2>&1)"
 case "$out" in *"lacks an eol=lf"*) bad "W7d template scripts lack eol=lf: $(printf '%s\n' "$out" | grep 'eol=lf')" ;; *) ok "W7d" ;; esac
+echo "W7e: scripts/lib/*.txt is eol=lf (a CRLF rules file breaks the parse)"
+assert_eq "W7e" "$(git -C "$SRC_ROOT" check-attr eol scripts/lib/required-ignores.txt | sed 's/.*: eol: //')" "lf"
+
+echo "W8: a required rule only in a machine-local exclude file does not count (PR #78 review #2)"
+fixture "$TMP/w"; git -C "$TMP/w" init -q
+grep -v '^\.env$' "$SRC_ROOT/.gitignore" > "$TMP/w/.gitignore"
+printf '.env\n' >> "$TMP/w/.git/info/exclude"
+out="$(run "$TMP/w")"; rc=$?
+assert_eq "W8a exit 1 (.git/info/exclude)" "$rc" "1"
+assert_contains "W8b names the rule" "$out" ".gitignore lacks .env"
+fixture "$TMP/w"; git -C "$TMP/w" init -q
+grep -v '^\.env$' "$SRC_ROOT/.gitignore" > "$TMP/w/.gitignore"
+printf '.env\n' > "$TMP/excludes"; git -C "$TMP/w" config core.excludesFile "$TMP/excludes"
+out="$(run "$TMP/w")"; rc=$?
+assert_eq "W8c exit 1 (core.excludesFile)" "$rc" "1"
+
+echo "W9: a file tracked despite a required rule — exit 1 with git rm --cached (review #3)"
+fixture "$TMP/w"; git -C "$TMP/w" init -q
+cp "$SRC_ROOT/.gitignore" "$TMP/w/.gitignore"
+mkdir -p "$TMP/w/work/x"; printf 'SECRET=1\n' > "$TMP/w/.env"; printf '{}\n' > "$TMP/w/work/x/session-state.json"
+git -C "$TMP/w" add -f .env work/x/session-state.json
+out="$(run "$TMP/w")"; rc=$?
+assert_eq "W9a exit 1" "$rc" "1"
+assert_contains "W9b names .env" "$out" "git rm --cached '.env'"
+assert_contains "W9c names the state file" "$out" "work/x/session-state.json"
+git -C "$TMP/w" rm -q --cached .env work/x/session-state.json
+out="$(run "$TMP/w")"; rc=$?
+assert_eq "W9d exit 0 once untracked" "$rc" "0"
+
+echo "W10: a CRLF copy of required-ignores.txt still passes (review #9)"
+fixture "$TMP/w"; git -C "$TMP/w" init -q
+cp "$SRC_ROOT/.gitignore" "$TMP/w/.gitignore"
+sed 's/$/\r/' "$SRC_ROOT/scripts/lib/required-ignores.txt" > "$TMP/w/scripts/lib/required-ignores.txt"
+out="$(run "$TMP/w")"; rc=$?
+assert_eq "W10 exit 0" "$rc" "0"
 
 echo
 echo "check-workspace-structure: $PASS passed, $FAIL failed"

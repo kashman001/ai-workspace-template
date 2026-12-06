@@ -75,12 +75,17 @@ if git -C "$ROOT" rev-parse --git-dir >/dev/null 2>&1; then
   if git check-ignore -q repos/README.md; then bad "repos/README.md is gitignored (should be tracked)"
   else ok "repos/README.md not ignored"; fi
   # Required ignore rules (secrets + runtime state); scripts/setup.sh adds missing ones.
+  # Only the committed .gitignore counts, not a machine-local exclude file.
+  . scripts/lib/required-ignores.sh
   missing=0
-  while read -r pat sample; do
-    case "$pat" in ''|'#'*) continue ;; esac
-    git check-ignore -q --no-index "$sample" || { bad ".gitignore lacks $pat — run scripts/setup.sh"; missing=1; }
-  done < scripts/lib/required-ignores.txt
+  while read -r pat; do bad ".gitignore lacks $pat — run scripts/setup.sh"; missing=1; done < <(ri_missing)
   [ "$missing" = 0 ] && ok "required .gitignore rules present"
+  # A rule does not untrack a file committed before it; setup.sh never untracks.
+  tracked=0
+  while IFS= read -r f; do
+    bad "$f is tracked but must be ignored — run: git rm --cached '$f' (the file stays on disk)"; tracked=1
+  done < <(ri_tracked)
+  [ "$tracked" = 0 ] && ok "no tracked file under a required ignore rule"
   # Tracked shebang scripts must be eol=lf in .gitattributes: a Windows checkout
   # (core.autocrlf) would otherwise give them CRLF and break them under WSL.
   crlf=0
