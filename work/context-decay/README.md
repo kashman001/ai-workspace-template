@@ -1,6 +1,6 @@
 # context-decay — measure each session's context from disk, warn early, roll over by handoff
 
-**Status:** Active — s21 shipped L120 (`.gitattributes` + structure check) and opened L121 (WSL testing card); no agent-doable items left, only user-gated ones (see `next-session.md`)
+**Status:** Closed — s23 (2026-12-06): thresholds raised to WARN 160K / STOP 200K (TADR-0016), per-item thresholds made real; PRs #78 and #79 merged. Leftovers: "Left open" below
 
 **Explainer page:** `docs/context-budget-explainer.html` — the mechanism, the two doors, artifacts, and per-vendor cards. The only copy (the claude.ai artifact and the work-item snapshot were retired in s15).
 
@@ -27,3 +27,11 @@ superseded), `ledger-analysis-heavy-deployment-2026-08-11.md` (imported
 cross-deployment evidence), `rollover-cost-analysis-2026-08-11.md` (where the
 rollover's ~10–20K goes + optimization recommendations), and the design doc
 as `context-budget-design.html`.
+
+## Left open (user-gated, at close)
+
+1. The other machine needs `git reset --hard origin/main` plus a git config email change.
+2. Live Gemini response verification needs a user `GEMINI_API_KEY`.
+3. Drift-sweep WARN: TADR-0009 names the removed `scripts/hooks/rollover-clear-seed.sh` (a person decides).
+4. The WSL VS Code settings target is stub-tested only; verify on a real WSL host. L121 (real-WSL CI job) awaits a cost decision.
+5. Threshold probe gaps: Fable 5.2, Codex, Gemini and Copilot are unprobed, and there were no repeats (`threshold-research.md`).
