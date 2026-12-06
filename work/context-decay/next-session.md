@@ -60,8 +60,8 @@ pursue or close is pending. Don't start it unasked.
 
 ## State snapshot
 
-Branch `main` (local) = `origin/deliver/main-s14` plus the s14 rollover commit (push it to the
-PR branch: `git push origin main:deliver/main-s14`). Clean tree after that commit. v9d-chain-probe
+Branch `main` (local) = `origin/deliver/main-s14` (PR #76), including the s14 rollover commit.
+Clean tree. v9d-chain-probe
 at cap, `staged` = #10. `ROLLOVER_RELAUNCH=manual`.
 
 ## First actions
