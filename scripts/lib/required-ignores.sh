@@ -44,5 +44,9 @@ ri_missing() {
 
 ri_tracked() {
   git rev-parse --git-dir >/dev/null 2>&1 || return 0
-  required_ignores | cut -d' ' -f1 | git ls-files -ci --exclude-from=/dev/stdin
+  # A temp file, not /dev/stdin: git 2.43 on Linux read no patterns from a pipe.
+  local p; p="$(mktemp)" || return 1
+  required_ignores | cut -d' ' -f1 > "$p"
+  git ls-files -ci --exclude-from="$p"
+  rm -f "$p"
 }
