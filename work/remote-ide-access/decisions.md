@@ -52,3 +52,11 @@ user's behalf. Putting `rcode` in `scripts/` keeps it with the template and vers
   "copy and paste by default").
 - **WSL deferred.** `up` on WSL exits with a pointer to the runbook. Rejected: guessing at systemd-in-WSL
   and where Tailscale runs, with no Windows machine to test on.
+
+## 2026-12-06 — the plain address opens a fixed default folder: the workspace root
+**Decision:** the bare address opens `--default-folder`. When `REMOTE_IDE_DEFAULT_FOLDER` is empty, that is
+the workspace the script lives in (was `$HOME`). `rcode <folder>` picks any other folder; File → Open Recent switches.
+**Why:** found on the iPad (checklist line 6): users landed in `~`. The user chose the workspace as the default
+for everyone.
+**Rejected:** keeping `$HOME`; following the last `rcode` folder (each change needs a server restart, which
+drops every open terminal, or else an extra redirect service).
