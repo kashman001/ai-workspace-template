@@ -82,3 +82,15 @@ force-pushed; HEAD tree hash verified unchanged. Backup bundle:
 would leave the 12 existing commits exposed.
 **Rejected:** noreply-config-only (stops recurrence but doesn't erase);
 rewriting the personal yahoo email too (user explicitly accepted it as public).
+
+## 2026-12-05 — explainer page follow-ups live in context-decay, not a new item (s7)
+Decision: track the context-decay explainer artifact's follow-ups in this item. Rejected: a new `work/context-decay-explainer/` item — overhead for ~2 follow-ups, and the open chain-claim question is about this item's mechanism docs. Decided by the user.
+
+## 2026-12-05 — explainer keeps "unattended chains supported" for Codex and Copilot CLI (s9)
+Decision: leave the Codex and Copilot CLI cards' "Unattended chains supported" wording as published. It is inferred (session-loop.sh takes --runtime; both runtimes have end-of-turn SIGTERM hooks), with no recorded live chain on either. Rejected: softening to "supported by design, not yet run live"; verifying with a live `session-loop.sh --runtime codex` run. Decided by the user.
+
+## 2026-12-05 — Copilot chains pre-approve workspace scripts (s13)
+Decision: the launcher passes `--allow-tool shell(scripts/<name>:*)` for each executable in scripts/, and a committed preToolUse hook (`.github/hooks/workspace-scripts.json`) allows a lone `scripts/<name>` call in every Copilot CLI session in the workspace. Rejected: leaving Copilot chains attended (18 prompts in V9d run 2); `--allow-all-tools` (any command unprompted); seeding `~/.copilot/permissions-config.json` from setup.sh (per-machine, undocumented format). Decided by the user.
+
+## 2026-12-05 — Copilot launcher also allows printf and exit (s14)
+Decision: after V9d run 3 (5 prompts, all compound commands), the launcher appends `--allow-tool shell(printf) shell(exit)`. `copilot -p` probes showed Copilot splits chains and checks each part; with the script rules, only `printf` and `exit` parts were flagged. A printf rule adds no write ability: `echo x > file` and `script > file` already run unasked. Rejected: widening the preToolUse hook to parse chains (security-sensitive shell parsing in bash; hand-started sessions still prompt on chains — open); rewriting skill text to avoid printf (the agent invented the pattern, no skill text to change).

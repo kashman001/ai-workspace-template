@@ -869,8 +869,16 @@ even with a leaked `COPILOT_AGENT_SESSION_ID` in its environment.
 `stop_hook_active` guards every turn-end hook so a hook-continued turn never
 sends a second SIGTERM. Support matrix (a mode is supported once its probe has
 passed on the runtime): Claude Code — attended and supervised, verified;
-codex and copilot-cli — unverified (logout shape not captured; a logout reads as
-a plain quit, and reopening is one command); gemini, copilot-vscode and
+codex — supervised, verified live (V9d; the first run needs the hook-trust and
+command approvals); copilot-cli — supervised, verified live (V9d; the launcher starts Copilot
+with an `--allow-tool shell(scripts/<name>:*)` rule per workspace script, plus `printf` and
+`exit` (agents chain them to report exit codes), for that run only; every Copilot CLI session in the workspace, hand-started too, also gets
+`.github/hooks/workspace-scripts.json`, a `preToolUse` hook that answers `allow` for a
+lone `scripts/<name>` call — Copilot documents only `deny`/`ask` there, `allow` was
+probed live — and stays silent on chains, pipes and redirects; anything else, file
+writes included, still prompts — live, a session with both asked once, for
+`script; printf … "$?"`, which the `printf` rule now covers); for both, the logout shape is not
+captured (a logout reads as a plain quit, and reopening is one command); gemini, copilot-vscode and
 antigravity (`.agents/hooks.json`, no turn-end hook) — attended only. Codex
 covers the CLI and the VS Code extension; Copilot covers the CLI and VS Code
 agent mode. Of the committed hook configs, codex `SessionStart`, copilot

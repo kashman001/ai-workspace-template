@@ -398,7 +398,14 @@ case "$RUNTIME" in
   codex)    CMD+=(codex "$PROMPT") ;;
   gemini)   CMD+=(gemini -i "$PROMPT") ;;
   opencode) CMD+=(opencode --prompt "$PROMPT") ;;
-  copilot|copilot-cli) CMD+=(copilot -i "$PROMPT") ;;
+  # Copilot asks per command and a rule cannot glob, so name every workspace
+  # script; the rules last for this run only (no ~/.copilot state is written).
+  # printf and exit: agents chain them to report exit codes (V9d run 3).
+  copilot|copilot-cli)
+    ALLOW=(); for f in "$SCRIPT_ROOT"/scripts/*; do
+      [ -f "$f" ] && [ -x "$f" ] && ALLOW+=("shell(scripts/${f##*/}:*)")
+    done; ALLOW+=("shell(printf)" "shell(exit)")
+    CMD+=(copilot -i "$PROMPT" ${ALLOW[@]:+--allow-tool "${ALLOW[@]}"}) ;;
   copilot-vscode) CMD+=(code chat -r -m agent "$PROMPT") ;;
 esac
 CMD_LINE="$(printf '%q ' "${CMD[@]}" | sed 's/ $//')"

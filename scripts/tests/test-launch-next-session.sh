@@ -145,6 +145,14 @@ out=$(as_me --runtime gemini --dry-run 2>&1)
 assert_contains "P4: gemini -i argv" "$out" "gemini -i"
 out=$(as_me --runtime copilot --dry-run 2>&1)
 assert_contains "P5: copilot -i argv" "$out" "copilot -i"
+# Copilot approvals are per command; a chain must not stop on a workspace script.
+assert_contains "P5b: copilot allows each workspace script" "$out" "--allow-tool shell\(scripts/context-budget.sh:\*\) shell\(scripts/launch-next-session.sh:\*\)"
+assert_not_contains "P5c: no rule for a subdirectory" "$out" "scripts/lib"
+# Agents chain `script; printf 'rc=%s' "$?"` and `|| exit "$rc"`; Copilot asks for both
+# (V9d run 3). Neither adds a write: echo/script redirects already run unasked.
+assert_contains "P5e: copilot allows printf and exit" "$out" "shell\(printf\) shell\(exit\)"
+out=$(as_me --runtime codex --dry-run 2>&1)
+assert_not_contains "P5d: no --allow-tool off copilot" "$out" "--allow-tool"
 
 # ---------------------------------------------------------------------------
 echo "S: schema_mismatch"

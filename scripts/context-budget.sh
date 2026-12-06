@@ -714,6 +714,20 @@ resolve_runtime_pid() {
     cmd=$(ps -o command= -p "$p" 2>/dev/null)
     argv0=${cmd%% *}; argv0=${argv0##*/}
     if [ "$argv0" = "$RUNTIME" ]; then
+      # codex 0.169+ runs hooks under a `codex app-server` child of the TUI;
+      # SIGTERMing that child leaves the TUI (the process the supervisor
+      # waits on) open (V9d). Step up to the same-named parent only for an
+      # app-server: a genuinely nested session (`claude -p` run inside a
+      # claude session) must keep naming itself, not its parent.
+      case "$cmd" in
+        *" app-server"*)
+          local pcmd; pcmd=$(ps -o command= -p "$ppid" 2>/dev/null)
+          argv0=${pcmd%% *}; argv0=${argv0##*/}
+          if [ "$argv0" = "$RUNTIME" ]; then
+            p="$ppid"
+            ppid=$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' ')
+          fi ;;
+      esac
       RUNTIME_PID="$p"
       # pid_start is not decoration: pids are recycled and a lock record
       # outlives its process by construction, so a bare pid would eventually
@@ -1047,19 +1061,24 @@ cmd_record() {
 # one strands the chain. Note die() exits 3, so ambiguity must return, not die.
 cmd_supervised() {
   [ -n "$PROJECT" ] || die "supervised: --project is required"
-  local rec pid="" pstart="" started="" cur
+  local rec pid="" pstart="" started="" cur kerr=""
   rec="$(record_path "$PROJECT")"
   if jq -e '.chain.supervisor != null' "$rec" >/dev/null 2>&1; then
     pid="$(jq -r '.chain.supervisor.pid // empty' "$rec" 2>/dev/null)"
     pstart="$(jq -r '.chain.supervisor.pid_start // empty' "$rec" 2>/dev/null)"
     started="$(jq -r '.chain.supervisor.started_at // empty' "$rec" 2>/dev/null)"
-    if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+    if [ -n "$pid" ] && kerr=$(kill -0 "$pid" 2>&1); then
       cur=$(ps -o lstart= -p "$pid" 2>/dev/null | sed 's/^ *//;s/ *$//')
       if [ "$cur" = "$pstart" ]; then
         [ "$QUIET" -eq 1 ] || echo "supervised pid=$pid project=$PROJECT started_at=$started"
         return 0
       fi
     fi
+    # EPERM: the pid exists but this process may not probe it (e.g. Codex's
+    # sandbox, which also blocks ps) — unknown, not dead.
+    case "$kerr" in *"not permitted"*)
+      [ "$QUIET" -eq 1 ] || echo "ambiguous work/$PROJECT/session-state.json names supervisor pid $pid, which exists but cannot be checked from here (sandboxed?) — stage with --emit; a live supervisor starts the successor"
+      return 2 ;; esac
     [ "$QUIET" -eq 1 ] || echo "ambiguous work/$PROJECT/session-state.json names supervisor pid ${pid:-unknown} but it is not alive"
     return 2
   fi

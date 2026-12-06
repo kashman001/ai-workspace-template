@@ -6,70 +6,40 @@ next" belongs in next-session.md, NOT here.
 Convention: docs/work-directory-conventions.md.
 -->
 
-# Session Handoff — 2026-08-11 (session #6: dormant watch check + security audit + email history rewrite)
+# Session Handoff — 14 (2026-12-05) (session #14: V9d run 3 Copilot PASS; printf/exit fix; PR #75 pushed + replied; local main delivered as PR #76)
 
-- Watch check: 0 rollovers since session #5; only post-change data point is
-  #5's own delta (~4.2K, beats the 6–7K prediction). Fixed launcher count
-  baseline 37→40 (4 pre-change completes were miscounted as new); comparison
-  triggers at ≥45 total `rollover complete` ledger entries.
-- Verified the pasted context-decay research against primary sources via
-  Chrome: Pocock dictionary 125K–150K "debated" verbatim; Chroma + RULER
-  confirmed (with precision fixes); the research's "better mechanism" is
-  largely lifted from the same Anthropic post it critiques, and Pocock's
-  dictionary states dilution, not the quadratic story attributed to him.
-  Outcome baked into `context-budget.env` header comment (threshold update
-  rule + source links) — rejected a prose note in docs/context-budget.md as
-  standing-context weight.
-- Full secrets/PII audit of the workspace: no secrets in tree, history, env,
-  or scripts; no emails/phones/IPs in file content; .gitignore coverage
-  verified. Findings: commit-metadata emails on the public repo. User kept
-  the yahoo address; work email purged via `git filter-repo` rewrite (12
-  commits → noreply), force-pushed. **All SHAs from 2026-07-23 onward
-  changed** (e.g. R1–R5 commit `6d637b1`→`23f3b9b`); tree content verified
-  identical. Backup bundle (contains old history — delete when satisfied):
-  `~/Developer/experiments/ai-workspace-template-pre-filter-backup.bundle`.
-  Decision note appended to `decisions.md`.
-- USER ACTION PENDING: other machine must `git fetch && git reset --hard
-  origin/main` and switch its `git config user.email` off the work address,
-  or the leak recurs on its next push.
+**Summary.** V9d run 3 (Copilot CLI, user attended): #8 (hook only) → #9 (hook + `--allow-tool` rules) staged and capped cleanly; 5 prompts (run 2: 18), all compound commands. `copilot -p` probes found only `printf`/`exit` parts still flagged under the rules; the launcher now also allows both (463161e, test P5e; green on macOS + ubuntu 24.04/26.04 containers). PR #75: relaunch rows set to verified (9705330), branch pushed, all 12 Sourcery comments replied (drafts: `work/context-decay/pr75-replies.md`). User asked to push main: direct push refused (main protected: PR + status checks), so local main (25 commits incl. the merged printf/exit fix f5a4e85) went up as branch `deliver/main-s14`, **PR #76**.
 
-Suggested skills: `session-rollover` (watch cadence); `decision-log`.
+**Decisions.** printf/exit rules over hook chain-parsing — `decisions.md` (s14). Protected-main delivery route — `docs/operational-knowledge.md` (last entry).
+
+**Current state.** Local main = origin `deliver/main-s14` (PR #76, checks pending). PR #75 run-checks was pending at hand-off. Results: `work/v9d-chain-probe/results.md` "Run 3" + "After run 3". Support-matrix sentence updated in `docs/context-budget.md` ("copilot-cli — supervised").
+
+**Undelivered inventory (verified s14).** F: `fix/session-lock-noclobber` (005f835) conflicts with origin/main, likely superseded by PRs #73/#74 — ask the user before discarding. G/H: ~12 stale local branches + 3 worktrees under `.claude/worktrees/` (doc-review-skill, stage4, tir-s2) hold nothing off origin — cleanup is the user's call. Not checked: ~28 other `origin/*` branches.
+
+**Open questions.** Merge order #76 vs #75 (5 work commits overlap; either order is clean). Retire or keep the claude.ai explainer artifact + `context-decay-explainer.html` (launcher step 3, still unasked). Hand-started Copilot sessions still prompt on chains (hook only).
+
+**Suggested skills.** none special; `superpowers:verification-before-completion` before claiming CI green.
 
 Learnings:
-- Pre-rewrite SHAs in older handoff blocks/ledger/backlog rows are stale —
-  map via commit message (`git log --all --format='%h %s' | grep`).
-- gitleaks/trufflehog not installed on this machine; pattern-grep sweep is
-  the fallback (`sk-` pattern false-positives on "disk-state").
+- Copilot (1.0.121) splits a chained shell command and checks each part against `--allow-tool` rules; read-only parts (git status, grep, head, echo, `[`, `rc=$?`) need no rule; `printf` and `exit` do. The permission request lists the flagged parts (`.data.permissionRequest.commands`).
 
-# Session Handoff — 2026-08-11 (session #5: rollover-cost analysis + R1–R5 shipped)
+Inbox: none closed
 
-- User question (from heavy deployment's F3): why does rollover cost ~20K, how
-  to cut it. Wrote `rollover-cost-analysis-2026-08-11.md`: 36 local ledger
-  deltas show median ~4.6K (July) → ~11K (Aug), tracking SKILL.md growth
-  4.6→12.1KB; floor ~8–10K mechanical + 0–25K deferred bookkeeping; heavy 20K
-  is the same curve further along.
-- Applied R1–R5 (user-approved), commit `6d637b1` + rollover commit after it:
-  `scripts/rollover-prep.sh` one-shot prep (29-assert suite
-  `scripts/tests/test-rollover-prep.sh`), SKILL.md 12,074→9,222 bytes,
-  write-ahead as standing discipline, ≤40-line handoff-block cap,
-  self-sufficiency note (no context-budget.md load mid-rollover).
-- Two-axis review (Standards+Spec subagents) findings applied: `--reason`
-  infinite-loop fix + T9d, WARN-declined write-ahead branch restored, stale
-  step-7 refs fixed (ADR-0007, work-directory-conventions.md). Green:
-  29/29 rollover-prep, 27/27 template-instantiation, structure checks.
-- Backlog: M18 filed + resolved (archived), scorecard 3/52/4/0/6, change-log
-  row. Tier-2 decision note in `decisions.md` (sibling script over
-  subcommand; rotate-to-one-block-pre-write).
-- First live prep run archived 4 overdue blocks from this file (verified
-  lossless vs HEAD). This session then dogfooded the new procedure at STOP
-  (~160K after apply+review+commit) — its start→complete ledger delta is the
-  first post-change data point for the savings validation.
+# Session Handoff — 13 (2026-12-05) (session #13: V9d run 2 Copilot CLI PASS (attended); workspace-script approvals for Copilot)
 
-Suggested skills: `decision-log`; `session-rollover` (measure at unit ends).
+**Summary.** V9d run 2 done with the user at a terminal. False start: `--reset-cap --reopen` left run 1b's staged codex command, so `--runtime copilot-cli` launched codex (#5, user Ctrl-C'd). Real run #6 → #7 → cap, no `broken`: copilot-cli registration, threshold=2000 env (s12 fix), turn-end kill (windows closed on their own) and terminal restore (s12 fix) all confirmed live. User approved 18 Copilot prompts; transcripts showed 16 were plain "Yes" — Copilot DOES persist approvals saved as "don't ask again in this repo" (`~/.copilot/permissions-config.json`). User asked to pre-approve all workspace scripts, scoped to the workspace: (1) launcher passes `--allow-tool shell(scripts/<name>:*)` per executable in scripts/ (rules cannot glob — probed); (2) `.github/hooks/workspace-scripts.json` preToolUse hook answers `allow` for a lone `scripts/<name>` call (undocumented by Copilot; probed live with a denied control; chains stay silent). Merged to local main (`ef460ff`). run-checks 49/49.
+
+**Repos worked on.** This repo: `scripts/launch-next-session.sh`, `scripts/hooks/copilot-allow-workspace-scripts.sh`, `.github/hooks/workspace-scripts.json`, tests `test-launch-next-session.sh` (P5b–d), `test-copilot-allow-hook.sh` (new), `docs/context-budget.md` support matrix, `work/v9d-chain-probe/results.md` ("Run 2").
+
+**Decisions.** decisions.md s13 entries (allow-list over attended/allow-all; repo hook over seeding permissions-config.json).
+
+**Current state.** main = local, 16 ahead of origin (push is the user's call). PR #75 untouched this session. Run 3 (live chain with the fixes) not done.
+
+**Open questions.** `--runtime` silently ignored when a command is already staged (session-loop bootstrap only) — not fixed. launch-next-session.sh env clobber (s12 open item) unchanged.
+
+**Suggested skills.** tdd for any fix; none for Run 3 (runbook).
+
+Inbox: none closed.
 
 Learnings:
-- Backlog change-log rows are chronological-ascending (append at table END);
-  cards are newest-on-top — easy to get backwards.
-- `$c:path` in zsh triggers history-modifier parsing — quote `"$c:path"` in
-  `git show` loops.
-
+- Copilot CLI: `--allow-tool` rules cannot glob a command path; preToolUse `{"permissionDecision":"allow"}` is honoured though undocumented; `copilot -p` denies unapproved tools, which makes it a cheap non-tty permission probe.

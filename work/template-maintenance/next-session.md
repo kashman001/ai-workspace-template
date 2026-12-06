@@ -24,8 +24,7 @@ from its `did not start: …` line.
 
 ## State snapshot
 
-- Branch `main`; local commits ahead of origin, not pushed (push is the
-  user's call).
+- Matt Pocock skills pinned at `70c7fbb` (s30). Main checkout is often on another item's branch; do template-maintenance work in a worktree on `main`.
 
 ## First actions
 

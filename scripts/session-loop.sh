@@ -57,6 +57,9 @@ resolve_workspace_root() {
 ROOT="$(resolve_workspace_root)"
 # shellcheck source=lib/session-lib.sh
 . "$ROOT/scripts/lib/session-lib.sh"
+# Explicit env beats the env files (context-budget.sh's rule): sourcing would
+# otherwise overwrite an exported threshold before every child inherits it.
+EXPLICIT_TOTAL="${CONTEXT_DUMB_ZONE_TOKENS:-}"; EXPLICIT_WARN="${CONTEXT_DUMB_ZONE_WARN_TOKENS:-}"
 [ -f "$ROOT/context-budget.env" ] && . "$ROOT/context-budget.env"
 
 PROJECT=""; RUNTIME=""; PLAN_OPT=""; MAX_SESSIONS=""; MIN_LIFETIME=""; STALL_LIMIT=""
@@ -82,6 +85,8 @@ command -v jq >/dev/null 2>&1 || { echo "session-loop: refused reason=jq_missing
 S="$ROOT/work/$PROJECT"
 [ -d "$S" ] || { echo "error: no such work directory: work/$PROJECT" >&2; exit 3; }
 [ -f "$S/context-budget.env" ] && . "$S/context-budget.env"
+[ -n "$EXPLICIT_TOTAL" ] && CONTEXT_DUMB_ZONE_TOKENS="$EXPLICIT_TOTAL"
+[ -n "$EXPLICIT_WARN" ] && CONTEXT_DUMB_ZONE_WARN_TOKENS="$EXPLICIT_WARN"
 [ -n "$MAX_SESSIONS" ] || MAX_SESSIONS="${SESSION_LOOP_MAX_SESSIONS:-10}"
 [ -n "$MIN_LIFETIME" ] || MIN_LIFETIME="${SESSION_LOOP_MIN_LIFETIME:-60}"
 [ -n "$STALL_LIMIT" ] || STALL_LIMIT="${SESSION_LOOP_STALL_LIMIT:-3}"
@@ -389,6 +394,10 @@ while :; do
 
   eval "$CMD"
   rc=$?
+  # A TUI ended by the turn-end SIGTERM (codex) never restores the terminal:
+  # mouse reporting, alternate screen, bracketed paste and raw mode stay on.
+  [ -t 1 ] && printf '\033[?1000l\033[?1002l\033[?1003l\033[?1006l\033[?1049l\033[?2004l\033[?25h'
+  [ -t 0 ] && stty sane 2>/dev/null
   work_after="$(work_fingerprint)"   # before the supervisor's own plan sync writes
   reap_alarm
   say "session #$seq ended rc=$rc"
