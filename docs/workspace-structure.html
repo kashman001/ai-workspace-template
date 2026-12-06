@@ -6,7 +6,7 @@
 <title>Dev-AI Workspace Structure — ai-workspace-template guide</title>
 <link rel="stylesheet" href="kit/kit.css">
 <script src="kit/kit.js" defer></script>
-<!-- source-md-sha1: 77585ec30bdbac7fe42a7db72a6e331b828cd317 -->
+<!-- source-md-sha1: d302b85534a33d4bf7df6feecdaf34839246039e -->
 </head>
 <body class="doc">
 <main>
@@ -720,6 +720,7 @@ their network access. Note in the registry which is canonical.</li>
 <h2><code>scripts/</code> — Bootstrap and Utility Scripts</h2>
 <pre><code>scripts/
 ├── setup.sh                       # Workspace bootstrap (env, symlinks, optional cloning)
+├── setup-vscode-rules.py          # Add the Copilot terminal auto-approve rules to VS Code User settings (setup.sh offers it)
 ├── check-dependencies.sh          # Required/recommended tool preflight
 ├── check-workspace-structure.sh   # Structural validation against this doc
 ├── check-service-access.sh        # Credential/service access preflight checker
@@ -760,7 +761,9 @@ symlinks (<code>CLAUDE.md</code>, <code>AGENTS.md</code>,
 <code>GEMINI.md</code>, <code>repos/README.md</code>), the per-user
 config copies (<code>.mcp.json</code>,
 <code>.claude/settings.local.json</code>), seeds Copilot folder trust,
-optionally clones repos.</li>
+offers (y/N, interactive runs only) to add the Copilot-in-VS-Code
+auto-approve rules to VS Code User settings via
+<code>setup-vscode-rules.py</code>, optionally clones repos.</li>
 <li><code>check-dependencies.sh</code> — the required-vs-optional
 tooling manifest: <code>req</code> lines (git, gh, jq, hook wiring) exit
 1 when missing; <code>rec</code> lines (e.g. <code>yt-dlp</code> for the

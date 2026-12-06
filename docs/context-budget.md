@@ -888,7 +888,9 @@ with both asked once, for `script; printf … "$?"`, which the `printf` rule now
 Copilot in VS Code ignores `chat.tools.terminal.autoApprove` in workspace settings (live
 check s16: both parts of a `scripts/plan.sh …; printf …` chain prompted), so
 `.vscode/settings.json` carries that block as a reference copy — one anchored regex per
-script plus `printf`/`exit`, checked per part of a chain — to paste into User settings
+script plus `printf`/`exit`, checked per part of a chain — for User settings, where
+`scripts/setup-vscode-rules.py` adds the missing ones (`scripts/setup.sh` offers it, y/N: User
+settings cover every folder, so a same-named script in another repo is approved too)
 (live check s17: pasted there, the same chain ran with no prompt; those User settings also held
 plain "always allow" entries for `scripts/plan.sh` and `printf`, so which rule matched is unproven);
 answering "always allow" once per command saves the same kind of rule there; for both, the logout shape is not

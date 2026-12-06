@@ -596,6 +596,7 @@ or corporate firewall. Two patterns work well:
 ```
 scripts/
 ├── setup.sh                       # Workspace bootstrap (env, symlinks, optional cloning)
+├── setup-vscode-rules.py          # Add the Copilot terminal auto-approve rules to VS Code User settings (setup.sh offers it)
 ├── check-dependencies.sh          # Required/recommended tool preflight
 ├── check-workspace-structure.sh   # Structural validation against this doc
 ├── check-service-access.sh        # Credential/service access preflight checker
@@ -635,8 +636,9 @@ scripts/
 - `setup.sh` — dependency preflight, then bootstrap: creates `.env` from
   `.env.example`, the required symlinks (`CLAUDE.md`, `AGENTS.md`,
   `GEMINI.md`, `repos/README.md`), the per-user config copies (`.mcp.json`,
-  `.claude/settings.local.json`), seeds Copilot folder trust, optionally
-  clones repos.
+  `.claude/settings.local.json`), seeds Copilot folder trust, offers (y/N,
+  interactive runs only) to add the Copilot-in-VS-Code auto-approve rules to
+  VS Code User settings via `setup-vscode-rules.py`, optionally clones repos.
 - `check-dependencies.sh` — the required-vs-optional tooling manifest:
   `req` lines (git, gh, jq, hook wiring) exit 1 when missing; `rec` lines
   (e.g. `yt-dlp` for the YouTube MCP server) warn only. Human-readable view:

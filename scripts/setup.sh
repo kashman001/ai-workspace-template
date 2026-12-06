@@ -81,6 +81,31 @@ else
   fi
 fi
 
+# 3b2. Offer the Copilot-in-VS-Code terminal auto-approve rules (y/N). VS Code
+#      reads them only from USER settings, which cover every folder it opens,
+#      so this asks first and never runs unattended. Detail:
+#      scripts/setup-vscode-rules.py.
+if ! command -v python3 >/dev/null 2>&1; then
+  log "VS Code: python3 not found — to stop Copilot prompting on workspace scripts, copy chat.tools.terminal.autoApprove from .vscode/settings.json into your VS Code User settings"
+else
+  vs_rc=0; vs_out="$(scripts/setup-vscode-rules.py --dry-run 2>&1)" || vs_rc=$?
+  if [ "$vs_rc" -eq 3 ]; then
+    if [ -t 0 ] && [ -t 1 ]; then
+      printf '%s\n' "$vs_out"
+      printf '  These rules let Copilot in VS Code run workspace scripts without asking.\n  User settings apply to EVERY folder VS Code opens. Add them? [y/N] '
+      read -r vs_ans || vs_ans=""
+      case "$vs_ans" in
+        [yY]*) scripts/setup-vscode-rules.py || log "WARNING: VS Code rules not added — see the message above" ;;
+        *) log "VS Code: rules not added (run scripts/setup-vscode-rules.py any time)" ;;
+      esac
+    else
+      log "VS Code: auto-approve rules missing from User settings — run scripts/setup-vscode-rules.py (--dry-run to preview)"
+    fi
+  elif [ "$vs_rc" -ne 0 ]; then
+    log "WARNING: VS Code User settings check failed: $vs_out"
+  fi
+fi
+
 # 3c. Dependency check (informational; does not abort setup). Runs after the
 #     per-user copies and the trust seed so its wiring checks reflect
 #     post-setup state.

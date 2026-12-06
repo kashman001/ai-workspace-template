@@ -97,5 +97,19 @@ else
   echo "  skip: jq not installed"
 fi
 
+echo "T8: setup.sh never writes VS Code User settings unattended (non-tty → hint only)"
+if command -v python3 >/dev/null 2>&1; then
+  for d in "$SANDBOX_HOME/Library/Application Support/Code/User" "$SANDBOX_HOME/.config/Code/User"; do
+    mkdir -p "$d"
+  done
+  out=$(HOME="$SANDBOX_HOME" XDG_CONFIG_HOME= scripts/setup.sh </dev/null 2>&1); rc=$?
+  assert_eq "T8a: exit 0" "$rc" "0"
+  assert_contains "T8b: prints the hint" "$out" "run scripts/setup-vscode-rules.py"
+  n="$(find "$SANDBOX_HOME" -path '*Code/User/settings.json' | wc -l | tr -d ' ')"
+  assert_eq "T8c: no settings.json written" "$n" "0"
+else
+  echo "  skip: python3 not installed"
+fi
+
 echo; echo "passed=$PASS failed=$FAIL"
 [ "$FAIL" -eq 0 ]
