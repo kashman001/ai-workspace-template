@@ -93,10 +93,16 @@ Gap: `--runtime` is silently ignored when a command is already staged — OPEN, 
   6 in #7; transcripts `~/.copilot/session-state/{89e70012…,d235cefb…}/events.jsonl`,
   `permission.requested` events). All were workspace scripts (`context-budget.sh check|record|
   supervised`, `launch-next-session.sh --check|--emit`, `check-ledger.py`), some chained with
-  `git status`/`grep`, plus one file write. #7 re-asked the same commands: Copilot approvals do
-  not persist across sessions, unlike codex "always". The launcher passes no permission flags
-  (`launch-next-session.sh:401`, `copilot -i "$PROMPT"`).
+  `git status`/`grep`, plus one file write. 16 were answered "Yes" (once); 2 were "Yes, and
+  don't ask again … in this repo" (`approved-for-location`: `write` and `scripts/check-ledger.py`),
+  saved to `~/.copilot/permissions-config.json`. #7 re-asked only commands approved once.
+  So Copilot approvals DO persist per repo when saved — the same shape as codex "always".
+  The launcher passes no permission flags (`launch-next-session.sh:401`, `copilot -i "$PROMPT"`).
+- Allow-list probe (`copilot -p`, non-interactive): `--allow-tool 'shell(scripts/inbox.sh:*)'`
+  ran the script; without it the request was denied. A chained
+  `scripts/inbox.sh … && git status … && grep …; true` ran with no prompt (read-only parts
+  need no rule).
 
 **Verdict:** Copilot CLI supervised chain mechanics PASS (staging, registration, thresholds,
-turn-end kill, terminal restore). Every session needs a human to approve its commands, so the
-chain is attended until the launcher passes an allow-list — decision open with the user.
+turn-end kill, terminal restore). Like codex, the first run needs command approvals; answering
+"don't ask again in this repo" makes them persist. Allow-list in the launcher: decision open.
