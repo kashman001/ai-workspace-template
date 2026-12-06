@@ -73,3 +73,30 @@ Not run yet.
 
 **Verdict:** Codex supervised chain works hands-off once hooks are trusted and the first-run
 command approvals are granted ("always"). Support matrix: codex → supervised, verified live.
+
+## Run 2 — Copilot CLI (session #13 of context-decay, 2026-12-05)
+
+**False start (session #5):** `--reset-cap --reopen` left run 1b's staged codex command in
+place; the supervisor runs a staged command as-is and only uses `--runtime` when it bootstraps
+from nothing staged, so `--runtime copilot-cli` launched codex. The user stopped it with Ctrl-C (log:
+`broken reason=no_own_measurement seq=5`). The record was clean afterwards (`staged: null`).
+Gap: `--runtime` is silently ignored when a command is already staged — OPEN, not fixed.
+
+**Real run (sessions #6 → #7):** `copilot -i …` (pid tree checked: node → copilot).
+- Log: #6 `ended rc=0` → `verdict=staged seq=6 successor=7` → #7 `ended rc=0` →
+  `verdict=staged seq=7 successor=8` → `verdict=cap used=2 cap=2`. No `broken`.
+- Both sessions registered `runtime=copilot-cli`; ledger rows carry `threshold=2000` — the
+  s12 env fix confirmed live.
+- Turn-end kill: user confirmed both windows closed on their own (no key, no `/exit`).
+- Terminal clean afterwards (user confirmed) — the s12 terminal-restore fix confirmed live.
+- **Attended, not hands-off:** 18 permission prompts, every one approved by the user (12 in #6,
+  6 in #7; transcripts `~/.copilot/session-state/{89e70012…,d235cefb…}/events.jsonl`,
+  `permission.requested` events). All were workspace scripts (`context-budget.sh check|record|
+  supervised`, `launch-next-session.sh --check|--emit`, `check-ledger.py`), some chained with
+  `git status`/`grep`, plus one file write. #7 re-asked the same commands: Copilot approvals do
+  not persist across sessions, unlike codex "always". The launcher passes no permission flags
+  (`launch-next-session.sh:401`, `copilot -i "$PROMPT"`).
+
+**Verdict:** Copilot CLI supervised chain mechanics PASS (staging, registration, thresholds,
+turn-end kill, terminal restore). Every session needs a human to approve its commands, so the
+chain is attended until the launcher passes an allow-list — decision open with the user.

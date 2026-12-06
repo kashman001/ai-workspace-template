@@ -1,4 +1,4 @@
-> **This file is the LAUNCHER.** Replaced at each rollover. 
+> **This file is the LAUNCHER.** Replaced at each rollover.
 
 # Next Session — v9d-chain-probe
 
@@ -6,6 +6,10 @@
 
 This is a **probe session**: do no other work. Thresholds are set very low on
 purpose, so you are already past STOP.
+
+## Ledger
+
+Session 7 · Copilot CLI · probe rollover.
 
 ## First actions
 

@@ -1,9 +1,13 @@
 <!-- LEDGER: append-only, newest block on top. -->
 
-# Session Handoff — 4 (2026-12-05)
+# Session Handoff — 7 (2026-12-05)
 
-Session 4 · Codex · probe rollover.
+Session 7 · Copilot CLI · probe rollover.
 
-# Session Handoff — 3 (2026-12-05)
+# Session Handoff — 6 (2026-12-05)
 
-Session 3 · Codex · probe rollover.
+Session 6 · Copilot CLI · probe rollover.
+
+# Session Handoff — 5 (2026-12-05)
+
+Session 5 · Codex · probe rollover.
