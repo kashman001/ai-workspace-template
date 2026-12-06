@@ -48,7 +48,7 @@ USAGE
 
 Settings: ~/.config/remote-ide/config.env (REMOTE_IDE_PORT=18000,
 REMOTE_IDE_HTTPS_PORT=443, REMOTE_IDE_DELIVER=auto|rex|copy,
-REMOTE_IDE_KEEP_AWAKE=ac|always|off, REMOTE_IDE_DEFAULT_FOLDER=,
+REMOTE_IDE_KEEP_AWAKE=ac|always|off, REMOTE_IDE_DEFAULT_FOLDER= (empty: this workspace),
 REMOTE_IDE_TELEMETRY=off). The environment overrides the file.
 Runbook: docs/runbooks/remote-ide.md
 EOF
@@ -75,7 +75,8 @@ EOF
   DELIVER="${REMOTE_IDE_DELIVER:-auto}"
   KEEP_AWAKE="${REMOTE_IDE_KEEP_AWAKE:-ac}"
   DEFAULT_FOLDER="${REMOTE_IDE_DEFAULT_FOLDER:-}"
-  [ -n "$DEFAULT_FOLDER" ] || DEFAULT_FOLDER="$HOME"
+  # Unset: the workspace this script belongs to (<workspace>/scripts/remote-ide.sh).
+  [ -n "$DEFAULT_FOLDER" ] || DEFAULT_FOLDER="$(cd "$(dirname "$0")/.." && pwd -P)"
   TELEMETRY="${REMOTE_IDE_TELEMETRY:-off}"
   START_WAIT="${REMOTE_IDE_START_WAIT:-30}"
   case "$PORT$HTTPS_PORT" in *[!0-9]*) die "REMOTE_IDE_PORT and REMOTE_IDE_HTTPS_PORT must be numbers" 2 ;; esac
