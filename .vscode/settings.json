@@ -35,6 +35,7 @@
     "/^(\\.\\/)?scripts\\/jev\\.sh(\\s|$)/": true,
     "/^(\\.\\/)?scripts\\/launch-next-session\\.sh(\\s|$)/": true,
     "/^(\\.\\/)?scripts\\/link-local-work\\.sh(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/linux-suites\\.sh(\\s|$)/": true,
     "/^(\\.\\/)?scripts\\/migrate-glossary\\.sh(\\s|$)/": true,
     "/^(\\.\\/)?scripts\\/onboard-repo\\.sh(\\s|$)/": true,
     "/^(\\.\\/)?scripts\\/plan\\.sh(\\s|$)/": true,

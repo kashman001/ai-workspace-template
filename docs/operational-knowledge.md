@@ -609,7 +609,8 @@ Reproduce CI locally in a container that mirrors the runner. Since L111
 ledger regex is `(—|-)`, not the byte-locale-unsafe bracket `[—-]`, and
 `USER` falls back to `id -un`. Keep the env below to mirror CI anyway; a
 bare-container run of every suite under both locales is
-`work/context-decay/linux-suites.sh <C.UTF-8|POSIX>`.
+`scripts/linux-suites.sh <C.UTF-8|POSIX> [test-file ...]` (non-root, tracked
+files only — `git add` a new file first; exit 1 if any suite failed).
 **Run suites as a non-root user** (`su ubuntu` in `ubuntu:24.04`): as root,
 `kill -0 1` succeeds and read-only dirs are writable, so registry T20g and
 inbox I3r/I3s fail for the container, not the code (s19). Install `rsync`

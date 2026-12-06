@@ -6,7 +6,7 @@
 <title>Dev-AI Workspace Structure — ai-workspace-template guide</title>
 <link rel="stylesheet" href="kit/kit.css">
 <script src="kit/kit.js" defer></script>
-<!-- source-md-sha1: bed837cb290ec2d0ccbb468cba5367854430a6ba -->
+<!-- source-md-sha1: 82095f56d63c7117e633c6399a64c14374c5853b -->
 </head>
 <body class="doc">
 <main>
@@ -730,6 +730,7 @@ their network access. Note in the registry which is canonical.</li>
 ├── check-plans.sh                 # Run plan.sh check on every committed plan
 ├── check-skill-descriptions.sh    # Model-invoked skill descriptions stay under a byte budget
 ├── run-checks.sh                  # Run every tests/ suite and check-* script; --fast for pre-commit
+├── linux-suites.sh                # Run the suites on Linux in Docker (by hand; slow) — the cross-platform gate
 ├── git-hooks/pre-commit           # Pre-commit hook: gitleaks; opt-in run-checks.sh --fast
 ├── onboard-repo.sh                # Mechanical half of repo onboarding
 ├── build-guide-html.sh            # Regenerate docs/workspace-structure.html

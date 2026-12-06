@@ -2625,6 +2625,17 @@
       creates the per-user files (append-only); <code>check-workspace-structure.sh</code> fails on any sample path
       <code>git check-ignore --no-index</code> does not ignore. Tests W6, T9.</p>
   </div>
+  <div class="find low resolved" id="L119">
+    <h3><span class="id">L119</span> The Linux test runner lived in a work item, not in the template
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/linux-suites.sh</span></h3>
+    <p><span class="k">Evidence</span> — the standing rule (macOS, Linux, Windows via WSL; run the suites on Linux before
+      calling a change done) had its only tool at <code>work/context-decay/linux-suites.sh</code>, which a downloader
+      never gets. It found L111–L115 and the root-in-container false failures.</p>
+    <p><span class="k">Impact</span> — downloaders inherit the rule without the means to follow it.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-06 (s20, <code>work/context-decay</code>, user-approved). Moved to
+      <code>scripts/linux-suites.sh</code>: test files as a list (not a path glob), a plain message when Docker is not running,
+      exit 1 if any suite fails (77 = skip). Kept out of <code>run-checks.sh</code> (slow, needs Docker). Test X1–X3.</p>
+  </div>
   </div>
 
   <h2>Decisions</h2>

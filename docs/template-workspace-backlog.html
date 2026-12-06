@@ -380,6 +380,7 @@
       <tr><td>2026-12-06</td><td>Resolved <strong>L115</strong> (found and fixed in the same pass, s19, <code>work/context-decay</code>): <code>launch-next-session.sh</code> let the env files overwrite exported <code>CONTEXT_DUMB_ZONE_*</code> thresholds before exec'ing the successor; explicit values now win, as in <code>session-loop.sh</code>. Test M1t (pty exec path).</td></tr>
       <tr><td>2026-12-06</td><td>Resolved <strong>L117</strong> (found and fixed in the same pass, s20, <code>work/context-decay</code>): a git-ignored <code>.interactive</code> marker silently overrode <code>--loop-mode handsoff</code>; the launcher now announces the override. Test E2o/E2p. Also renumbered the second archive card L41 to <strong>L116</strong> (duplicate ID).</td></tr>
       <tr><td>2026-12-06</td><td>Resolved <strong>L118</strong> (user-requested, s20, <code>work/context-decay</code>): <code>setup.sh</code> now adds any missing required <code>.gitignore</code> rule (<code>scripts/lib/required-ignores.txt</code>) and <code>check-workspace-structure.sh</code> fails without them. Tests W6, T9.</td></tr>
+      <tr><td>2026-12-06</td><td>Resolved <strong>L119</strong> (user-approved, s20, <code>work/context-decay</code>): the Linux runner moved from the work item to <code>scripts/linux-suites.sh</code>, with argument checks, a Docker check, and a failing exit code. Test X1–X3.</td></tr>
     </tbody>
   </table>
 
