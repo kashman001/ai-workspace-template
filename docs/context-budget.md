@@ -888,7 +888,9 @@ with both asked once, for `script; printf … "$?"`, which the `printf` rule now
 Copilot in VS Code ignores `chat.tools.terminal.autoApprove` in workspace settings (live
 check s16: both parts of a `scripts/plan.sh …; printf …` chain prompted), so
 `.vscode/settings.json` carries that block as a reference copy — one anchored regex per
-script plus `printf`/`exit`, checked per part of a chain — to paste into User settings;
+script plus `printf`/`exit`, checked per part of a chain — to paste into User settings
+(live check s17: pasted there, the same chain ran with no prompt; those User settings also held
+plain "always allow" entries for `scripts/plan.sh` and `printf`, so which rule matched is unproven);
 answering "always allow" once per command saves the same kind of rule there; for both, the logout shape is not
 captured (a logout reads as a plain quit, and reopening is one command); gemini, copilot-vscode and
 antigravity (`.agents/hooks.json`, no turn-end hook) — attended only. Codex
