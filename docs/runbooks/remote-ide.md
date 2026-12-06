@@ -162,13 +162,13 @@ Mark each line pass, fail or not run, with what was seen.
 
 | # | Check | Result |
 |---|---|---|
-| 1 | Host: `up`, then `doctor` prints "all checks passed". | |
+| 1 | Host: `up`, then `doctor` prints "all checks passed". |pass (2026-12-06): `doctor` all 10 checks passed on kashifs-m5max. |
 | 2 | From another device on the same Wi-Fi, `curl http://<host LAN address>:18000/` is refused. | |
-| 3 | iPad, Tailscale on: open the pairing link in Safari. VS Code loads and shows the host's files. | |
-| 4 | iPad: View: Toggle Terminal; `hostname` prints the host; typing and paste work. | |
+| 3 | iPad, Tailscale on: open the pairing link in Safari. VS Code loads and shows the host's files. |pass (2026-12-06): pairing link via `rex open` → Open in Safari; VS Code loaded the host's files. |
+| 4 | iPad: View: Toggle Terminal; `hostname` prints the host; typing and paste work. |pass (2026-12-06): `hostname` printed KashifsMBPM5Max. |
 | 5 | iPad: install an extension; it appears under `~/.vscode-server/extensions` on the host. | |
 | 6 | iPad: close the tab, open the plain address again: signed in without the token. | |
-| 7 | iPad, Rex terminal on the host: `rcode .` opens Rex's in-app browser on that folder; **Open in Safari** shows VS Code in Safari in the same folder. `rcode --print .` only prints. | |
+| 7 | iPad, Rex terminal on the host: `rcode .` opens Rex's in-app browser on that folder; **Open in Safari** shows VS Code in Safari in the same folder. `rcode --print .` only prints. |pass (2026-12-06): no `tkn=` in the address; Safari opened the folder `rcode` ran in, already signed in. `--print` not run by hand. |
 | 8 | Host: quit the Rex app completely. The iPad's VS Code tab still works. Reopen Rex: sessions intact. | |
 | 9 | Host: quit desktop VS Code. The iPad's VS Code tab still works. | |
 | 10 | iPad: another app for five minutes, then back. Editor and terminal reconnect; the keyboard types. | |
