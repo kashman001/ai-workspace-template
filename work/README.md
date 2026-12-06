@@ -47,5 +47,6 @@ excluded by rule, not by oversight.
 | [`template-improvement-review`](template-improvement-review/README.md) | fresh-eyes review of the workspace template + pooled improvement program | Closed (session 23, 2026-09-22): review list drained, Stage 4 cut over to main (`37d4100`), L47/M39 fixed; open engineering threads handed to `session-management-followups` |
 | [`template-maintenance`](template-maintenance/README.md) | ongoing backlog, skill-sync and feature work on the template itself | Standing — nothing queued; L105 waits for a red run |
 | [`usage-scenarios`](usage-scenarios/README.md) | scenario catalog for evaluating the workspace template | Maintenance mode — mission complete; catalog kept accurate |
+| [`v9d-chain-probe`](v9d-chain-probe/README.md) | Throwaway work item for probe V9d: a live, supervised two-session chain on Codex and on Copilot CLI (`scripts/session-loop.sh --runtime <rt>`). Results go in `results.md`. Runbook: `runbook.md`. | — |
 | [`workspace-board`](workspace-board/README.md) | one view of every work item, its session and what needs you | Active — stage 1 board shipped (board.sh); stage 2 waits on the node-15 decisions |
 <!-- board:end items -->

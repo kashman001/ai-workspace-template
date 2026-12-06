@@ -88,3 +88,6 @@ Decision: track the context-decay explainer artifact's follow-ups in this item. 
 
 ## 2026-12-05 — explainer keeps "unattended chains supported" for Codex and Copilot CLI (s9)
 Decision: leave the Codex and Copilot CLI cards' "Unattended chains supported" wording as published. It is inferred (session-loop.sh takes --runtime; both runtimes have end-of-turn SIGTERM hooks), with no recorded live chain on either. Rejected: softening to "supported by design, not yet run live"; verifying with a live `session-loop.sh --runtime codex` run. Decided by the user.
+
+## 2026-12-05 — Copilot chains pre-approve workspace scripts (s13)
+Decision: the launcher passes `--allow-tool shell(scripts/<name>:*)` for each executable in scripts/, and a committed preToolUse hook (`.github/hooks/workspace-scripts.json`) allows a lone `scripts/<name>` call in every Copilot CLI session in the workspace. Rejected: leaving Copilot chains attended (18 prompts in V9d run 2); `--allow-all-tools` (any command unprompted); seeding `~/.copilot/permissions-config.json` from setup.sh (per-machine, undocumented format). Decided by the user.
