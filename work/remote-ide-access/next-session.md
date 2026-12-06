@@ -11,15 +11,15 @@ OpenCode) — all read `CONTEXT.md` via their entrypoint.
 
 ## >>> START HERE <<<
 
-1. The service is already running on the MacBook (`scripts/remote-ide.sh
-   doctor` passes). The user puts `rcode` on PATH from the main checkout
-   (runbook §3) and pairs the iPad (§4: `scripts/remote-ide.sh url --with-token`).
-2. Run the hand checklist in `docs/runbooks/remote-ide.md` §9 with the user on
-   the iPad (design.html implementation plan step 10). Record each line as
-   pass, fail or not run, with what was seen, in `findings.md`. Line 15 runs
-   `down --purge`: re-run `up --accept-license` after it.
-3. Close out (step 11): resolve or update backlog card L127; commit with a
-   `Decision:` trailer; do not push.
+v1 is built, live on the MacBook and in review as PR #80 (branch `remote-ide-access-v1`).
+The iPad is paired. Checklist lines 1–7 and 9 pass, and 14 is partial; the results are in
+`docs/runbooks/remote-ide.md` §9.
+
+1. `gh pr view 80` / checks: address review comments and CI. Never merge or push `main`.
+2. With the user on the iPad, finish the checklist: 14 (Settings Sync), 8 (quit the Rex app on
+   the host), 10 (5 min in another app), 13 (client Mac). Mark 11, 12 and 16 as not run unless the
+   user wants them. Line 15 runs `down --purge`: re-run `up --accept-license` and pair again after it.
+3. After merge, the user puts `rcode` on PATH from the main checkout (runbook §3).
 
 ## Constraints already decided (do not re-litigate)
 

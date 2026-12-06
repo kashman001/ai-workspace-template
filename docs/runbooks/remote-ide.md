@@ -185,6 +185,6 @@ Mark each line pass, fail or not run, with what was seen.
 | 11 | iPad disconnected for 70 minutes: VS Code terminals are gone; a Rex or tmux session is not. | |
 | 12 | Host: sleep and wake; the iPad reconnects. | |
 | 13 | Client Mac: the same address in a browser works; Rex for Mac attaches to the host's sessions. | |
-| 14 | iPad Safari: Settings Sync signs in; Copilot Chat answers (or record that it does not). | |
+| 14 | iPad Safari: Settings Sync signs in; Copilot Chat answers (or record that it does not). |partial (2026-12-06): Copilot Chat answers. Settings Sync not run yet. |
 | 15 | Host: `down --purge`. Port closed, `tailscale serve status` shows no rule of ours, `~/.config/remote-ide` gone, no `server-main.js` of ours left. Then `up --accept-license` again. | |
 | 16 | After the next reboot: log in, change nothing, and the address works. | |
