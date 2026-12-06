@@ -2,6 +2,23 @@
 
 Live checks that settle "Not verified" items in design.html. Newest on top.
 
+- **2026-12-06 — v1 service on the MacBook: `doctor` passes, and `down` leaves nothing behind.**
+  `scripts/remote-ide.sh up --accept-license` installed the launchd agent; `doctor` passed all ten
+  checks (token 600 / folder 700, service running, loopback 403 without token and 302 with it,
+  listening on 127.0.0.1:18000 only, certificates on, serve rule ours, Funnel off, HTTPS from the host 403).
+  Under launchd the job's main pid is `code-tunnel` itself (caffeinate runs as its child) and the
+  server's node processes share its process group: after `down`, nothing was left in that group, the
+  port was free and the rule gone. `rotate-token` (kickstart -k) also left the old group empty.
+  `curl` to the LAN address and the tailnet IP on :18000, from the host, was refused. launchd created
+  the log as 644 although the plist sets Umask 077, and the server prints the token in it once: `up`
+  now creates the log itself as 600. The plist runs `code-tunnel` directly and names no checkout path,
+  so the service does not depend on which checkout ran `up`.
+- **2026-12-06 — killing a hand-started `code serve-web` leaves its children running.**
+  `pkill -f "serve-web --host 127.0.0.1 --port 18002"` stopped the parent only; its `code-server` and
+  `server-main.js` children kept running. Several such orphans from the hand tests remain on the host
+  (one started with `--without-connection-token`, on a private unix socket). The runbook's
+  troubleshooting table says how to find them.
+
 - **2026-12-06 — GO: the full intended flow works.** From the iPad's Rex terminal,
   `rex open "https://<host>/?tkn=…&folder=$PWD"` → VS Code in Rex's in-app browser → "Open in Safari"
   → VS Code in Safari. The user reported "that worked" for the HTTPS checklist (load in the right

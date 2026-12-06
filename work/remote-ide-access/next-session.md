@@ -11,12 +11,15 @@ OpenCode) — all read `CONTEXT.md` via their entrypoint.
 
 ## >>> START HERE <<<
 
-1. Run the hand checklist in `docs/runbooks/remote-ide.md` with the user on the
-   iPad (design.html implementation plan step 10). Record each line as pass,
-   fail or not run, with what was seen.
-2. After merge, re-run `scripts/remote-ide.sh up` from the main checkout so the
-   service points at the main checkout's script, not a worktree.
-3. Close out (step 11): commit with a `Decision:` trailer; do not push.
+1. The service is already running on the MacBook (`scripts/remote-ide.sh
+   doctor` passes). The user puts `rcode` on PATH from the main checkout
+   (runbook §3) and pairs the iPad (§4: `scripts/remote-ide.sh url --with-token`).
+2. Run the hand checklist in `docs/runbooks/remote-ide.md` §9 with the user on
+   the iPad (design.html implementation plan step 10). Record each line as
+   pass, fail or not run, with what was seen, in `findings.md`. Line 15 runs
+   `down --purge`: re-run `up --accept-license` after it.
+3. Close out (step 11): resolve or update backlog card L127; commit with a
+   `Decision:` trailer; do not push.
 
 ## Constraints already decided (do not re-litigate)
 

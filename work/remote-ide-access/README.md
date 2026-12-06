@@ -1,6 +1,6 @@
 # Remote IDE access — reach this host's VS Code from the iPad (Safari) over Tailscale HTTPS
 
-**Status:** Active — v1 build in progress (plan steps 2–9)
+**Status:** Active — v1 built and running on the MacBook (doctor passes); hand checklist on the iPad next
 
 Created by: free session — the user wants to edit and run code on the host from the iPad.
 
