@@ -287,6 +287,9 @@ assert_eq "A7: none of them wrote" "$(rec .seq)" "8"
 reset; rm -f "$HF"; printf '# Session Handoff — session #8: hash form\n' > "$MAIN/work/testproj/session_handoff.md"
 out=$(as_me --check 2>&1); rc=$?
 assert_eq "A8: session_handoff.md spelling and 'session #N' form pass" "$rc" "0"
+reset
+out=$(LC_ALL=C as_me --check 2>&1 </dev/null); rc=$?
+assert_eq "A8b: '— N' heading parses in a byte locale (LC_ALL=C)" "$rc" "0"
 rm -f "$MAIN/work/testproj/session_handoff.md"
 reset; printf '# Session Handoff — s8 (sNNN form)\n' > "$HF"
 out=$(as_me --check 2>&1); rc=$?

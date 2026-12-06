@@ -95,6 +95,11 @@ assert_contains "R1l: register says it bound the item" "$err" "bound work/testpr
 assert_eq "R1m: registry record carries the project" "$(jq -r .project "$SESS/claude-aaa.json")" "testproj"
 [ ! -f "$TMP/work/testproj/.active-session" ] && ok "R1n: no .active-session lock written" \
                                               || bad "R1n: .active-session written"
+# Cron, systemd, CI and bare containers often leave USER unset.
+mkdir -p "$TMP/work/projnu"; mk_transcript nnn 1000
+err=$( (unset USER; run_as nnn register --project projnu) 2>&1 >/dev/null); rc=$?
+assert_eq "R1o: register with USER unset exits 0" "$rc" "0"
+assert_eq "R1p: ... and binds the item" "$(jq -r '.session.session_id' "$TMP/work/projnu/session-state.json" 2>/dev/null)" "nnn"
 mkdir -p "$TMP/work/proj2"
 printf '# Session Handoff — 6 (2026-09-10): block six\n\nbody\n' > "$TMP/work/proj2/handoff.md"
 run_as aaa register --project proj2 --quiet >/dev/null
@@ -248,6 +253,8 @@ out=$(run_as aaa close --project testproj --check 2>/dev/null); rc=$?
 assert_eq       "R8m: --check passes"                "$rc" "0"
 assert_contains "R8n: says check ok"                 "$out" "close: check ok seq=5"
 assert_same     "R8o: --check writes nothing"        "$REC" "$TMP/before"
+out=$(LC_ALL=C run_as aaa close --project testproj --check 2>&1); rc=$?
+assert_eq       "R8o2: '— N' heading parses in a byte locale (LC_ALL=C)" "$rc" "0"
 out=$(run_as aaa close --project testproj 2>/dev/null); rc=$?
 assert_eq       "R8p: close passes"                  "$rc" "0"
 assert_contains "R8q: says ok"                       "$out" "close: ok seq=5"

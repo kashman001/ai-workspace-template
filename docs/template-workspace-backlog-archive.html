@@ -2532,6 +2532,23 @@
       <code>--branches --remotes</code> instead of <code>--all</code>; other ref namespaces are ignored. Launcher test F6
       builds a <code>refs/agents/*</code>-only launcher commit and asserts the gate passes.</p>
   </div>
+  <div class="find low resolved" id="L111">
+    <h3><span class="id">L111</span> Session scripts break on Linux: byte-locale heading parse, unset USER
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/context-budget.sh · scripts/launch-next-session.sh · scripts/fleet.sh</span></h3>
+    <p><span class="k">Evidence</span> — first Linux run of the suites (Ubuntu 24.04 in Docker). (1) The ledger-heading
+      parser used the bracket <code>[—-]</code>; in a byte locale (<code>POSIX</code>/<code>C</code>, also macOS
+      <code>LC_ALL=C</code>) it matches one byte of the 3-byte em dash, so <code>— 8</code> / <code>— s8</code> headings
+      refused as <code>ledger_shape</code>. (2) <code>"$USER@$(hostname -s)"</code> under <code>set -u</code> aborted
+      <code>register</code> and <code>fleet.sh dispatch-open</code> where <code>USER</code> is unset (cron, systemd, CI,
+      containers); <code>hostname</code> is also absent on some minimal images.</p>
+    <p><span class="k">Impact</span> — rollover/close refused, and register silently failed to open the record, on
+      Linux/WSL hosts with those environments. ~110 suite failures on Linux before the fix.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-06 (s18, <code>work/context-decay</code>). <code>[—-]</code> &rarr;
+      <code>(—|-)</code> (3 sites); <code>${USER:-$(id -un)}@$(uname -n | cut -d. -f1)</code> (3 sites). Tests:
+      launcher A8b and registry R8o2 (<code>LC_ALL=C</code>), registry R1o/R1p and fleet L1m (<code>USER</code> unset).
+      A few Linux-only suite failures remain (registry 2, inbox 2, sync-vendored-skills 1, check-workspace-structure
+      under POSIX 1) — tracked in <code>work/context-decay</code>.</p>
+  </div>
   </div>
 
   <h2>Decisions</h2>

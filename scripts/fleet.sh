@@ -264,7 +264,7 @@ cmd_dispatch_open() {
   fi
   jq --arg ts "$(date -u +%FT%TZ)" --arg rp "$REPORT_FILE" --arg bf "$BRIEF_FILE" \
      --arg at "$AGENT_TYPE" --arg md "$MODEL" --arg ef "$EFFORT" \
-     --arg aid "$AGENT_ID" --argjson gen "$gen" --arg user "$USER@$(hostname -s)" \
+     --arg aid "$AGENT_ID" --argjson gen "$gen" --arg user "${USER:-$(id -un)}@$(uname -n | cut -d. -f1)" \
     '.report = $rp
      | (if $bf == "" then . else .brief = $bf end)
      | (if $at == "" then . else .agent_type = $at end)

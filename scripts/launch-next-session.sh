@@ -356,9 +356,9 @@ ledger_file() {
 # N" / "session #N" anywhere, or "— N"/"— sN" right after the heading dash.
 top_ledger_session() {
   grep -m1 -E '^#[[:space:]]*Session Handoff' "$1" 2>/dev/null \
-    | grep -E '^# Session Handoff( addendum)?[[:space:]]*[—-]' \
+    | grep -E '^# Session Handoff( addendum)?[[:space:]]*(—|-)' \
     | sed -E 's/[0-9]{4}-[0-9]{2}-[0-9]{2}//g' \
-    | grep -oiE 'session[[:space:]]+#?[0-9]+|^# session handoff( addendum)?[[:space:]]*[—-][[:space:]]*s?[0-9]+' \
+    | grep -oiE 'session[[:space:]]+#?[0-9]+|^# session handoff( addendum)?[[:space:]]*(—|-)[[:space:]]*s?[0-9]+' \
     | head -1 | grep -oE '[0-9]+' | head -1 || true
 }
 launcher_hash() {

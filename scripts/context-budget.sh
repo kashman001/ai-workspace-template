@@ -757,7 +757,7 @@ ledger_file() {  # $1 = project
 top_ledger_session() {
   grep -m1 -E '^#[[:space:]]*Session Handoff' "$1" 2>/dev/null \
     | sed -E 's/[0-9]{4}-[0-9]{2}-[0-9]{2}//g' \
-    | grep -oiE 'session[[:space:]]+#?[0-9]+|^#[[:space:]]*session handoff[[:space:]]*[—-][[:space:]]*s?[0-9]+' \
+    | grep -oiE 'session[[:space:]]+#?[0-9]+|^#[[:space:]]*session handoff[[:space:]]*(—|-)[[:space:]]*s?[0-9]+' \
     | head -1 | grep -oE '[0-9]+' | head -1 || true
 }
 
@@ -772,7 +772,7 @@ launcher_hash() {  # $1 = project; digest of next-session.md, empty when absent
 session_block_json() {  # $1 = seq -> this session's `session` block
   jq -cn --argjson seq "$1" --arg rt "$RUNTIME" --arg sid "$SESSION_ID" --arg af "$ARTIFACT" \
     --arg ts "$(date -u +%FT%TZ)" --arg lh "$(launcher_hash "$PROJECT")" \
-    --arg user "$USER@$(hostname -s)" --arg pid "$RUNTIME_PID" --arg pstart "$RUNTIME_PID_START" \
+    --arg user "${USER:-$(id -un)}@$(uname -n | cut -d. -f1)" --arg pid "$RUNTIME_PID" --arg pstart "$RUNTIME_PID_START" \
     '{seq:$seq, runtime:$rt, session_id:$sid}
      + (if $pid == "" then {} else {pid:($pid|tonumber), pid_start:$pstart} end)
      + {artifact:$af, registered_at:$ts, launcher_hash:$lh, user:$user, ended:null}'
@@ -1006,7 +1006,7 @@ cmd_register() {
   jq -n --arg rt "$RUNTIME" --arg sid "$SESSION_ID" --arg af "$ARTIFACT" \
     --arg proj "$BOUND" --arg ts "$(date -u +%FT%TZ)" \
     --arg psid "$PARENT_SESSION" --arg aid "$AGENT_ID" --argjson depth "$DEPTH" \
-    --arg user "$USER@$(hostname -s)" \
+    --arg user "${USER:-$(id -un)}@$(uname -n | cut -d. -f1)" \
     --arg pid "$RUNTIME_PID" --arg pstart "$RUNTIME_PID_START" \
     --arg sup "$SUPERVISOR_PID" \
     '{runtime:$rt, session_id:$sid, artifact:$af, project:$proj, registered_at:$ts, user:$user}
