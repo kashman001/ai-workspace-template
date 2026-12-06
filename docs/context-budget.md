@@ -5,8 +5,8 @@ Purpose: How the workspace measures each session's context from disk, warns, and
 
 # Context Budget — Measurement, Warning, and Rollover
 
-LLM performance degrades past ~150K context tokens (the "dumb zone") regardless
-of advertised window size. This workspace measures every agent session's live
+LLM performance degrades as context grows (the "dumb zone" — STOP at 200K by
+default) regardless of advertised window size. This workspace measures every agent session's live
 context usage **exactly, from disk**, warns before the threshold, and rolls work
 over to a fresh session via a deliberate handoff instead of uncontrolled
 automatic compaction.
@@ -207,14 +207,25 @@ which is tail text by design.
 `context-budget.env` (checked in, non-secret):
 
 ```sh
-CONTEXT_DUMB_ZONE_TOKENS=150000        # STOP
-CONTEXT_DUMB_ZONE_WARN_TOKENS=120000   # WARN (defaults to 80% of STOP if unset)
+CONTEXT_DUMB_ZONE_TOKENS=200000        # STOP
+CONTEXT_DUMB_ZONE_WARN_TOKENS=160000   # WARN (defaults to 80% of STOP if unset)
 ```
 
 Absolute counts, not %-of-window — a 936K Copilot window doesn't move the dumb
-zone. Raise here as models improve. **Keep STOP below the runtime's auto-compact
-trigger** (150K < Claude Code's ~200K): if compaction fires first, the
-deliberate rollover never gets its chance.
+zone. Raise here as models improve. **Keep STOP, plus a session's overshoot,
+below the lowest auto-compact trigger among the runtimes in use**: if
+compaction fires first, the deliberate rollover never gets its chance. Claude
+Code compacts 1M-window models near 367K; Codex reportedly near 245K.
+
+Raised from 120K/150K on 2026-12-06. A live recall probe found no drop for
+Opus 5.5 or Sonnet 5.5 between 50K and 300K, sessions here already spend
+50–58K just starting, and the old 150K < ~200K constraint lapsed when Claude
+Code moved to 1M windows. Evidence and its limits:
+`work/context-decay/threshold-research.md`. **Keep the old 120000/150000 in a
+per-item `context-budget.env`** when the session model is Haiku 5.5 (the only
+model that degraded in the probe), or when Claude Code runs with
+`CLAUDE_CODE_DISABLE_1M_CONTEXT=1` or behind a gateway capped at 200K
+(compaction is back near 200K).
 
 Claude Code can also enforce this: set `CONTEXT_BLOCK_AUTOCOMPACT=1` (global
 or per-item `context-budget.env`, or the environment) and the `PreCompact`
@@ -227,7 +238,7 @@ One shared pair for all sessions and roles — per-role thresholds were
 considered and ruled YAGNI (2026-08-06): thresholds encode where the model
 degrades, roles differ only in the *response* to crossing. Revisit only if
 dispatch records show mid-task `ROLLOVER_NEEDED` closures clustering in one
-role class, or pre-120K degradation attributable to a role. Full reasoning:
+role class, or pre-WARN degradation attributable to a role. Full reasoning:
 `repos/ai-workspace-template/work/automatic-session-rollover/issues/08-per-role-thresholds.md`.
 
 ## Rollover trigger policy (hybrid: WARN asks, STOP goes)
@@ -239,18 +250,18 @@ role class, or pre-120K degradation attributable to a role. Full reasoning:
 
 Who decides that a rollover happens, and when:
 
-- **WARN (≥120K) asks — under `ROLLOVER_RELAUNCH=manual` or `off`** (the
+- **WARN (≥160K) asks — under `ROLLOVER_RELAUNCH=manual` or `off`** (the
   root default is `manual`). The agent finishes the current work unit, then
   asks the user "roll over now?". Under `auto` it rolls over without asking.
   Either way the **dying agent conducts the rollover itself** — mandatory,
   because the reflect step routes conversation-only state to disk and only the
   dying context has it.
 - **Declining at WARN arms write-ahead mode** for the WARN→STOP grace window
-  (~30K tokens): the agent routes discussion state to disk *incrementally* at
+  (~40K tokens): the agent routes discussion state to disk *incrementally* at
   each natural pause (settled points → `decisions.md`/analysis docs; open
   threads → the launcher), so the eventual STOP rollover is cheap and nearly
   lossless.
-- **STOP (≥150K) goes automatic.** No ask; the agent finishes only the current
+- **STOP (≥200K) goes automatic.** No ask; the agent finishes only the current
   *atomic step*, then rolls over. Mid-discussion, the atomic step is the
   current exchange: answer the user's message first, then roll over, carrying
   the live question verbatim into the launcher's START HERE so the successor

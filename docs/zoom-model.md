@@ -14,7 +14,7 @@ loads at any moment fits a realistic slice of the context budget. Like a
 map: earth view shows continents; street view shows houses. Top zoom = big
 picture and top-level architecture; maximum zoom = a single source file.
 
-Budget figures assume the ~150K usable window (`docs/context-budget.md`),
+Budget figures assume the ~200K usable window (`docs/context-budget.md`),
 of which product knowledge can claim only a fraction — the rest goes to the
 task conversation, tool results, and work-item state. Rule of thumb: **all
 always-loaded product context ≤ ~10K tokens; any single zoom-in ≤ ~15K.**

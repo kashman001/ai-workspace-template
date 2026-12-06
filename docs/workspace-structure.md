@@ -757,7 +757,7 @@ pre-commit hook (`scripts/git-hooks/pre-commit`) when opted in.
 | `scripts/plan.sh check` | A plan's node files are well-formed | Check | Script | Plan create/reconcile/replan, rollover, each `session-loop.sh` turn |
 | `scripts/check-plans.sh` | `plan.sh check` on every committed plan | Check | Script | Gate (fast) |
 | `scripts/check-skill-descriptions.sh` | Model-invoked skill descriptions under their byte budget in total | Check | Script | Gate (fast); when adding a skill |
-| Context-budget hooks (`scripts/hooks/`, wired in `.claude/settings.json`, `.codex/config.toml`, `.gemini/settings.json`, `.github/hooks/`, `.opencode/plugins/`) | Session size: WARN at 120K, STOP at 150K | Check | Script | Session start, each tool call or turn, session end |
+| Context-budget hooks (`scripts/hooks/`, wired in `.claude/settings.json`, `.codex/config.toml`, `.gemini/settings.json`, `.github/hooks/`, `.opencode/plugins/`) | Session size: WARN at 160K, STOP at 200K | Check | Script | Session start, each tool call or turn, session end |
 | `scripts/context-budget.sh record` | Same, at a work-unit boundary | Check | Script | By hand (agent), each work unit |
 
 Gaps the table showed, filed as cards: committed plans were linted only when a
