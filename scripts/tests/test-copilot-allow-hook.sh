@@ -9,9 +9,13 @@ SRC_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/scripts/hooks" "$TMP/scripts/lib"
 cp "$SRC_ROOT/scripts/hooks/copilot-allow-workspace-scripts.sh" "$TMP/scripts/hooks/" 2>/dev/null || true
+cp "$SRC_ROOT/scripts/lib/copilot-rules.sh" "$TMP/scripts/lib/" 2>/dev/null || true
 HOOK="$TMP/scripts/hooks/copilot-allow-workspace-scripts.sh"
 printf '#!/bin/sh\n' > "$TMP/scripts/plan.sh"; chmod +x "$TMP/scripts/plan.sh"
 printf '#!/bin/sh\n' > "$TMP/scripts/notes.txt"                      # not executable
+for n in copilot.sh setup-vscode-rules.py; do                         # never pre-approved
+  printf '#!/bin/sh\n' > "$TMP/scripts/$n"; chmod +x "$TMP/scripts/$n"
+done
 printf '#!/bin/sh\n' > "$TMP/scripts/lib/x.sh"; chmod +x "$TMP/scripts/lib/x.sh"
 
 PASS=0; FAIL=0
@@ -52,6 +56,8 @@ assert_eq "B11: not executable"     "$(run 'scripts/notes.txt')" silent
 assert_eq "B12: missing script"     "$(run 'scripts/nope.sh')" silent
 assert_eq "B13: env prefix"         "$(run 'FOO=1 scripts/plan.sh x')" silent
 assert_eq "B14: other command"      "$(run 'git status')" silent
+assert_eq "B15: the Copilot wrapper" "$(run 'scripts/copilot.sh -p hi')" silent
+assert_eq "B16: the User-settings writer" "$(run 'scripts/setup-vscode-rules.py')" silent
 
 echo "C: never fails (a failing preToolUse hook denies the call)"
 out="$(printf 'not json' | "$HOOK" 2>/dev/null)"; rc=$?

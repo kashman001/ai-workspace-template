@@ -13,6 +13,7 @@ cp "$SRC_ROOT/scripts/copilot.sh" "$TMP/ws/scripts/" 2>/dev/null || true
 cp "$SRC_ROOT/scripts/lib/copilot-rules.sh" "$TMP/ws/scripts/lib/" 2>/dev/null || true
 printf '#!/bin/sh\n' > "$TMP/ws/scripts/plan.sh"; chmod +x "$TMP/ws/scripts/plan.sh"
 printf '#!/bin/sh\n' > "$TMP/ws/scripts/notes.txt"                      # not executable
+printf '#!/bin/sh\n' > "$TMP/ws/scripts/setup-vscode-rules.py"; chmod +x "$TMP/ws/scripts/setup-vscode-rules.py"
 printf '#!/bin/sh\n' > "$TMP/ws/scripts/lib/x.sh"; chmod +x "$TMP/ws/scripts/lib/x.sh"
 printf '#!/bin/sh\nfor a in "$@"; do echo "ARG:$a"; done\nexit 7\n' > "$TMP/bin/copilot"
 chmod +x "$TMP/bin/copilot"
@@ -37,6 +38,7 @@ has   "W2b: rule for each workspace script" "$out" "ARG:shell(scripts/plan.sh:*)
 hasnt "W2c: no rule for a subdirectory"     "$out" "scripts/lib"
 hasnt "W2d: no rule for a non-executable"   "$out" "notes.txt"
 hasnt "W2e: no rule for the wrapper itself" "$out" "scripts/copilot.sh"
+hasnt "W2f: no rule for the User-settings writer" "$out" "setup-vscode-rules"
 has   "W3a: printf allowed"                 "$out" "ARG:shell(printf)"
 has   "W3b: exit allowed"                   "$out" "ARG:shell(exit)"
 [ "$rc" -eq 7 ] && ok "W4: exits with copilot's status" || bad "W4: exits with copilot's status (rc=$rc)"
@@ -46,14 +48,16 @@ echo "V: .vscode/settings.json chat.tools.terminal.autoApprove"
 rules="$(grep -v '^[[:space:]]*//' "$SRC_ROOT/.vscode/settings.json" \
   | jq -r '."chat.tools.terminal.autoApprove" // {} | to_entries[] | select(.value==true) | .key' 2>/dev/null)"
 key_for() { printf '/^(\\.\\/)?scripts\\/%s(\\s|$)/' "$(printf '%s' "$1" | sed 's/\./\\./g')"; }
+. "$SRC_ROOT/scripts/lib/copilot-rules.sh"
 want=""; for f in "$SRC_ROOT"/scripts/*; do
-  n="${f##*/}"; [ -f "$f" ] && [ -x "$f" ] && [ "$n" != copilot.sh ] && want="$want$(key_for "$n")"$'\n'
+  n="${f##*/}"; [ -f "$f" ] && [ -x "$f" ] && ! copilot_no_rule "$n" && want="$want$(key_for "$n")"$'\n'
 done
 got_scripts="$(printf '%s\n' "$rules" | grep 'scripts' | sort)"
 want_scripts="$(printf '%s' "$want" | sort)"
 [ -n "$want_scripts" ] && [ "$got_scripts" = "$want_scripts" ] \
   && ok "V1: one rule per executable script, no extras" \
   || bad "V1: rules out of sync with scripts/ — diff: $(diff <(printf '%s\n' "$want_scripts") <(printf '%s\n' "$got_scripts") | grep '^[<>]' | head -5 | tr '\n' ' ')"
+hasnt "V1b: no rule for the User-settings writer" "$rules" "setup-vscode-rules"
 has "V2a: printf allowed" "$rules" "printf"
 has "V2b: exit allowed"   "$rules" "exit"
 # The regexes are JS; perl agrees on this subset.

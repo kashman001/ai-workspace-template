@@ -19,6 +19,8 @@ Safety:  User settings apply to EVERY folder VS Code opens — a rule such as
          set to false) are never changed. Comments are kept: rules are inserted
          as text, not by re-serializing the file. A timestamped backup is
          written before any change. scripts/setup.sh offers this (y/N).
+         No auto-approve rule covers this script (copilot_no_rule in
+         scripts/lib/copilot-rules.sh): an agent running it is always asked.
 See: docs/context-budget.md → Copilot permission rules.
 """
 import json, os, re, shutil, sys, time
