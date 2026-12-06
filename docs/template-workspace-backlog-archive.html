@@ -2636,6 +2636,13 @@
       <code>scripts/linux-suites.sh</code>: test files as a list (not a path glob), a plain message when Docker is not running,
       exit 1 if any suite fails (77 = skip). Kept out of <code>run-checks.sh</code> (slow, needs Docker). Test X1–X3.</p>
   </div>
+  <div class="find low resolved" id="L120">
+    <h3><span class="id">L120</span> Scripts had no line-ending rule, so a Windows checkout could make them CRLF
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">.gitattributes, scripts/check-workspace-structure.sh</span></h3>
+    <p><span class="k">Evidence</span> &mdash; the template had no <code>.gitattributes</code>. Git for Windows defaults to <code>core.autocrlf=true</code>, so a checkout made from Windows and used from WSL gives every script CRLF, and <code>#!/usr/bin/env bash\r</code> fails to run.</p>
+    <p><span class="k">Impact</span> &mdash; every script breaks for a Windows user who clones outside WSL.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-06 (s21, <code>work/context-decay</code>, user-requested). <code>.gitattributes</code> sets <code>text eol=lf</code> for <code>*.sh</code>, <code>*.py</code>, <code>*.mjs</code> and <code>scripts/git-hooks/*</code>. <code>check-workspace-structure.sh</code> fails on any tracked file starting with <code>#!</code> that no rule covers (one <code>awk</code> pass + one <code>git check-attr --stdin</code>, no slowdown). Test W7, seen red first; documented in <code>docs/workspace-structure.md</code>.</p>
+  </div>
   </div>
 
   <h2>Decisions</h2>

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # File: scripts/check-workspace-structure.sh
 # Purpose: Validate the workspace — required dirs exist, symlinks resolve, scripts executable,
-#          and .gitignore keeps the registry README visible. Exits non-zero on any failure.
+#          .gitignore keeps the registry README visible, and .gitattributes keeps
+#          shebang scripts eol=lf. Exits non-zero on any failure.
 # See: docs/workspace-structure.md → "scripts/ — Bootstrap and Utility Scripts"
 set -uo pipefail
 
@@ -80,6 +81,14 @@ if git -C "$ROOT" rev-parse --git-dir >/dev/null 2>&1; then
     git check-ignore -q --no-index "$sample" || { bad ".gitignore lacks $pat — run scripts/setup.sh"; missing=1; }
   done < scripts/lib/required-ignores.txt
   [ "$missing" = 0 ] && ok "required .gitignore rules present"
+  # Tracked shebang scripts must be eol=lf in .gitattributes: a Windows checkout
+  # (core.autocrlf) would otherwise give them CRLF and break them under WSL.
+  crlf=0
+  while IFS= read -r f; do
+    bad "$f lacks an eol=lf rule in .gitattributes"; crlf=1
+  done < <(git ls-files -z | xargs -0 awk 'FNR == 1 { if (/^#!/) print FILENAME; nextfile }' 2>/dev/null \
+           | git check-attr --stdin eol | grep -v ': eol: lf$' | sed 's/: eol: .*//')
+  [ "$crlf" = 0 ] && ok "shebang scripts are eol=lf"
 fi
 
 if [ "$fail" = 0 ]; then echo "All checks passed."; exit 0

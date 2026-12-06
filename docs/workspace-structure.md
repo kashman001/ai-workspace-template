@@ -112,6 +112,7 @@ work item.
 ├── README.md                   # Workspace one-pager — short pitch + pointer to CONTEXT.md
 ├── TEMPLATE_VERSION            # Template generation this workspace was cut from (ISO date;
 │                               #   bumped by the template maintainer; docs/template-usage.md §6)
+├── .gitattributes              # Keeps scripts LF on every checkout (Windows/WSL safety)
 ├── .gitignore                  # See "Gitignored vs. Checked In" + Agent Bootstrap section
 ├── .rgignore                   # Hides archives from ripgrep directory walks (agents' grep
 │                               #   tools); a nudge, not a wall — grep -r / git grep ignore it
@@ -654,7 +655,8 @@ scripts/
   exist, symlinks resolve, scripts are executable, the repo-context doc
   templates are present, every top-level entry in the `scripts/` tree above
   exists, `repos/README.md` is not git-ignored, the required `.gitignore`
-  rules are present (git repos only), and the generated guide HTML
+  rules are present and every tracked shebang script has an `eol=lf`
+  `.gitattributes` rule (git repos only), and the generated guide HTML
   matches its Markdown source (sha1 freshness warning).
   (It does **not** reconcile the registry against the on-disk repos.)
   Tested by `scripts/tests/test-check-workspace-structure.sh`.
@@ -878,6 +880,12 @@ a repo with its own `.gitignore`), and `scripts/check-workspace-structure.sh`
 fails until they are present. Add a rule there when a script starts writing
 new local state.
 
+`.gitattributes` pins scripts (`*.sh`, `*.py`, `*.mjs`, `scripts/git-hooks/*`)
+to LF line endings. Without it, a Windows checkout with `core.autocrlf=true`
+gives them CRLF, and `#!/usr/bin/env bash\r` fails under WSL. The structure
+check fails on any tracked file starting with `#!` that no rule covers — add
+a pattern when you add a new kind of script.
+
 ---
 
 ## Recommended `CONTEXT.md` Sections
@@ -1056,6 +1064,7 @@ symlinks; directories are created with a `.gitkeep` if otherwise empty.
 ├── CONTEXT.md                              (populated — see "Execution rules")
 ├── CLAUDE.md                               (symlink → CONTEXT.md)
 ├── AGENTS.md                               (symlink → CONTEXT.md)
+├── .gitattributes                          (working file — copy the template's)
 ├── .gitignore                              (working file — see content below)
 ├── .env.example                            (stub with seeded service placeholders)
 ├── README.md                               (stub — one-line pitch + pointer to CONTEXT.md)

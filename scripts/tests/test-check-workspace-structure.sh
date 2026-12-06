@@ -4,7 +4,8 @@
 #          valid fixture exits 0, then a missing dir, a broken entrypoint
 #          symlink, a non-executable script, and a scripts/ tree entry in
 #          docs/workspace-structure.md naming a missing file each exit 1 with a
-#          ✗ reason; so does a .gitignore missing a required rule (W6).
+#          ✗ reason; so does a .gitignore missing a required rule (W6) and a
+#          tracked shebang script with no eol=lf .gitattributes rule (W7).
 #          (The date-line warning is covered by test-context-prefix-stability.sh.)
 set -u
 SRC_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -87,6 +88,25 @@ assert_contains "W6b reason" "$out" "work/*/.interactive"
 cp "$SRC_ROOT/.gitignore" "$TMP/w/.gitignore"
 out="$(run "$TMP/w")"; rc=$?
 assert_eq "W6c exit 0 with the template .gitignore" "$rc" "0"
+
+echo "W7: a tracked shebang script without an eol=lf rule — exit 1, names it"
+# A Windows checkout (core.autocrlf=true) gives such a script CRLF line
+# endings and '#!/usr/bin/env bash\r' then fails to run under WSL.
+fixture "$TMP/w"; git -C "$TMP/w" init -q
+cp "$SRC_ROOT/.gitignore" "$TMP/w/.gitignore"
+printf '#!/usr/bin/env bash\n:\n' > "$TMP/w/scripts/git-hooks-pre-commit"
+printf '# not a script\n' > "$TMP/w/notes.txt"
+git -C "$TMP/w" add -A
+out="$(run "$TMP/w")"; rc=$?
+assert_eq "W7a exit 1" "$rc" "1"
+assert_contains "W7b names the script" "$out" "scripts/git-hooks-pre-commit"
+cp "$SRC_ROOT/.gitattributes" "$TMP/w/.gitattributes"
+printf 'scripts/git-hooks-pre-commit text eol=lf\n' >> "$TMP/w/.gitattributes"
+out="$(run "$TMP/w")"; rc=$?
+assert_eq "W7c exit 0 once a rule covers it" "$rc" "0"
+echo "W7d: the template's own .gitattributes covers every tracked shebang file"
+out="$(bash "$SRC_ROOT/scripts/check-workspace-structure.sh" 2>&1)"
+case "$out" in *"lacks an eol=lf"*) bad "W7d template scripts lack eol=lf: $(printf '%s\n' "$out" | grep 'eol=lf')" ;; *) ok "W7d" ;; esac
 
 echo
 echo "check-workspace-structure: $PASS passed, $FAIL failed"

@@ -106,3 +106,6 @@ Decision: when `--runtime` is given and a command is already staged, `session-lo
 
 ## 2026-12-06 — L117/L118/L119 (s20)
 Decision: a `.interactive`/`.hands-off` marker that overrides `--loop-mode` is announced, not refused — it is the human's override (rejected: refuse, or let the flag win). Required `.gitignore` rules: `setup.sh` appends, `check-workspace-structure.sh` verifies via `git check-ignore --no-index` on sample paths (user chose this over check-only / setup-only). `scripts/linux-suites.sh` stays a manual tool, out of `run-checks.sh` (rejected: gate — ~4 min/locale and needs Docker).
+
+## 2026-12-06 — L120 `.gitattributes` and its check (s21)
+Decision: `.gitattributes` pins `*.sh`, `*.py`, `*.mjs`, `scripts/git-hooks/*` to `eol=lf`; `check-workspace-structure.sh` fails on any tracked file starting with `#!` that no rule covers (finds by content, so an extensionless script is caught). One `awk` pass + one `git check-attr --stdin` keeps the check at ~0.17s. Rejected: `* text=auto` alone (normalizes in the repo but still checks scripts out CRLF on Windows); a blanket `* text eol=lf` (forces LF on every text file, including ones Windows users edit natively); a per-file `head`/`check-attr` loop (2.7s vs 0.15s); a `setup.sh` repair like L118 (the file ships with the template, no per-user state to repair). Decided by the agent, hands-off session.
