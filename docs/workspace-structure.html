@@ -6,7 +6,7 @@
 <title>Dev-AI Workspace Structure — ai-workspace-template guide</title>
 <link rel="stylesheet" href="kit/kit.css">
 <script src="kit/kit.js" defer></script>
-<!-- source-md-sha1: 77585ec30bdbac7fe42a7db72a6e331b828cd317 -->
+<!-- source-md-sha1: 75e8cefaa0f1eb768ba0823cfe03a9e7dd62ee38 -->
 </head>
 <body class="doc">
 <main>
@@ -157,6 +157,7 @@ then, treat the workspace as single-user per work item.</p>
 ├── README.md                   # Workspace one-pager — short pitch + pointer to CONTEXT.md
 ├── TEMPLATE_VERSION            # Template generation this workspace was cut from (ISO date;
 │                               #   bumped by the template maintainer; docs/template-usage.md §6)
+├── .gitattributes              # Keeps scripts LF on every checkout (Windows/WSL safety)
 ├── .gitignore                  # See &quot;Gitignored vs. Checked In&quot; + Agent Bootstrap section
 ├── .rgignore                   # Hides archives from ripgrep directory walks (agents&#39; grep
 │                               #   tools); a nudge, not a wall — grep -r / git grep ignore it
@@ -720,6 +721,7 @@ their network access. Note in the registry which is canonical.</li>
 <h2><code>scripts/</code> — Bootstrap and Utility Scripts</h2>
 <pre><code>scripts/
 ├── setup.sh                       # Workspace bootstrap (env, symlinks, optional cloning)
+├── setup-vscode-rules.py          # Add the Copilot terminal auto-approve rules to VS Code User settings (setup.sh offers it)
 ├── check-dependencies.sh          # Required/recommended tool preflight
 ├── check-workspace-structure.sh   # Structural validation against this doc
 ├── check-service-access.sh        # Credential/service access preflight checker
@@ -729,6 +731,7 @@ their network access. Note in the registry which is canonical.</li>
 ├── check-plans.sh                 # Run plan.sh check on every committed plan
 ├── check-skill-descriptions.sh    # Model-invoked skill descriptions stay under a byte budget
 ├── run-checks.sh                  # Run every tests/ suite and check-* script; --fast for pre-commit
+├── linux-suites.sh                # Run the suites on Linux in Docker (by hand; slow) — the cross-platform gate
 ├── git-hooks/pre-commit           # Pre-commit hook: gitleaks; opt-in run-checks.sh --fast
 ├── onboard-repo.sh                # Mechanical half of repo onboarding
 ├── build-guide-html.sh            # Regenerate docs/workspace-structure.html
@@ -738,6 +741,7 @@ their network access. Note in the registry which is canonical.</li>
 ├── context-experiment.sh          # Reproducible headless context experiment harness
 ├── link-local-work.sh             # Share ignored work/&lt;item&gt;/ dirs into a worktree by symlink (L45)
 ├── launch-next-session.sh         # Relaunch a rollover successor seeded with the bootstrap prompt
+├── copilot.sh                     # Start Copilot CLI by hand with the workspace&#39;s per-run allow rules
 ├── attach-session.sh              # Re-attach a chained rollover successor to its work item
 ├── session-loop.sh                # Supervisor: run a chain of rollover sessions unattended
 ├── inbox.sh                       # Work-item inbox: helpers add entries, the loop owner closes them
@@ -759,8 +763,12 @@ creates <code>.env</code> from <code>.env.example</code>, the required
 symlinks (<code>CLAUDE.md</code>, <code>AGENTS.md</code>,
 <code>GEMINI.md</code>, <code>repos/README.md</code>), the per-user
 config copies (<code>.mcp.json</code>,
-<code>.claude/settings.local.json</code>), seeds Copilot folder trust,
-optionally clones repos.</li>
+<code>.claude/settings.local.json</code>) after first adding any missing
+required <code>.gitignore</code> rules
+(<code>scripts/lib/required-ignores.txt</code>, append-only), seeds
+Copilot folder trust, offers (y/N, interactive runs only) to add the
+Copilot-in-VS-Code auto-approve rules to VS Code User settings via
+<code>setup-vscode-rules.py</code>, optionally clones repos.</li>
 <li><code>check-dependencies.sh</code> — the required-vs-optional
 tooling manifest: <code>req</code> lines (git, gh, jq, hook wiring) exit
 1 when missing; <code>rec</code> lines (e.g. <code>yt-dlp</code> for the
@@ -775,7 +783,11 @@ ones only degrade the status. Tested by
 documented directories exist, symlinks resolve, scripts are executable,
 the repo-context doc templates are present, every top-level entry in the
 <code>scripts/</code> tree above exists, <code>repos/README.md</code> is
-not git-ignored, and the generated guide HTML matches its Markdown
+not git-ignored, the required <code>.gitignore</code> rules are present
+in the committed <code>.gitignore</code> (a machine-local exclude file
+does not count), no tracked file sits under one, and every tracked
+shebang script has an <code>eol=lf</code> <code>.gitattributes</code>
+rule (git repos only), and the generated guide HTML matches its Markdown
 source (sha1 freshness warning). (It does <strong>not</strong> reconcile
 the registry against the on-disk repos.) Tested by
 <code>scripts/tests/test-check-workspace-structure.sh</code>.</li>
@@ -1323,6 +1335,31 @@ stamps)</td>
 </tr>
 </tbody>
 </table>
+<p>The ignore rules the workspace's own scripts depend on — per-user
+secrets and the runtime state under <code>.context-budget/</code> and
+<code>work/*/</code> — are listed in
+<code>scripts/lib/required-ignores.txt</code>.
+<code>scripts/setup.sh</code> appends any that the workspace's
+<code>.gitignore</code> lacks (which happens when the template is merged
+into a repo with its own <code>.gitignore</code>), and
+<code>scripts/check-workspace-structure.sh</code> fails until they are
+present. Only the committed <code>.gitignore</code> counts: a rule in
+<code>.git/info/exclude</code> or a global excludes file protects one
+machine, not every clone. A rule also does not untrack a file committed
+before it — the check fails on such a file and prints the
+<code>git rm --cached</code> command (setup never untracks anything
+itself). Both scripts read the list through
+<code>scripts/lib/required-ignores.sh</code>. Add a rule to
+<code>required-ignores.txt</code> when a script starts writing new local
+state.</p>
+<p><code>.gitattributes</code> pins scripts (<code>*.sh</code>,
+<code>*.py</code>, <code>*.mjs</code>, <code>scripts/git-hooks/*</code>)
+and the data files they parse (<code>scripts/lib/*.txt</code>) to LF
+line endings. Without it, a Windows checkout with
+<code>core.autocrlf=true</code> gives them CRLF, and
+<code>#!/usr/bin/env bash\r</code> fails under WSL. The structure check
+fails on any tracked file starting with <code>#!</code> that no rule
+covers — add a pattern when you add a new kind of script.</p>
 <hr />
 </section>
 <section id="recommended-contextmd-sections">
@@ -1543,6 +1580,7 @@ empty.</p>
 ├── CONTEXT.md                              (populated — see &quot;Execution rules&quot;)
 ├── CLAUDE.md                               (symlink → CONTEXT.md)
 ├── AGENTS.md                               (symlink → CONTEXT.md)
+├── .gitattributes                          (working file — copy the template&#39;s)
 ├── .gitignore                              (working file — see content below)
 ├── .env.example                            (stub with seeded service placeholders)
 ├── README.md                               (stub — one-line pitch + pointer to CONTEXT.md)

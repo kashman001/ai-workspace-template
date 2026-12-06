@@ -46,6 +46,17 @@ if [ ! -L repos/README.md ]; then
   ln -s ../docs/repos-registry.md repos/README.md && log "linked repos/README.md → ../docs/repos-registry.md"
 fi
 
+# 2b. Required .gitignore rules (scripts/lib/required-ignores.txt) — before step 3
+#     creates the per-user files they protect. Append-only; never edits a line.
+#     Matters when the template is merged into a repo with its own .gitignore.
+#     Verify-only counterpart: scripts/check-workspace-structure.sh.
+#     Only the committed .gitignore counts (scripts/lib/required-ignores.sh).
+. scripts/lib/required-ignores.sh
+while read -r pat; do
+  [ -s .gitignore ] && [ -n "$(tail -c1 .gitignore)" ] && echo >> .gitignore
+  echo "$pat" >> .gitignore && log "added $pat to .gitignore (required by the workspace scripts)"
+done < <(ri_missing)
+
 # 3. Per-user config copies (gitignored) from the *.example templates
 copy_if_missing(){ if [ -f "$1" ] && [ ! -e "$2" ]; then cp "$1" "$2" && log "created $2 (from $1)"; fi; }
 copy_if_missing .env.example .env
@@ -78,6 +89,31 @@ else
     log "Copilot: added workspace to trustedFolders in $COPILOT_CFG"
   else
     log "WARNING: could not parse $COPILOT_CFG — add trustedFolders manually"
+  fi
+fi
+
+# 3b2. Offer the Copilot-in-VS-Code terminal auto-approve rules (y/N). VS Code
+#      reads them only from USER settings, which cover every folder it opens,
+#      so this asks first and never runs unattended. Detail:
+#      scripts/setup-vscode-rules.py.
+if ! command -v python3 >/dev/null 2>&1; then
+  log "VS Code: python3 not found — to stop Copilot prompting on workspace scripts, copy chat.tools.terminal.autoApprove from .vscode/settings.json into your VS Code User settings"
+else
+  vs_rc=0; vs_out="$(scripts/setup-vscode-rules.py --dry-run 2>&1)" || vs_rc=$?
+  if [ "$vs_rc" -eq 3 ]; then
+    if [ -t 0 ] && [ -t 1 ]; then
+      printf '%s\n' "$vs_out"
+      printf '  These rules let Copilot in VS Code run workspace scripts without asking.\n  User settings apply to EVERY folder VS Code opens. Add them? [y/N] '
+      read -r vs_ans || vs_ans=""
+      case "$vs_ans" in
+        [yY]*) scripts/setup-vscode-rules.py || log "WARNING: VS Code rules not added — see the message above" ;;
+        *) log "VS Code: rules not added (run scripts/setup-vscode-rules.py any time)" ;;
+      esac
+    else
+      log "VS Code: auto-approve rules missing from User settings — run scripts/setup-vscode-rules.py (--dry-run to preview)"
+    fi
+  elif [ "$vs_rc" -ne 0 ]; then
+    log "WARNING: VS Code User settings check failed: $vs_out"
   fi
 fi
 

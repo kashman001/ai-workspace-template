@@ -2500,6 +2500,178 @@
       workspace (<code>check</code> silent).</p>
   </div>
 
+  <div class="find low resolved" id="L116">
+    <h3><span class="id">L116</span> Hand-started Copilot sessions prompt on chained workspace-script commands
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/copilot.sh · scripts/lib/copilot-rules.sh · .vscode/settings.json</span></h3>
+    <p><span class="k">Evidence</span> — only launcher-started Copilot CLI runs got <code>--allow-tool shell(scripts/&lt;name&gt;:*)</code>
+      plus printf/exit rules. Hand-started CLI sessions had only the preToolUse hook
+      <code>.github/hooks/workspace-scripts.json</code>, which allows a lone <code>scripts/&lt;name&gt;</code> call and stays
+      silent on chains; Copilot in VS Code had no rules. A probe showed a hook <code>allow</code> approves the whole chain
+      with no per-part check, so widening the hook was rejected.</p>
+    <p><span class="k">Impact</span> — hand-started sessions (CLI and VS Code) stop for approval on routine
+      <code>script; printf 'rc=%s' "$?"</code> chains.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-05 (s16, <code>work/context-decay</code>). New <code>scripts/copilot.sh</code>
+      hand-start wrapper; the rules moved to <code>scripts/lib/copilot-rules.sh</code>, shared with
+      <code>launch-next-session.sh</code> (the wrapper itself gets no rule). <code>.vscode/settings.json</code>
+      <code>chat.tools.terminal.autoApprove</code> carries one anchored regex per workspace script plus printf/exit.
+      <code>scripts/tests/test-copilot-wrapper.sh</code> keeps the VS Code list in sync with <code>scripts/</code>, and the
+      launcher test gained P5f. <code>docs/context-budget.md</code> support matrix updated, and two stale Copilot lines fixed
+      (runtime table &ldquo;no copilot-cli records&rdquo;; copilot <code>sessionStart</code> &ldquo;no live run&rdquo;). Live: a chain
+      ran under the wrapper via <code>copilot -p</code> and was denied under plain <code>copilot -p</code>. VS Code
+      ignores the key in workspace settings (live check: both chain parts prompted), so the block is
+      documented as a reference copy to paste into User settings.</p>
+  <div class="find low resolved" id="L110">
+    <h3><span class="id">L110</span> Freshness gate refuses on VS Code agent-host checkpoint refs
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/launch-next-session.sh</span></h3>
+    <p><span class="k">Evidence</span> — the <code>launcher_stale</code> gate scanned <code>git rev-list --all</code>. VS Code's
+      agent host stores &ldquo;baseline checkpoint&rdquo; commits under <code>refs/agents/&lt;session&gt;/checkpoints/turn/N</code>
+      (no branch), so a checkpoint carrying an older <code>next-session.md</code> tripped the gate with
+      <code>refs=unknown</code> (e.g. <code>6e5db97</code>).</p>
+    <p><span class="k">Impact</span> — false <code>launcher_stale</code> refusals after any VS Code agent session in the checkout.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-06 (s18, <code>work/context-decay</code>). The gate scans
+      <code>--branches --remotes</code> instead of <code>--all</code>; other ref namespaces are ignored. Launcher test F6
+      builds a <code>refs/agents/*</code>-only launcher commit and asserts the gate passes.</p>
+  </div>
+  <div class="find low resolved" id="L111">
+    <h3><span class="id">L111</span> Session scripts break on Linux: byte-locale heading parse, unset USER
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/context-budget.sh · scripts/launch-next-session.sh · scripts/fleet.sh</span></h3>
+    <p><span class="k">Evidence</span> — first Linux run of the suites (Ubuntu 24.04 in Docker). (1) The ledger-heading
+      parser used the bracket <code>[—-]</code>; in a byte locale (<code>POSIX</code>/<code>C</code>, also macOS
+      <code>LC_ALL=C</code>) it matches one byte of the 3-byte em dash, so <code>— 8</code> / <code>— s8</code> headings
+      refused as <code>ledger_shape</code>. (2) <code>"$USER@$(hostname -s)"</code> under <code>set -u</code> aborted
+      <code>register</code> and <code>fleet.sh dispatch-open</code> where <code>USER</code> is unset (cron, systemd, CI,
+      containers); <code>hostname</code> is also absent on some minimal images.</p>
+    <p><span class="k">Impact</span> — rollover/close refused, and register silently failed to open the record, on
+      Linux/WSL hosts with those environments. ~110 suite failures on Linux before the fix.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-06 (s18, <code>work/context-decay</code>). <code>[—-]</code> &rarr;
+      <code>(—|-)</code> (3 sites); <code>${USER:-$(id -un)}@$(uname -n | cut -d. -f1)</code> (3 sites). Tests:
+      launcher A8b and registry R8o2 (<code>LC_ALL=C</code>), registry R1o/R1p and fleet L1m (<code>USER</code> unset).
+      A few Linux-only suite failures remain (registry 2, inbox 2, sync-vendored-skills 1, check-workspace-structure
+      under POSIX 1) — tracked in <code>work/context-decay</code>.</p>
+  </div>
+  <div class="find low resolved" id="L112">
+    <h3><span class="id">L112</span> check-workspace-structure: scripts/ tree check passes vacuously in byte locales
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/check-workspace-structure.sh</span></h3>
+    <p><span class="k">Evidence</span> — Linux suite run under <code>POSIX</code> (W5 red), reproduced on macOS with
+      <code>LC_ALL=C</code>. The tree-line parser used the bracket <code>[├└]</code>; in a byte locale it matches one
+      byte of the 3-byte box character, so no tree line parsed and the "scripts/ tree matches disk" check reported
+      success without checking anything. Same class as L111.</p>
+    <p><span class="k">Impact</span> — a stale <code>docs/workspace-structure.md</code> scripts/ tree went unflagged on
+      hosts with a POSIX/C locale (cron, CI, minimal Linux).</p>
+    <p><span class="fix">Fixed:</span> 2026-12-06 (s19, <code>work/context-decay</code>). <code>[├└]</code> &rarr;
+      <code>(├|└)</code>. Test W5c runs the checker with <code>LC_ALL=C</code>; red before, green after on macOS and
+      Linux (C.UTF-8 and POSIX).</p>
+  </div>
+  <div class="find low resolved" id="L113">
+    <h3><span class="id">L113</span> rsync used by sync-vendored-skills.sh but not a listed dependency
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/check-dependencies.sh · docs/runbooks/dependencies.md</span></h3>
+    <p><span class="k">Evidence</span> — Linux suite run (bare <code>ubuntu:24.04</code>): every
+      <code>sync-vendored-skills.sh</code> case died with <code>rsync: command not found</code> (exit 127).
+      <code>check-dependencies.sh</code> and the dependencies runbook never mention rsync; macOS ships it, slim Linux
+      images do not.</p>
+    <p><span class="k">Impact</span> — vendored-skill refresh fails late with no hint on minimal Linux/WSL installs.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-06 (s19, <code>work/context-decay</code>). rsync is a recommended
+      dependency in the check (names <code>sync-vendored-skills.sh</code>) and in the runbook table and Linux install
+      lines. Test D7. The other Linux-only failures were container artifacts, not bugs: registry T20g and inbox
+      I3r/I3s assume a non-root user (root can signal pid 1 and write to read-only dirs); all three suites pass as a
+      normal user with rsync installed.</p>
+  </div>
+  <div class="find low resolved" id="L114">
+    <h3><span class="id">L114</span> session-loop.sh silently ignores --runtime when a command is already staged
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/session-loop.sh</span></h3>
+    <p><span class="k">Evidence</span> — <code>--runtime</code> only feeds the bootstrap stage (nothing staged). With a
+      command already in the record's <code>staged</code> block, the flag was dropped without a word, so
+      <code>session-loop.sh item --runtime codex</code> could start a Claude session.</p>
+    <p><span class="k">Impact</span> — a human restarting a chain on a different runtime got the old one, unaware.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-06 (s19, <code>work/context-decay</code>). The loop logs
+      <code>--runtime &lt;rt&gt; ignored: session #N is already staged (command: …)</code> once and runs the staged
+      command; documented in <code>docs/context-budget.md</code>. Not a refusal, so supervisor restarts stay
+      hands-off (<code>work/context-decay/decisions.md</code>). Test V2r.</p>
+  </div>
+  <div class="find low resolved" id="L115">
+    <h3><span class="id">L115</span> launch-next-session.sh overwrites exported thresholds before exec'ing the successor
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/launch-next-session.sh</span></h3>
+    <p><span class="k">Evidence</span> — the launcher sources the global and per-item <code>context-budget.env</code>;
+      an exported <code>CONTEXT_DUMB_ZONE_TOKENS</code>/<code>_WARN_TOKENS</code> was overwritten by the files' values,
+      and on a real terminal the successor is <code>exec</code>'d with that env. <code>session-loop.sh</code> already
+      restored explicit values (V9d); the unsupervised path did not. Contradicts the documented precedence
+      (explicit env &gt; per-item &gt; global).</p>
+    <p><span class="k">Impact</span> — a deliberately low test threshold reverted to 150000 in the next session, silently.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-06 (s19, <code>work/context-decay</code>). Explicit values are captured
+      before sourcing and restored after. Test M1t drives the exec path under a pseudo-terminal
+      (<code>python3</code> <code>pty</code>) with a stub runtime that records the env it inherits.</p>
+  </div>
+  <div class="find low resolved" id="L117">
+    <h3><span class="id">L117</span> A mode marker silently overrides the rolling session's --loop-mode
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/launch-next-session.sh · skills/session-rollover</span></h3>
+    <p><span class="k">Evidence</span> — <code>work/context-decay/.interactive</code> (git-ignored, created 2026-12-05) beat
+      s19's <code>--emit --loop-mode handsoff</code>; the supervisor logged <code>mode=interactive</code> for s16–s19 while
+      the ledger said "staged handsoff". The skill tells agents not to check the markers, and the launcher said nothing.</p>
+    <p><span class="k">Impact</span> — an unattended chain waited for Enter between sessions; nobody could see why.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-06 (s20, <code>work/context-decay</code>). The marker still wins (it is the
+      human override), but the launcher now prints a notice on stderr naming the marker whenever it overrides an
+      explicit, different <code>--loop-mode</code>; the skill says so. Test E2o/E2p.</p>
+  </div>
+  <div class="find low resolved" id="L118">
+    <h3><span class="id">L118</span> Setup never ensures the ignore rules the workspace scripts depend on
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/setup.sh · scripts/check-workspace-structure.sh</span></h3>
+    <p><span class="k">Evidence</span> — the rules for secrets and runtime state (<code>.env</code>, <code>.context-budget/</code>,
+      <code>work/*/session-state.json</code>, <code>.session-loop.log</code>, the mode markers, …) lived only in the template's
+      <code>.gitignore</code>. A workspace merged into a repo with its own <code>.gitignore</code> got none of them, and no check noticed.</p>
+    <p><span class="k">Impact</span> — <code>setup.sh</code> could create <code>.env</code> unignored; a tracked <code>.session-loop.log</code>
+      disables the supervisor's stall guard; a tracked mode marker travels to every clone.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-06 (s20, <code>work/context-decay</code>, user-requested). New
+      <code>scripts/lib/required-ignores.txt</code> (pattern + sample path). <code>setup.sh</code> appends missing rules before it
+      creates the per-user files (append-only); <code>check-workspace-structure.sh</code> fails on any sample path
+      <code>git check-ignore --no-index</code> does not ignore. Tests W6, T9.</p>
+  </div>
+  <div class="find low resolved" id="L119">
+    <h3><span class="id">L119</span> The Linux test runner lived in a work item, not in the template
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/linux-suites.sh</span></h3>
+    <p><span class="k">Evidence</span> — the standing rule (macOS, Linux, Windows via WSL; run the suites on Linux before
+      calling a change done) had its only tool at <code>work/context-decay/linux-suites.sh</code>, which a downloader
+      never gets. It found L111–L115 and the root-in-container false failures.</p>
+    <p><span class="k">Impact</span> — downloaders inherit the rule without the means to follow it.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-06 (s20, <code>work/context-decay</code>, user-approved). Moved to
+      <code>scripts/linux-suites.sh</code>: test files as a list (not a path glob), a plain message when Docker is not running,
+      exit 1 if any suite fails (77 = skip). Kept out of <code>run-checks.sh</code> (slow, needs Docker). Test X1–X3.</p>
+  </div>
+  <div class="find low resolved" id="L120">
+    <h3><span class="id">L120</span> Scripts had no line-ending rule, so a Windows checkout could make them CRLF
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">.gitattributes, scripts/check-workspace-structure.sh</span></h3>
+    <p><span class="k">Evidence</span> &mdash; the template had no <code>.gitattributes</code>. Git for Windows defaults to <code>core.autocrlf=true</code>, so a checkout made from Windows and used from WSL gives every script CRLF, and <code>#!/usr/bin/env bash\r</code> fails to run.</p>
+    <p><span class="k">Impact</span> &mdash; every script breaks for a Windows user who clones outside WSL.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-06 (s21, <code>work/context-decay</code>, user-requested). <code>.gitattributes</code> sets <code>text eol=lf</code> for <code>*.sh</code>, <code>*.py</code>, <code>*.mjs</code> and <code>scripts/git-hooks/*</code>. <code>check-workspace-structure.sh</code> fails on any tracked file starting with <code>#!</code> that no rule covers (one <code>awk</code> pass + one <code>git check-attr --stdin</code>, no slowdown). Test W7, seen red first; documented in <code>docs/workspace-structure.md</code>.</p>
+  </div>
+  <div class="find high resolved" id="L122">
+    <h3><span class="id">L122</span> The VS Code User-settings writer was itself auto-approved
+      <span class="sev high">High</span><span class="status resolved">Resolved</span><span class="area">scripts/lib/copilot-rules.sh, .vscode/settings.json, scripts/hooks/copilot-allow-workspace-scripts.sh</span></h3>
+    <p><span class="k">Evidence</span> &mdash; PR #78 review (Sourcery). <code>scripts/setup-vscode-rules.py</code> copies the reference rules into VS Code USER settings, which cover every folder. It was approved three ways: a rule in <code>.vscode/settings.json</code>, a Copilot CLI <code>--allow-tool</code> rule (every executable in <code>scripts/</code>), and the Copilot <code>preToolUse</code> hook. The hook also approved <code>scripts/copilot.sh</code>.</p>
+    <p><span class="k">Impact</span> &mdash; an agent could add any rule to <code>.vscode/settings.json</code> and push it machine-wide with no prompt, bypassing the y/N in <code>setup.sh</code>.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-06 (s22, <code>work/context-decay</code>, user-requested). One list, <code>copilot_no_rule</code> in <code>scripts/lib/copilot-rules.sh</code>, excludes the helper and <code>copilot.sh</code> from all three. Tests W2f, V1b, B15&ndash;B16, seen red first.</p>
+  </div>
+  <div class="find med resolved" id="L123">
+    <h3><span class="id">L123</span> The VS Code settings writer could lose a newer save, a symlink, the file mode, or the Windows-side file
+      <span class="sev med">Medium</span><span class="status resolved">Resolved</span><span class="area">scripts/setup-vscode-rules.py</span></h3>
+    <p><span class="k">Evidence</span> &mdash; PR #78 review: a fixed temp name and a blind <code>os.replace</code>; a symlinked <code>settings.json</code> replaced by a plain file; mode taken from the umask; a comments-only file rejected; the platform default encoding; under WSL only the Linux-side config dirs searched.</p>
+    <p><span class="k">Impact</span> &mdash; lost settings, a broken dotfiles link, settings readable by others, and rules silently not added for WSL users.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-06 (s22, <code>work/context-decay</code>). Unique temp file; re-read before replacing and refuse if changed; write to the link target; <code>copymode</code>; comments-only = <code>{}</code>; UTF-8 (BOM accepted), line endings kept; under WSL the Windows <code>%APPDATA%</code> is a target too (stub-tested; not run on a live WSL host). Tests S9&ndash;S14.</p>
+  </div>
+  <div class="find med resolved" id="L124">
+    <h3><span class="id">L124</span> Required ignore rules were satisfied by machine-local excludes, and ignored tracked files
+      <span class="sev med">Medium</span><span class="status resolved">Resolved</span><span class="area">scripts/lib/required-ignores.sh, scripts/setup.sh, scripts/check-workspace-structure.sh, .gitattributes</span></h3>
+    <p><span class="k">Evidence</span> &mdash; PR #78 review: <code>git check-ignore --no-index</code> also reads <code>core.excludesFile</code> and <code>.git/info/exclude</code>; a rule does not untrack an already committed file; a CRLF checkout of <code>required-ignores.txt</code> left <code>\r</code> on each sample path.</p>
+    <p><span class="k">Impact</span> &mdash; another clone could commit <code>.env</code> or runtime state while every check passed here.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-06 (s22, <code>work/context-decay</code>). New <code>scripts/lib/required-ignores.sh</code>: rules are tested in a scratch repo holding only a copy of <code>.gitignore</code>; the structure check fails on a tracked file under a rule and prints <code>git rm --cached</code>; CR stripped, and <code>scripts/lib/*.txt</code> is <code>eol=lf</code>. Tests W7e, W8&ndash;W10, T10&ndash;T11.</p>
+  </div>
+  <div class="find low resolved" id="L125">
+    <h3><span class="id">L125</span> The scripts tree in the structure guide omitted <code>copilot.sh</code>
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">docs/workspace-structure.md</span></h3>
+    <p><span class="k">Evidence</span> &mdash; PR #78 review.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-06 (s22). Added to the tree; HTML regenerated.</p>
+  </div>
+  </div>
+
   <h2>Decisions</h2>
 
   <div class="find dec resolved">

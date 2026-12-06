@@ -12,6 +12,8 @@ MAIN="$TMP/main"
 mkdir -p "$MAIN/scripts/lib" "$MAIN/work/testproj" "$MAIN/.context-budget/sessions" "$TMP/home"
 cp "$SRC_ROOT/scripts/launch-next-session.sh" "$SRC_ROOT/scripts/context-budget.sh" "$MAIN/scripts/"
 cp "$SRC_ROOT/scripts/lib/session-lib.sh" "$MAIN/scripts/lib/"
+cp "$SRC_ROOT/scripts/lib/copilot-rules.sh" "$MAIN/scripts/lib/" 2>/dev/null || true
+printf '#!/bin/sh\n' > "$MAIN/scripts/copilot.sh"   # the hand-start wrapper: never a rule
 chmod +x "$MAIN/scripts/"*.sh
 printf 'ROLLOVER_RELAUNCH=manual\nROLLOVER_RUNTIME=claude\n' > "$MAIN/context-budget.env"
 echo "# launcher" > "$MAIN/work/testproj/next-session.md"
@@ -151,6 +153,7 @@ assert_not_contains "P5c: no rule for a subdirectory" "$out" "scripts/lib"
 # Agents chain `script; printf 'rc=%s' "$?"` and `|| exit "$rc"`; Copilot asks for both
 # (V9d run 3). Neither adds a write: echo/script redirects already run unasked.
 assert_contains "P5e: copilot allows printf and exit" "$out" "shell\(printf\) shell\(exit\)"
+assert_not_contains "P5f: no rule for the scripts/copilot.sh wrapper" "$out" "scripts/copilot.sh"
 out=$(as_me --runtime codex --dry-run 2>&1)
 assert_not_contains "P5d: no --allow-tool off copilot" "$out" "--allow-tool"
 
@@ -284,6 +287,9 @@ assert_eq "A7: none of them wrote" "$(rec .seq)" "8"
 reset; rm -f "$HF"; printf '# Session Handoff — session #8: hash form\n' > "$MAIN/work/testproj/session_handoff.md"
 out=$(as_me --check 2>&1); rc=$?
 assert_eq "A8: session_handoff.md spelling and 'session #N' form pass" "$rc" "0"
+reset
+out=$(LC_ALL=C as_me --check 2>&1 </dev/null); rc=$?
+assert_eq "A8b: '— N' heading parses in a byte locale (LC_ALL=C)" "$rc" "0"
 rm -f "$MAIN/work/testproj/session_handoff.md"
 reset; printf '# Session Handoff — s8 (sNNN form)\n' > "$HF"
 out=$(as_me --check 2>&1); rc=$?
@@ -360,6 +366,18 @@ assert_contains "M1b: run: line with the env pair" "$out" "run: TF_SESSION_PROJE
 assert_eq       "M1c: seq 9"                       "$(rec .seq)" "9"
 assert_eq       "M1d: staged null (nothing to consume)" "$(rec .staged)" "null"
 assert_eq       "M1e: pending null"                "$(rec .launch.pending)" "null"
+# On a real terminal the launcher execs the successor, which inherits its env:
+# an exported threshold must beat the env files' values there too (as in
+# session-loop.sh), or a deliberately low test threshold is silently undone.
+reset; cp "$MAIN/context-budget.env" "$TMP/cbenv.bak"
+printf 'CONTEXT_DUMB_ZONE_TOKENS=150000\nCONTEXT_DUMB_ZONE_WARN_TOKENS=120000\n' >> "$MAIN/context-budget.env"
+mkdir -p "$TMP/ttybin"; rm -f "$TMP/tty-env"
+printf '#!/bin/sh\necho "$CONTEXT_DUMB_ZONE_TOKENS $CONTEXT_DUMB_ZONE_WARN_TOKENS" > "%s"\n' "$TMP/tty-env" > "$TMP/ttybin/claude"
+chmod +x "$TMP/ttybin/claude"
+run_lns CLAUDE_CODE_SESSION_ID=sid-me PATH="$TMP/ttybin:$PATH" CONTEXT_DUMB_ZONE_TOKENS=2000 CONTEXT_DUMB_ZONE_WARN_TOKENS=1500 \
+  python3 -c 'import pty,sys; pty.spawn(sys.argv[1:])' "$LNS" testproj </dev/null >/dev/null 2>&1
+assert_eq "M1t: the exec'd successor inherits the exported thresholds" "$(cat "$TMP/tty-env" 2>/dev/null)" "2000 1500"
+cp "$TMP/cbenv.bak" "$MAIN/context-budget.env"
 reset
 out=$(run_lns ROLLOVER_RELAUNCH=off CLAUDE_CODE_SESSION_ID=sid-me "$LNS" testproj 2>&1 </dev/null); rc=$?
 assert_eq           "M2a: off exit 0"            "$rc" "0"
@@ -438,6 +456,17 @@ git -C "$MAIN" checkout -q -- work/testproj; git -C "$MAIN" pull -q --ff-only
 reset
 out=$(as_me --check 2>&1 </dev/null); rc=$?
 assert_eq "F5: after the pull — passes" "$rc" "0"
+# VS Code agent-host checkpoints live under refs/agents/* (no branch): not a launcher edit.
+printf '# launcher ckpt\n' > "$TMP/ckpt.md"
+blob=$(git -C "$MAIN" hash-object -w "$TMP/ckpt.md")
+export GIT_INDEX_FILE="$TMP/ckpt.index"
+git -C "$MAIN" read-tree HEAD
+git -C "$MAIN" update-index --cacheinfo "100644,$blob,work/testproj/next-session.md"
+tree=$(git -C "$MAIN" write-tree); unset GIT_INDEX_FILE
+ck=$(GITC -C "$MAIN" commit-tree "$tree" -p HEAD -m "Agent host session x - baseline checkpoint")
+git -C "$MAIN" update-ref refs/agents/x/checkpoints/turn/0 "$ck"
+out=$(as_me --check 2>&1 </dev/null); rc=$?
+assert_eq "F6: refs/agents/* checkpoint is not a stale launcher" "$rc" "0"
 
 echo; echo "passed=$PASS failed=$FAIL"
 [ "$FAIL" -eq 0 ]

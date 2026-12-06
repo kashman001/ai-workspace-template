@@ -100,8 +100,13 @@ _hands=0; _inter=0
 if [ "$_hands" -eq 1 ] && [ "$_inter" -eq 1 ]; then
   die "both .hands-off and .interactive exist in work/$PROJECT — remove one"
 fi
+_asked="$LOOP_MODE"
 [ "$_hands" -eq 1 ] && LOOP_MODE="handsoff"
 [ "$_inter" -eq 1 ] && LOOP_MODE="interactive"
+if [ -n "$_asked" ] && [ "$_asked" != "$LOOP_MODE" ]; then
+  _marker=".hands-off"; [ "$_inter" -eq 1 ] && _marker=".interactive"
+  echo "launch-next-session: work/$PROJECT/$_marker overrides --loop-mode $_asked; mode is $LOOP_MODE (remove the marker to stop it)" >&2
+fi
 [ -n "$LOOP_MODE" ] || LOOP_MODE="handsoff"
 case "$LOOP_MODE" in
   interactive|handsoff) : ;;
@@ -144,6 +149,9 @@ fi
 EXPLICIT_RELAUNCH="${ROLLOVER_RELAUNCH:-}"
 EXPLICIT_RUNTIME="${ROLLOVER_RUNTIME:-}"
 EXPLICIT_STALE="${CONTEXT_LOCK_STALE_SECS:-}"
+# The thresholds too: the successor this script execs inherits its env, so a
+# sourced file must not overwrite an exported value (session-loop.sh's rule).
+EXPLICIT_TOTAL="${CONTEXT_DUMB_ZONE_TOKENS:-}"; EXPLICIT_WARN="${CONTEXT_DUMB_ZONE_WARN_TOKENS:-}"
 if [ -f "$WORKSPACE_ROOT/context-budget.env" ]; then
   . "$WORKSPACE_ROOT/context-budget.env" >/dev/null 2>&1 || true
 fi
@@ -160,6 +168,8 @@ fi
 CONTEXT_LOCK_STALE_SECS="$LOCK_STALE"
 [ -n "$EXPLICIT_RELAUNCH" ] && ROLLOVER_RELAUNCH="$EXPLICIT_RELAUNCH"
 [ -n "$EXPLICIT_RUNTIME" ] && ROLLOVER_RUNTIME="$EXPLICIT_RUNTIME"
+[ -n "$EXPLICIT_TOTAL" ] && CONTEXT_DUMB_ZONE_TOKENS="$EXPLICIT_TOTAL"
+[ -n "$EXPLICIT_WARN" ] && CONTEXT_DUMB_ZONE_WARN_TOKENS="$EXPLICIT_WARN"
 MODE="${ROLLOVER_RELAUNCH:-off}"
 FALLBACK_RUNTIME="${ROLLOVER_RUNTIME:-claude}"
 
@@ -305,13 +315,15 @@ if [ "$SCRIPT_ROOT" != "$WORKSPACE_ROOT" ]; then
 fi
 
 # ---- launcher_stale (backlog L33) --------------------------------------------
-# A launcher-touching commit reachable from some ref but NOT from HEAD = an edit
-# this checkout lacks. Best-effort fetch first; fails open offline. From a
+# A launcher-touching commit reachable from a branch (local or remote) but NOT
+# from HEAD = an edit this checkout lacks. Other refs (e.g. VS Code agent-host
+# checkpoints under refs/agents/*) are ignored. Best-effort fetch first; fails
+# open offline. From a
 # worktree whose branch is a clean fast-forward of origin/main, push it to main
 # and re-check (background sessions cannot close that gap themselves).
 if [ "$SKIP_FRESH" -eq 0 ]; then
   git -C "$WORKSPACE_ROOT" fetch -q --all 2>/dev/null || true
-  NEWER="$(git -C "$WORKSPACE_ROOT" rev-list -1 --all --not HEAD -- "work/$PROJECT/next-session.md" 2>/dev/null)"
+  NEWER="$(git -C "$WORKSPACE_ROOT" rev-list -1 --branches --remotes --not HEAD -- "work/$PROJECT/next-session.md" 2>/dev/null)"
   if [ -n "$NEWER" ] && [ "$SCRIPT_ROOT" != "$WORKSPACE_ROOT" ]; then
     WT_BRANCH="$(git -C "$SCRIPT_ROOT" rev-parse --abbrev-ref HEAD 2>/dev/null)"
     if [ -n "$WT_BRANCH" ] && [ "$WT_BRANCH" != "HEAD" ] \
@@ -324,7 +336,7 @@ if [ "$SKIP_FRESH" -eq 0 ]; then
         note "stale launcher self-heal: ff-pushed origin $WT_BRANCH:main"
         git -C "$WORKSPACE_ROOT" pull --ff-only -q 2>/dev/null \
           || refuse worktree_unsynced "checkout=main state=ff_pull_failed — after the ff-push; sync the main checkout manually"
-        NEWER="$(git -C "$WORKSPACE_ROOT" rev-list -1 --all --not HEAD -- "work/$PROJECT/next-session.md" 2>/dev/null)"
+        NEWER="$(git -C "$WORKSPACE_ROOT" rev-list -1 --branches --remotes --not HEAD -- "work/$PROJECT/next-session.md" 2>/dev/null)"
       else
         note "ff-push origin $WT_BRANCH:main failed — leaving the stale-launcher refusal in place"
       fi
@@ -354,9 +366,9 @@ ledger_file() {
 # N" / "session #N" anywhere, or "— N"/"— sN" right after the heading dash.
 top_ledger_session() {
   grep -m1 -E '^#[[:space:]]*Session Handoff' "$1" 2>/dev/null \
-    | grep -E '^# Session Handoff( addendum)?[[:space:]]*[—-]' \
+    | grep -E '^# Session Handoff( addendum)?[[:space:]]*(—|-)' \
     | sed -E 's/[0-9]{4}-[0-9]{2}-[0-9]{2}//g' \
-    | grep -oiE 'session[[:space:]]+#?[0-9]+|^# session handoff( addendum)?[[:space:]]*[—-][[:space:]]*s?[0-9]+' \
+    | grep -oiE 'session[[:space:]]+#?[0-9]+|^# session handoff( addendum)?[[:space:]]*(—|-)[[:space:]]*s?[0-9]+' \
     | head -1 | grep -oE '[0-9]+' | head -1 || true
 }
 launcher_hash() {
@@ -398,14 +410,11 @@ case "$RUNTIME" in
   codex)    CMD+=(codex "$PROMPT") ;;
   gemini)   CMD+=(gemini -i "$PROMPT") ;;
   opencode) CMD+=(opencode --prompt "$PROMPT") ;;
-  # Copilot asks per command and a rule cannot glob, so name every workspace
-  # script; the rules last for this run only (no ~/.copilot state is written).
-  # printf and exit: agents chain them to report exit codes (V9d run 3).
+  # Per-run allow rules for every workspace script + printf/exit (lib file).
   copilot|copilot-cli)
-    ALLOW=(); for f in "$SCRIPT_ROOT"/scripts/*; do
-      [ -f "$f" ] && [ -x "$f" ] && ALLOW+=("shell(scripts/${f##*/}:*)")
-    done; ALLOW+=("shell(printf)" "shell(exit)")
-    CMD+=(copilot -i "$PROMPT" ${ALLOW[@]:+--allow-tool "${ALLOW[@]}"}) ;;
+    # shellcheck source=lib/copilot-rules.sh
+    . "$SCRIPT_ROOT/scripts/lib/copilot-rules.sh"; copilot_allow_rules "$SCRIPT_ROOT"
+    CMD+=(copilot -i "$PROMPT" --allow-tool "${COPILOT_ALLOW[@]}") ;;
   copilot-vscode) CMD+=(code chat -r -m agent "$PROMPT") ;;
 esac
 CMD_LINE="$(printf '%q ' "${CMD[@]}" | sed 's/ $//')"

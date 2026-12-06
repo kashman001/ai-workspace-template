@@ -1,6 +1,6 @@
 # context-decay — measure each session's context from disk, warn early, roll over by handoff
 
-**Status:** Active — PRs #75/#76 merged; open items only (see `next-session.md`)
+**Status:** Active — s21 shipped L120 (`.gitattributes` + structure check) and opened L121 (WSL testing card); no agent-doable items left, only user-gated ones (see `next-session.md`)
 
 **Explainer page:** `docs/context-budget-explainer.html` — the mechanism, the two doors, artifacts, and per-vendor cards. The only copy (the claude.ai artifact and the work-item snapshot were retired in s15).
 

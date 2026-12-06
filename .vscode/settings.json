@@ -4,6 +4,52 @@
 {
   // Required for the Copilot VS Code context-budget hooks (.github/hooks/) to load.
   "chat.useHooks": true,
+  // REFERENCE COPY — VS Code IGNORES this key in workspace settings (live check,
+  // 2026-12-05: chained scripts/plan.sh and printf both prompted). To stop
+  // Copilot in VS Code prompting on workspace scripts, copy the entries into the
+  // same key in your USER settings.json — scripts/setup-vscode-rules.py does it
+  // (scripts/setup.sh offers it) — or answer "always allow" once per command.
+  // VS Code checks each part of a chain against these rules. One exact rule
+  // per script, not a scripts/ prefix, so a script the agent just
+  // wrote still asks. No rule for copilot.sh or setup-vscode-rules.py (see
+  // copilot_no_rule in scripts/lib/copilot-rules.sh). Kept in sync with scripts/ by
+  // scripts/tests/test-copilot-wrapper.sh; see docs/context-budget.md.
+  "chat.tools.terminal.autoApprove": {
+    "/^(\\.\\/)?scripts\\/attach-session\\.sh(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/board\\.sh(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/build-guide-html\\.sh(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/check-dependencies\\.sh(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/check-drift\\.sh(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/check-ledger\\.py(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/check-plans\\.sh(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/check-repo-context\\.sh(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/check-service-access\\.sh(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/check-skill-descriptions\\.sh(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/check-workspace-structure\\.sh(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/context-budget\\.sh(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/context-experiment\\.sh(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/context-inspect\\.sh(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/diff-review\\.sh(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/fleet\\.sh(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/import-session-seq\\.sh(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/inbox\\.sh(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/jev\\.sh(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/launch-next-session\\.sh(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/link-local-work\\.sh(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/linux-suites\\.sh(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/migrate-glossary\\.sh(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/onboard-repo\\.sh(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/plan\\.sh(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/run-checks\\.sh(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/session-loop-notify\\.sh(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/session-loop\\.sh(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/setup-github-repo-access\\.sh(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/setup\\.sh(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/statusline-context-budget\\.sh(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/sync-vendored-skills\\.sh(\\s|$)/": true,
+    "printf": true,
+    "exit": true
+  },
   "files.insertFinalNewline": true,
   "files.trimTrailingWhitespace": true,
   "files.exclude": {

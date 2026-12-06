@@ -604,9 +604,19 @@ traps that pass on a Mac and fail or no-op on Linux:
   Reproduce Linux-only failures locally in `docker run ubuntu:26.04` (start
   Docker Desktop with `open -a Docker`; image needs `apt-get install jq procps`).
 
-Reproduce CI locally in a container that mirrors the runner — `USER` and
-`LANG=C.UTF-8` are set there, and a bare container fails dozens of extra cases
-without them (the ledger regex's `[—-]` needs a UTF-8 locale):
+Reproduce CI locally in a container that mirrors the runner. Since L111
+(2026-12-06) the scripts no longer need `USER` or a UTF-8 locale: the
+ledger regex is `(—|-)`, not the byte-locale-unsafe bracket `[—-]`, and
+`USER` falls back to `id -un`. Keep the env below to mirror CI anyway; a
+bare-container run of every suite under both locales is
+`scripts/linux-suites.sh <C.UTF-8|POSIX> [test-file ...]` (non-root, tracked
+files only — `git add` a new file first; exit 1 if any suite failed).
+**Run suites as a non-root user** (`su ubuntu` in `ubuntu:24.04`): as root,
+`kill -0 1` succeeds and read-only dirs are writable, so registry T20g and
+inbox I3r/I3s fail for the container, not the code (s19). Install `rsync`
+too (`sync-vendored-skills.sh`; absent on slim images). Any `[…]` bracket
+holding a multi-byte character (`—`, `├`) breaks under `LC_ALL=C`; use
+alternation `(a|b)` (L111, L112).
 `docker run --rm -e USER=runner -e LANG=C.UTF-8 -v "$PWD":/src:ro ubuntu:24.04 bash -c 'apt-get update -qq && apt-get install -y -qq jq git python3 procps >/dev/null && cp -a /src /w && cd /w && bash scripts/tests/<suite>'`.
 
 Caught 2026-10-08: the first `checks` run (37884567606) failed `test-plan.sh`,
@@ -621,5 +631,18 @@ violations`): the ruleset on `main` requires a pull request and passing
 status checks, and blocks force-push and deletion
 (`gh api repos/<owner>/<repo>/rules/branches/main --jq '.[].type'`). To ship
 local main, push it to a branch (`git push origin main:refs/heads/deliver/<name>`)
-and open a PR; after it merges, `git pull --ff-only` (or merge) in the main
+and open a PR with `gh pr create --base main --head deliver/<name>` (the
+checkout stays on `main`, so without `--head` it targets the wrong branch);
+after it merges, `git pull --ff-only` (or merge) in the main
 checkout before the next delivery.
+
+## zsh: a shell variable named `path` wipes `PATH`
+
+**Last confirmed:** 2026-12-05
+
+The agent Bash tool runs zsh on macOS. In zsh, lowercase `path` is an array
+tied to `PATH`, so `path=$(...)` inside a loop replaces the command search
+path and every later command fails with `command not found` (seen:
+`for id in ...; do path=$(gh api ...); ...` → `command not found: gh`). Use
+another name (`f`, `file`). Same tie for `cdpath`, `fpath`, `manpath`;
+`status` is read-only in zsh (assignment errors). Bash scripts (`#!/usr/bin/env bash`) are unaffected.

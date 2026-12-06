@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # File: scripts/check-workspace-structure.sh
 # Purpose: Validate the workspace — required dirs exist, symlinks resolve, scripts executable,
-#          and .gitignore keeps the registry README visible. Exits non-zero on any failure.
+#          .gitignore keeps the registry README visible, and .gitattributes keeps
+#          shebang scripts eol=lf. Exits non-zero on any failure.
 # See: docs/workspace-structure.md → "scripts/ — Bootstrap and Utility Scripts"
 set -uo pipefail
 
@@ -40,7 +41,7 @@ done
 # exists (check-drift.sh can't see tree lines — they aren't backticked paths).
 if [ -f docs/workspace-structure.md ]; then
   tree="$(awk '/^## `scripts\/`/{s=1} s&&/^```/{n++; if(n==2) exit; next} s&&n==1' docs/workspace-structure.md \
-    | sed -nE 's/^[├└]── ([^ ]+).*/\1/p')"
+    | sed -nE 's/^(├|└)── ([^ ]+).*/\2/p')"
   if [ -n "$tree" ]; then
     missing=0
     while IFS= read -r e; do
@@ -73,6 +74,26 @@ fi
 if git -C "$ROOT" rev-parse --git-dir >/dev/null 2>&1; then
   if git check-ignore -q repos/README.md; then bad "repos/README.md is gitignored (should be tracked)"
   else ok "repos/README.md not ignored"; fi
+  # Required ignore rules (secrets + runtime state); scripts/setup.sh adds missing ones.
+  # Only the committed .gitignore counts, not a machine-local exclude file.
+  . scripts/lib/required-ignores.sh
+  missing=0
+  while read -r pat; do bad ".gitignore lacks $pat — run scripts/setup.sh"; missing=1; done < <(ri_missing)
+  [ "$missing" = 0 ] && ok "required .gitignore rules present"
+  # A rule does not untrack a file committed before it; setup.sh never untracks.
+  tracked=0
+  while IFS= read -r f; do
+    bad "$f is tracked but must be ignored — run: git rm --cached '$f' (the file stays on disk)"; tracked=1
+  done < <(ri_tracked)
+  [ "$tracked" = 0 ] && ok "no tracked file under a required ignore rule"
+  # Tracked shebang scripts must be eol=lf in .gitattributes: a Windows checkout
+  # (core.autocrlf) would otherwise give them CRLF and break them under WSL.
+  crlf=0
+  while IFS= read -r f; do
+    bad "$f lacks an eol=lf rule in .gitattributes"; crlf=1
+  done < <(git ls-files -z | xargs -0 awk 'FNR == 1 { if (/^#!/) print FILENAME; nextfile }' 2>/dev/null \
+           | git check-attr --stdin eol | grep -v ': eol: lf$' | sed 's/: eol: .*//')
+  [ "$crlf" = 0 ] && ok "shebang scripts are eol=lf"
 fi
 
 if [ "$fail" = 0 ]; then echo "All checks passed."; exit 0

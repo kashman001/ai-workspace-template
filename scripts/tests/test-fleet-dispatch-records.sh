@@ -47,6 +47,9 @@ assert_eq "L1k: effort persisted" "$(jq -r '.effort' "$REC")" "low"
 ts=$(jq -r '.generations[0].dispatched_at' "$REC")
 [ -n "$ts" ] && [ "$ts" != "null" ] && ok "L1l: dispatched_at stamped" \
   || bad "L1l: dispatched_at stamped"
+out=$( (unset USER; "$FLEET" dispatch-open --project testproj --task task-nu --report "$REPORT") 2>&1); rc=$?
+assert_eq "L1m: dispatch-open with USER unset exits 0" "$rc" "0"
+rm -f "work/testproj/.agent-dispatch/task-nu.json"
 
 echo "L2: required flags enforced; --gen rejected"
 err=$("$FLEET" dispatch-open --task t --report r 2>&1 >/dev/null); rc=$?

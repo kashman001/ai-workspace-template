@@ -6,36 +6,67 @@ next" belongs in next-session.md, NOT here.
 Convention: docs/work-directory-conventions.md.
 -->
 
-# Session Handoff — 15 (2026-12-05) (session #15: PRs #76 + #75 merged; local cleanup; explainer copies retired)
+# Session Handoff — 21 (2026-12-06) (session #21: L120 `.gitattributes`, L121 WSL-testing card; hands-off)
 
-**Summary.** Both PRs green (run-checks, secret-scan, Sourcery); user had the session merge them: #76 then #75 (merge commits 7f6ce84, 76f8873); local main fast-forwarded. `fix/session-lock-noclobber` (005f835) checked against main: lock fix superseded by M54/M55 (owner-named lock, stronger), its L105 card collides with main's L105; only unique content was the 2026-11-10 PR #69 backlog change-log row — salvaged (8a43229), branch deleted. All 12 other local branches (0 commits off origin/main) deleted with `git branch -d`; 3 clean worktrees removed. Explainer: claude.ai artifact `2e5a65d1…` deleted (user-confirmed), `context-decay-explainer.html` removed; `docs/context-budget-explainer.html` is the only copy (README updated).
+**Summary.** **L120** (`6d0bad3`, user-requested at s20): new `.gitattributes` pins `*.sh`, `*.py`, `*.mjs`, `scripts/git-hooks/*` to `eol=lf`; `check-workspace-structure.sh` fails on any tracked `#!` file no rule covers (batched `awk` + `git check-attr --stdin`; a first per-file loop took 2.7s vs 0.15s baseline, now 0.17s). Test W7 seen red first; documented in `docs/workspace-structure.md`. **L121** opened (card only): real WSL testing, recommends GitHub Actions `windows-latest` + `Vampire/setup-wsl`; CI cost is the user's call. macOS `run-checks.sh`: 52/52. Linux: the structure test only, C.UTF-8 and POSIX, 19/19 each; full Linux run not repeated.
 
-**Decisions.** Salvage the row, drop the branch (commit trailer 8a43229). Retire both explainer copies — user choice.
+**Decisions.** decisions.md s21 (content-based check, not extension; rejected `* text=auto`, blanket `* text eol=lf`, setup repair).
 
-**Current state.** Local main = origin/main + 2 local commits (8a43229 backlog row; s15 rollover commit). Main is protected: delivering them needs a PR (user's call). Remote branches untouched (user chose local-only cleanup).
+**Current state.** main delivered as PR #78 (`deliver/main-s21`), unmerged; local main 1 commit ahead of it (triage file). Drift sweep: one pre-existing WARN (TADR-0009 names a removed hook — ADR history, left alone).
 
-**Open questions.** Deliver the 2 local commits via PR? Optional V9d run 4. Watch-mode rollover-cost verdict still pending.
+**Open questions.** Whether to add the L121 CI job (cost).
 
-**Suggested skills.** none special.
+**After checkpoint (user back).** User asked for PRs: pushed `main` as `deliver/main-s21` → **PR #78** (s15–s21, 24 commits; CI green). Sourcery left 12 inline findings; each checked against the code and triaged in `pr78-review.md` (10 fix, #11 trivial, #8 wrong — `su` keeps env, verified in Docker). No fix written, nothing replied yet — budget WARN; user chose rollover.
 
-Learnings:
-- none new.
+**Next steps.** Launcher (`next-session.md`): work `pr78-review.md`.
 
-# Session Handoff — 14 (2026-12-05) (session #14: V9d run 3 Copilot PASS; printf/exit fix; PR #75 pushed + replied; local main delivered as PR #76)
+**Key files.** `.gitattributes`, `scripts/check-workspace-structure.sh`, `scripts/tests/test-check-workspace-structure.sh`, backlog L121, archive L120.
 
-**Summary.** V9d run 3 (Copilot CLI, user attended): #8 (hook only) → #9 (hook + `--allow-tool` rules) staged and capped cleanly; 5 prompts (run 2: 18), all compound commands. `copilot -p` probes found only `printf`/`exit` parts still flagged under the rules; the launcher now also allows both (463161e, test P5e; green on macOS + ubuntu 24.04/26.04 containers). PR #75: relaunch rows set to verified (9705330), branch pushed, all 12 Sourcery comments replied (drafts: `work/context-decay/pr75-replies.md`). User asked to push main: direct push refused (main protected: PR + status checks), so local main (25 commits incl. the merged printf/exit fix f5a4e85) went up as branch `deliver/main-s14`, **PR #76**.
-
-**Decisions.** printf/exit rules over hook chain-parsing — `decisions.md` (s14). Protected-main delivery route — `docs/operational-knowledge.md` (last entry).
-
-**Current state.** Local main = origin `deliver/main-s14` (PR #76, checks pending). PR #75 run-checks was pending at hand-off. Results: `work/v9d-chain-probe/results.md` "Run 3" + "After run 3". Support-matrix sentence updated in `docs/context-budget.md` ("copilot-cli — supervised").
-
-**Undelivered inventory (verified s14).** F: `fix/session-lock-noclobber` (005f835) conflicts with origin/main, likely superseded by PRs #73/#74 — ask the user before discarding. G/H: ~12 stale local branches + 3 worktrees under `.claude/worktrees/` (doc-review-skill, stage4, tir-s2) hold nothing off origin — cleanup is the user's call. Not checked: ~28 other `origin/*` branches.
-
-**Open questions.** Merge order #76 vs #75 (5 work commits overlap; either order is clean). Retire or keep the claude.ai explainer artifact + `context-decay-explainer.html` (launcher step 3, still unasked). Hand-started Copilot sessions still prompt on chains (hook only).
-
-**Suggested skills.** none special; `superpowers:verification-before-completion` before claiming CI green.
+**Suggested skills.** `checkpoint` / none until the user picks the next focus.
 
 Learnings:
-- Copilot (1.0.121) splits a chained shell command and checks each part against `--allow-tool` rules; read-only parts (git status, grep, head, echo, `[`, `rc=$?`) need no rule; `printf` and `exit` do. The permission request lists the flagged parts (`.data.permissionRequest.commands`).
+- A per-file subprocess over ~1.6k tracked files costs seconds; one `xargs awk` + one `--stdin` git call keeps a check instant.
+
+Inbox: none closed
+
+# Session Handoff — 20 (2026-12-06) (session #20: L116–L119 — duplicate ID, silent mode override, required .gitignore rules, Linux runner promoted; user present)
+
+**Summary.** L41 duplicate renumbered to **L116** (`04866cb`). User reported the chain was still interactive: root cause a git-ignored `work/context-decay/.interactive` marker (2026-12-05) overriding every `--loop-mode handsoff` since s16; **L117** (same commit) the launcher now announces a marker override on stderr, test E2o/E2p; the user deleted the marker. **L118** (`b5bc0ac`, user-requested) `scripts/lib/required-ignores.txt`; `setup.sh` appends missing rules before creating per-user files; `check-workspace-structure.sh` fails on them; tests W6, T9. **L119** (`185c3f4`, user-approved) runner moved to `scripts/linux-suites.sh` (file list args, Docker check, exit 1 on failure), test X1–X3, VS Code Copilot rule added. Each new test seen red first. macOS run-checks: 51/52, the one failure (copilot-wrapper V1, missing rule for the new script) fixed and that suite re-run green; full suite not re-run after. Linux full run (before L119): 42/42 both locales; after L119 only test-linux-suites + emit-mode run on Linux.
+
+**Decisions.** decisions.md s20 (L117 announce-not-refuse; L118 setup repairs + check verifies; L119 manual, not a run-checks gate).
+
+**Current state.** main ahead of origin/main by 21 commits, nothing pushed. No mode marker in the work item.
+
+**Open questions.** None new. User-gated items unchanged (push, other machine, Gemini key).
+
+**Next steps.** Launcher (`next-session.md`): WSL backlog card + `.gitattributes` (user-requested at rollover).
+
+**Key files.** `scripts/launch-next-session.sh`, `scripts/setup.sh`, `scripts/check-workspace-structure.sh`, `scripts/lib/required-ignores.txt`, `scripts/linux-suites.sh`, backlog archive L116–L119.
+
+**Suggested skills.** `tdd`.
+
+Learnings:
+- A git-ignored override file is invisible in `git status`; it outlived its purpose for 4 sessions.
+
+Inbox: none closed
+
+# Session Handoff — 19 (2026-12-06) (session #19: Linux pass finished — L112–L115; all suites green on Linux, both locales; user away, hands-off)
+
+**Summary.** Triaged the 6 remaining Linux failures. Real bugs: **L112** (`bdeafeb`) `check-workspace-structure.sh` tree parse used `[├└]`, vacuous pass in byte locales → `(├|└)`, test W5c; **L113** (same commit) rsync, needed by `sync-vendored-skills.sh`, now a recommended dependency (check + runbook), test D7. Container artifacts (no code change): registry T20g, inbox I3r/I3s fail only as root — pass as non-root. Runner `linux-suites.sh` now runs as `ubuntu` with rsync; full run of every suite: zero failures under C.UTF-8 and POSIX. Then launcher open items 2/3: **L114** (`22daf37`) session-loop logs an ignored `--runtime` when a command is already staged, test V2r; **L115** (`cc95574`) launcher keeps exported `CONTEXT_DUMB_ZONE_*` for the exec'd successor, test M1t (python3 pty). Each test seen red first; changed suites green on macOS (default + `LC_ALL=C`) and Linux (both locales).
+
+**Decisions.** L114 announce-not-refuse → `decisions.md` (s19). Root-only failures judged container artifacts (commit trailer `bdeafeb`). L115 reuses session-loop's capture/restore (trailer).
+
+**Current state.** main ahead of origin/main by 16+ commits, nothing pushed. Supervisor pid 92029. User said mid-session: mode must not be interactive (away) — staged handsoff.
+
+**Open questions.** Promote `work/context-decay/linux-suites.sh` to `scripts/` as a template tool? Not asked (user away).
+
+**Next steps.** Launcher (`next-session.md`).
+
+**Key files.** `scripts/check-workspace-structure.sh`, `scripts/check-dependencies.sh`, `scripts/session-loop.sh`, `scripts/launch-next-session.sh`, `work/context-decay/linux-suites.sh`, backlog archive L112–L115, `docs/operational-knowledge.md` (Linux section).
+
+**Suggested skills.** `tdd` for any further fix; `checkpoint` if the remaining items are all user-gated.
+
+Learnings:
+- `python3 -c 'import pty,sys; pty.spawn(sys.argv[1:])' cmd </dev/null` gives a test a real tty (macOS + Linux); used for M1t.
 
 Inbox: none closed

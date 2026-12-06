@@ -1,0 +1,10 @@
+# Scripts keep LF line endings on every checkout. A Windows checkout with
+# core.autocrlf=true would otherwise give them CRLF, and '#!/usr/bin/env bash\r'
+# fails under WSL. scripts/check-workspace-structure.sh fails on any tracked
+# shebang file these rules miss.
+*.sh   text eol=lf
+*.py   text eol=lf
+*.mjs  text eol=lf
+scripts/git-hooks/* text eol=lf
+# Data files the scripts parse line by line (a stray \r breaks the match).
+scripts/lib/*.txt text eol=lf

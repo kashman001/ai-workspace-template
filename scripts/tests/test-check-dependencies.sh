@@ -132,6 +132,18 @@ else
   bad "D6c: expected exit 1 + gitleaks MISSING; rc=$rc, line: $(echo "$out" | grep gitleaks)"
 fi
 
+echo "D7: rsync absent (slim Linux) — reported as recommended, naming its user (L113)"
+NORSYNC="$TMP/norsync"; mkdir -p "$NORSYNC"
+for p in /usr/bin/* /bin/*; do
+  [ -x "$p" ] && [ "$(basename "$p")" != rsync ] && ln -s "$p" "$NORSYNC/$(basename "$p")" 2>/dev/null
+done
+out="$(PATH="$NORSYNC" "$WS/scripts/check-dependencies.sh" 2>&1)"
+if echo "$out" | grep -q 'rsync .*needed for:.*sync-vendored-skills'; then
+  ok "D7: rsync absent -> recommended line names sync-vendored-skills.sh"
+else
+  bad "D7: expected an rsync 'needed for: ... sync-vendored-skills' line; got: $(echo "$out" | grep rsync)"
+fi
+
 echo
 echo "check-dependencies tests: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]

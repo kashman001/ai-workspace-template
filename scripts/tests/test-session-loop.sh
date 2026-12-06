@@ -193,6 +193,12 @@ assert_eq "V2e: chain.closed.reason"             "$(rec '.chain.closed.reason')"
 assert_eq "V2f: chain.used charged"              "$(rec '.chain.used')" "1"
 assert_contains "V2g: the notify hook was paged" "$(cat "$NOTED")" "quit_plain"
 
+echo "V2r: --runtime with a command already staged is ignored, and says so (not silently)"
+reset; export STUB_BEHAVIOUR=quit
+run --max-sessions 1 --runtime codex
+assert_eq "V2r1: the staged command still runs (exit 0, quit_plain)" "$RC $(verdicts)" "0 quit_plain seq=8"
+assert_contains "V2r2: the ignore is announced, naming the flag and the staged session" "$OUT" "--runtime codex ignored: session #8 is already staged"
+
 echo "V2h: an exported threshold beats the global env file's value in the child (V9d)"
 reset; printf 'CONTEXT_DUMB_ZONE_TOKENS=150000\n' >> "$MAIN/context-budget.env"
 CONTEXT_DUMB_ZONE_TOKENS=2000 run --max-sessions 1
