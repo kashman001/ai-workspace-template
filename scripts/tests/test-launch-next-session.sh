@@ -441,6 +441,17 @@ git -C "$MAIN" checkout -q -- work/testproj; git -C "$MAIN" pull -q --ff-only
 reset
 out=$(as_me --check 2>&1 </dev/null); rc=$?
 assert_eq "F5: after the pull — passes" "$rc" "0"
+# VS Code agent-host checkpoints live under refs/agents/* (no branch): not a launcher edit.
+printf '# launcher ckpt\n' > "$TMP/ckpt.md"
+blob=$(git -C "$MAIN" hash-object -w "$TMP/ckpt.md")
+export GIT_INDEX_FILE="$TMP/ckpt.index"
+git -C "$MAIN" read-tree HEAD
+git -C "$MAIN" update-index --cacheinfo "100644,$blob,work/testproj/next-session.md"
+tree=$(git -C "$MAIN" write-tree); unset GIT_INDEX_FILE
+ck=$(GITC -C "$MAIN" commit-tree "$tree" -p HEAD -m "Agent host session x - baseline checkpoint")
+git -C "$MAIN" update-ref refs/agents/x/checkpoints/turn/0 "$ck"
+out=$(as_me --check 2>&1 </dev/null); rc=$?
+assert_eq "F6: refs/agents/* checkpoint is not a stale launcher" "$rc" "0"
 
 echo; echo "passed=$PASS failed=$FAIL"
 [ "$FAIL" -eq 0 ]

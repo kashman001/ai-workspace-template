@@ -305,13 +305,15 @@ if [ "$SCRIPT_ROOT" != "$WORKSPACE_ROOT" ]; then
 fi
 
 # ---- launcher_stale (backlog L33) --------------------------------------------
-# A launcher-touching commit reachable from some ref but NOT from HEAD = an edit
-# this checkout lacks. Best-effort fetch first; fails open offline. From a
+# A launcher-touching commit reachable from a branch (local or remote) but NOT
+# from HEAD = an edit this checkout lacks. Other refs (e.g. VS Code agent-host
+# checkpoints under refs/agents/*) are ignored. Best-effort fetch first; fails
+# open offline. From a
 # worktree whose branch is a clean fast-forward of origin/main, push it to main
 # and re-check (background sessions cannot close that gap themselves).
 if [ "$SKIP_FRESH" -eq 0 ]; then
   git -C "$WORKSPACE_ROOT" fetch -q --all 2>/dev/null || true
-  NEWER="$(git -C "$WORKSPACE_ROOT" rev-list -1 --all --not HEAD -- "work/$PROJECT/next-session.md" 2>/dev/null)"
+  NEWER="$(git -C "$WORKSPACE_ROOT" rev-list -1 --branches --remotes --not HEAD -- "work/$PROJECT/next-session.md" 2>/dev/null)"
   if [ -n "$NEWER" ] && [ "$SCRIPT_ROOT" != "$WORKSPACE_ROOT" ]; then
     WT_BRANCH="$(git -C "$SCRIPT_ROOT" rev-parse --abbrev-ref HEAD 2>/dev/null)"
     if [ -n "$WT_BRANCH" ] && [ "$WT_BRANCH" != "HEAD" ] \
@@ -324,7 +326,7 @@ if [ "$SKIP_FRESH" -eq 0 ]; then
         note "stale launcher self-heal: ff-pushed origin $WT_BRANCH:main"
         git -C "$WORKSPACE_ROOT" pull --ff-only -q 2>/dev/null \
           || refuse worktree_unsynced "checkout=main state=ff_pull_failed — after the ff-push; sync the main checkout manually"
-        NEWER="$(git -C "$WORKSPACE_ROOT" rev-list -1 --all --not HEAD -- "work/$PROJECT/next-session.md" 2>/dev/null)"
+        NEWER="$(git -C "$WORKSPACE_ROOT" rev-list -1 --branches --remotes --not HEAD -- "work/$PROJECT/next-session.md" 2>/dev/null)"
       else
         note "ff-push origin $WT_BRANCH:main failed — leaving the stale-launcher refusal in place"
       fi

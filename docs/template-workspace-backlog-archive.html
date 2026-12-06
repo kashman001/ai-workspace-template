@@ -2520,6 +2520,18 @@
       ran under the wrapper via <code>copilot -p</code> and was denied under plain <code>copilot -p</code>. VS Code
       ignores the key in workspace settings (live check: both chain parts prompted), so the block is
       documented as a reference copy to paste into User settings.</p>
+  <div class="find low resolved" id="L110">
+    <h3><span class="id">L110</span> Freshness gate refuses on VS Code agent-host checkpoint refs
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/launch-next-session.sh</span></h3>
+    <p><span class="k">Evidence</span> — the <code>launcher_stale</code> gate scanned <code>git rev-list --all</code>. VS Code's
+      agent host stores &ldquo;baseline checkpoint&rdquo; commits under <code>refs/agents/&lt;session&gt;/checkpoints/turn/N</code>
+      (no branch), so a checkpoint carrying an older <code>next-session.md</code> tripped the gate with
+      <code>refs=unknown</code> (e.g. <code>6e5db97</code>).</p>
+    <p><span class="k">Impact</span> — false <code>launcher_stale</code> refusals after any VS Code agent session in the checkout.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-06 (s18, <code>work/context-decay</code>). The gate scans
+      <code>--branches --remotes</code> instead of <code>--all</code>; other ref namespaces are ignored. Launcher test F6
+      builds a <code>refs/agents/*</code>-only launcher commit and asserts the gate passes.</p>
+  </div>
   </div>
 
   <h2>Decisions</h2>
