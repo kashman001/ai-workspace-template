@@ -6,6 +6,28 @@ next" belongs in next-session.md, NOT here.
 Convention: docs/work-directory-conventions.md.
 -->
 
+# Session Handoff — 23 (2026-12-06) (session #23: thresholds raised to 160K/200K, TADR-0016, per-item thresholds; PR #78 and #79 merged; item CLOSED; user present)
+
+**Summary.** PR #78 CI green → user merged; local `main` rebased. Deleted merged `deliver/main-s14/-s15/-s21/-s23`. Fable research child (`threshold-research.md`, live probe in `threshold-probe/`) → user chose WARN 160K / STOP 200K (`7ef5271`, L126) → TADR-0016 (`db61419`). PR #79 Sourcery review: scorer answer-block fix, Sonnet wording, 55K start figure, README (`d9bc341`); `.gitattributes` LF for `context-budget.env` (`1c537ef`, W7f); per-item WARN/STOP made real — Fable design → Opus implementation (`797fae5`, `per-item-thresholds-design.md` / `-impl.md`). All 7 threads answered (5 fixed, Codex = per-item override, Haiku auto-detect pushed back). User merged #79 (`cb41feb`).
+
+**Tests.** Every new check seen red first. Registry 337/0, fleet-children 34/0, vendor-budget-hooks 180/0, check-workspace-structure 30/0 plus 10 other related suites, macOS; Linux C.UTF-8 run of registry, fleet-children and vendor-budget-hooks rc=0 (by the implementer). CI green on #79.
+
+**Decisions.** `decisions.md` s23 notes (thresholds → TADR-0016; per-item thresholds); commit trailers.
+
+**Current state.** Item CLOSED at the user's request. `main` == `origin/main` at `cb41feb` plus this closing commit (not pushed). No `deliver/*` branches remain.
+
+**Open questions.** None for this item. Remaining user-gated leftovers are listed in README "Left open".
+
+**Next steps.** None — closed. Follow-on work: `work/ide-supervised-sessions/`.
+
+**Key files.** `context-budget.env`, `scripts/context-budget.sh` (`apply_item_thresholds`), `scripts/fleet.sh`, `docs/template-adr/0016-*.md`, `threshold-research.md`.
+
+**Suggested skills.** —
+
+Learnings:
+- `git add --renormalize .` stages every modified file, including a running child's edits — unstage them before committing.
+- Thresholds were read only from the workspace file until s23; a documented override is not proof it works — test the path.
+
 # Session Handoff — 22 (2026-12-06) (session #22: PR #78 Sourcery review — 11 fixed, #8 pushed back, all threads answered; user present)
 
 **Summary.** Worked `pr78-review.md` test-first; pushed to `deliver/main-s21` (head `107e4dc`), replied in all 12 threads. `2da99d3` #1 (High): `copilot_no_rule` in `scripts/lib/copilot-rules.sh` keeps `setup-vscode-rules.py` and `copilot.sh` out of all three auto-approve paths (VS Code rules, CLI `--allow-tool`, the Copilot preToolUse hook — the hook was a path the triage missed, and it approved `copilot.sh` too). `4738b74` #4–7/#10/#11: settings writer — mkstemp + re-read-before-replace, realpath, copymode, comments-only = `{}`, utf-8-sig/newline kept, WSL `%APPDATA%` target (stub-tested only). `1a95516` #2/#3/#9: new `scripts/lib/required-ignores.sh` (scratch repo with only the committed `.gitignore`; tracked-file check with `git rm --cached`; CR strip + `scripts/lib/*.txt eol=lf`). `9d6bcb6` #12 + backlog L122–L125 (archive, resolved; scorecard 175). `107e4dc` Linux fix: git 2.43 read no patterns from `--exclude-from=/dev/stdin`. #8 pushed back with the Docker `su` evidence.
