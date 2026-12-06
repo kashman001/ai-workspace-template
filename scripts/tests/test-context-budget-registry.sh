@@ -1140,5 +1140,77 @@ assert_contains "IB1a: one pending entry -> 'inbox: pending=1' on stdout" "$out"
 out=$(run_as ib1b register --project inboxb 2>/dev/null)
 assert_absent "IB1b: no pending entry (closed ones only) -> no inbox line" "$out" "inbox:"
 
+echo "PT: per-item WARN/STOP thresholds (work/<item>/context-budget.env; PR #79 review)"
+unset CONTEXT_DUMB_ZONE_TOKENS CONTEXT_DUMB_ZONE_WARN_TOKENS
+mkdir -p "$TMP/work/itemA" "$TMP/work/itemB" "$TMP/work/itemC" "$TMP/work/itemD" "$TMP/work/itemE"
+printf 'CONTEXT_DUMB_ZONE_TOKENS=90000\n' > "$TMP/work/itemA/context-budget.env"
+printf 'CONTEXT_DUMB_ZONE_TOKENS=90000\n' > "$TMP/work/itemC/context-budget.env"
+printf 'CONTEXT_DUMB_ZONE_TOKENS=90000\nCONTEXT_DUMB_ZONE_WARN_TOKENS=60000\n' > "$TMP/work/itemD/context-budget.env"
+printf 'CONTEXT_DUMB_ZONE_WARN_TOKENS=50000\n' > "$TMP/work/itemE/context-budget.env"
+seed_sess() {  # $1=sid $2=project ("" = none) [$3=parent sid] — a hand-made registry record
+  jq -n --arg sid "$1" --arg proj "$2" --arg psid "${3:-}" --arg af "$PROJ_DIR/$1.jsonl" \
+    '{runtime:"claude", session_id:$sid, artifact:$af, project:$proj}
+     + (if $psid == "" then {} else {parent_session_id:$psid, depth:1} end)' \
+    > "$SESS/claude-$1.json"
+}
+pt_sess() { mk_transcript "$1" "$2"; seed_sess "$1" "$3" "${4:-}"; }
+pt_sess pt-aaa 95000 itemA
+out=$(run_as pt-aaa check 2>/dev/null); rc=$?
+assert_contains "PT1a: bound to itemA at 95000 -> item STOP pair" "$out" "threshold=90000 warn=72000 pct=105 status=STOP"
+assert_eq "PT1b: exit 2" "$rc" "2"
+pt_sess pt-a80 80000 itemA
+out=$(run_as pt-a80 check 2>/dev/null); rc=$?
+assert_contains "PT2a: item sets STOP only -> WARN is 80% of it, not the workspace 120000" "$out" "threshold=90000 warn=72000 pct=88 status=WARN"
+assert_eq "PT2b: exit 1" "$rc" "1"
+pt_sess pt-ddd 50000 itemD
+assert_contains "PT3: item sets both" "$(run_as pt-ddd check 2>/dev/null)" "threshold=90000 warn=60000"
+pt_sess pt-eee 50000 itemE
+assert_contains "PT4: item sets WARN only -> workspace STOP kept" "$(run_as pt-eee check 2>/dev/null)" "threshold=150000 warn=50000"
+out=$(CONTEXT_DUMB_ZONE_TOKENS=50000 run_as pt-aaa check 2>/dev/null)
+assert_contains "PT5: explicit STOP beats the item file; WARN follows it" "$out" "threshold=50000 warn=40000"
+out=$(CONTEXT_DUMB_ZONE_WARN_TOKENS=10000 run_as pt-aaa check 2>/dev/null)
+assert_contains "PT6: explicit WARN beats the item file; item STOP kept" "$out" "threshold=90000 warn=10000"
+pt_sess pt-bbb 95000 itemB
+o1=$(run_as pt-aaa check 2>/dev/null); o2=$(run_as pt-bbb check 2>/dev/null); o3=$(run_as pt-aaa check 2>/dev/null)
+assert_contains "PT7a: aaa (itemA) STOP" "$o1" "threshold=90000 warn=72000 pct=105 status=STOP"
+assert_contains "PT7b: bbb (itemB, no env file) on the workspace pair" "$o2" "threshold=150000 warn=120000 pct=63 status=OK"
+assert_eq "PT7c: aaa unchanged after bbb ran" "$o3" "$o1"
+run_as pt-aaa record --label pt8 --quiet >/dev/null 2>&1
+assert_eq "PT8: record writes the item threshold into the ledger row" \
+  "$(tail -1 "$TMP/.context-budget/context-ledger.jsonl" | jq -r '[.session, .threshold] | join(" ")')" "pt-aaa.jsonl 90000"
+mk_transcript pt-reg 95000
+out=$(run_as pt-reg register --project itemA 2>/dev/null)
+assert_contains "PT9a: real register --project itemA grades on the item" "$out" "threshold=90000 warn=72000 pct=105 status=STOP"
+: > "$PROJ_DIR/pt-def.jsonl"
+out=$(run_as pt-def register --project itemC --transcript "$PROJ_DIR/pt-def.jsonl" 2>/dev/null)
+assert_contains "PT9b: the method=deferred line carries the item pair" "$out" "method=deferred tokens=0 threshold=90000 warn=72000"
+mk_transcript pt-unreg 95000
+out=$(run_as pt-unreg check --project itemA 2>/dev/null)
+assert_contains "PT10: unregistered session, check --project itemA" "$out" "threshold=90000 warn=72000"
+out=$(env -u CLAUDE_CODE_SESSION_ID "$CB" check --runtime claude --transcript "$PROJ_DIR/pt-aaa.jsonl" --quiet 2>/dev/null)
+assert_contains "PT11: hook path (--transcript, no id var) grades on the record's item" "$out" "threshold=90000 warn=72000"
+out=$(run_as pt-bbb check --session-id pt-aaa 2>/dev/null)
+assert_contains "PT12: check --session-id aaa from bbb -> the pinned session's item" "$out" "threshold=90000 warn=72000"
+pt_sess pt-kid 50000 "" pt-aaa
+out=$(run_as pt-kid check 2>/dev/null)
+assert_contains "PT13: child record with no project -> its parent's item" "$out" "threshold=90000 warn=72000"
+# PT14: the item file is read in a subshell. ARTIFACT= is the leak probe: sourced
+# into the measurer itself it would point the measurement at nothing and die.
+printf 'CONTEXT_DUMB_ZONE_TOKENS=90000\nCONTEXT_LOCK_STALE_SECS=1\nROLLOVER_RELAUNCH=auto\nARTIFACT=/nonexistent\n' \
+  > "$TMP/work/itemA/context-budget.env"
+out=$(run_as pt-aaa check 2>/dev/null); rc=$?
+assert_contains "PT14a: other knobs in the item file change nothing (subshell)" "$out" "threshold=90000 warn=72000 pct=105 status=STOP cache=0% artifact=$PROJ_DIR/pt-aaa.jsonl"
+assert_eq "PT14b: exit 2" "$rc" "2"
+printf 'CONTEXT_DUMB_ZONE_TOKENS=90000\n' > "$TMP/work/itemA/context-budget.env"
+pt_sess pt-none 95000 ""
+assert_contains "PT15a: no project bound -> workspace pair" "$(run_as pt-none check 2>/dev/null)" "threshold=150000 warn=120000"
+assert_contains "PT15b: bound to itemB (no env file) -> workspace pair" "$(run_as pt-bbb check 2>/dev/null)" "threshold=150000 warn=120000"
+# H1: end to end through the vendor hook lib (the stub-measurer suite cannot go red).
+mkdir -p "$TMP/scripts/hooks"
+cp "$SRC_ROOT/scripts/hooks/context-budget-hook-lib.sh" "$TMP/scripts/hooks/"
+out=$(env -u CLAUDE_CODE_SESSION_ID WORKSPACE_ROOT="$TMP" CHECK_EVERY=0 bash -c \
+  '. "$1/scripts/hooks/context-budget-hook-lib.sh"; budget_hook_check claude pt-aaa "$2"' _ "$TMP" "$PROJ_DIR/pt-aaa.jsonl")
+assert_eq "H1: budget_hook_check escalates on the item's STOP" "$out" "STOP 95000 90000"
+
 echo; echo "passed=$PASS failed=$FAIL"
 [ "$FAIL" -eq 0 ]

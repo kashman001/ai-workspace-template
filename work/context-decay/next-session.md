@@ -7,43 +7,44 @@
 
 ## Mission
 
-**START HERE (s22) — address the Sourcery review on PR #78.** The user asked for it at the end of s21.
-Standing rule: everything must work on macOS, Linux and Windows (Windows = WSL).
+**START HERE (s23) — the PR #78 review is done** (s22: 11 fixed, #8 pushed back, all 12
+threads answered; branch `deliver/main-s21` head `107e4dc`). Standing rule: macOS, Linux and
+Windows (= WSL). Locally run only the suites a change warrants; CI runs the full set.
 
-1. Work through `work/context-decay/pr78-review.md` (12 findings already triaged: 10 to fix,
-   #11 trivial, #8 to push back on with evidence). Test-first; push each fix to
-   `deliver/main-s21` (the user asked for the PR, so pushing that branch is authorized;
-   never push `main`), then reply in each review thread.
-2. Then ask the user about L121 (WSL CI job, cost) or a new focus.
+1. Check CI on PR #78 (`gh pr checks 78`) and any new review comments
+   (`gh api repos/kashman001/ai-workspace-template/pulls/78/comments`). Fix test-first;
+   pushing `deliver/main-s21` is authorized (`git push origin main:refs/heads/deliver/main-s21`).
+2. Ask the user: L121 (real-WSL CI job — cost is their call) or a new focus.
 
 Never push `main`, merge, or delete branches.
 
 ## Read these, in order
 
 1. This file.
-2. TOP block of `handoff.md` (session #21).
-3. `pr78-review.md`.
+2. TOP block of `handoff.md` (session #22).
 
 ## Do NOT reload
 
-- `plan-snapshot-tool.md`, `context-decay-spec.md`, `docs/archive/context-budget-design.html`,
-  `trim-estimates.md` — reference only.
-- L110–L120: done and tested (ledgers s18–s21).
+- `pr78-review.md` (done), `plan-snapshot-tool.md`, `context-decay-spec.md`,
+  `docs/archive/context-budget-design.html`, `trim-estimates.md` — reference only.
+- L110–L125: done and tested.
 
 ## Open items (user-gated)
 
 1. USER ACTION: review and merge PR #78.
 2. USER ACTION: the other machine needs `git reset --hard origin/main` + a git config email change.
 3. Gemini live-response verification needs a user `GEMINI_API_KEY`.
-4. Drift sweep WARN: TADR-0009 names the removed `scripts/hooks/rollover-clear-seed.sh` (ADR history — a person decides whether to annotate it).
+4. Drift sweep WARN: TADR-0009 names the removed `scripts/hooks/rollover-clear-seed.sh` (a person decides).
+5. #7 WSL settings target is stub-tested only — verify on a real WSL host when one is available.
 
 ## State snapshot
 
-Branch `main`, delivered as PR #78 (`deliver/main-s21`), not yet merged. Linux gate:
-`scripts/linux-suites.sh <C.UTF-8|POSIX> [test-file ...]` (git-add new files first).
+Branch `main` = `deliver/main-s21` + rollover work commits. Linux gate:
+`scripts/linux-suites.sh <C.UTF-8|POSIX> <test-file> ...` (list files literally — zsh does not
+split `$VAR`; git-add new files first).
 
 ## First actions
 
 1. `scripts/context-budget.sh register --project context-decay`.
 2. `scripts/inbox.sh list --project context-decay`; handle every pending entry first.
-3. `git status -sb`, then ask the user the Mission question.
+3. `git status -sb`, then step 1 of the Mission.

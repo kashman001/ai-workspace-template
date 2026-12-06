@@ -236,7 +236,7 @@ Keep this file and the `MEMORY.md` index free of dates, status, and counters
 
 ## Context Budget — Measure, Don't Guess
 
-LLM quality degrades past ~150K context tokens regardless of advertised window
+LLM quality degrades as context grows, regardless of advertised window
 size. You **cannot introspect your own usage** — the numbers live on disk;
 never estimate them. Thresholds are in `context-budget.env`.
 
@@ -244,9 +244,9 @@ never estimate them. Thresholds are in `context-budget.env`.
   VS Code: the `SessionStart` hook already ran it — register by hand only if
   hooks are disabled).
 - Every work-unit boundary: `scripts/context-budget.sh record --label "<what just finished>"`,
-  then act on the exit code. `1` (WARN, ≥120K) — wrap up the unit, then ask the
+  then act on the exit code. `1` (WARN, ≥160K) — wrap up the unit, then ask the
   user whether to roll over (`session-rollover`; declined = write ahead to disk).
-  `2` (STOP, ≥150K) — finish only the current atomic step and roll over
+  `2` (STOP, ≥200K) — finish only the current atomic step and roll over
   immediately, no ask.
 - Long-running subagent: open a dispatch record first —
   `docs/context-budget.md` → "Dispatching long-running children".

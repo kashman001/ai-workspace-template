@@ -8,3 +8,5 @@
 scripts/git-hooks/* text eol=lf
 # Data files the scripts parse line by line (a stray \r breaks the match).
 scripts/lib/*.txt text eol=lf
+# Threshold/knob files the scripts source; a CRLF value breaks the numeric compare.
+context-budget.env text eol=lf

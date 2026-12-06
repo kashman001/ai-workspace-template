@@ -11,33 +11,33 @@
 <main>
 <p class="eyebrow">Context budget · explainer</p>
 <h1>Short sessions, handed off on disk, beat one long session that decays</h1>
-<p class="lede">An agent's quality drops once its context passes about 150K tokens, whatever window size the model advertises. This workspace reads every session's token count from disk instead of letting the agent guess, warns at 120K, and aims to end the session on purpose at 150K: it writes a hand-off to files and starts a fresh session that reads only those files. Most runtimes give an exact count; a few fall back to an estimate or report a count that lags behind, and on Gemini CLI and Antigravity a person carries out the rollover (see the per-vendor tables).</p>
+<p class="lede">An agent's quality drops as its context grows, whatever window size the model advertises. This workspace reads every session's token count from disk instead of letting the agent guess, warns at 160K, and aims to end the session on purpose at 200K: it writes a hand-off to files and starts a fresh session that reads only those files. Most runtimes give an exact count; a few fall back to an estimate or report a count that lags behind, and on Gemini CLI and Antigravity a person carries out the rollover (see the per-vendor tables).</p>
 
 <figure>
-  <svg class="diagram" viewBox="0 0 600 306" role="img" aria-label="Context tokens over four sessions. Each climbs toward the 150K STOP line, then rolls over to a fresh session near 22K tokens, well before Claude Code's automatic compaction at about 200K. Session 2 rolls over between WARN and STOP after the user said yes at WARN; session 4 ends with a checkpoint.">
+  <svg class="diagram" viewBox="0 0 600 306" role="img" aria-label="Context tokens over four sessions. Each climbs toward the 200K STOP line, then rolls over to a fresh session near 55K tokens, well before Claude Code's automatic compaction at about 367K. Session 2 rolls over between WARN and STOP after the user said yes at WARN; session 4 ends with a checkpoint.">
     <line x1="45" y1="260" x2="480" y2="260"/>
     <text class="small" x="22" y="260">0</text>
-    <text class="small" x="22" y="150">100K</text>
-    <text class="small" x="22" y="40">200K</text>
-    <line class="dash" x1="45" y1="40" x2="480" y2="40"/>
-    <text class="small" x="545" y="31">auto-compact</text>
-    <text class="small" x="545" y="49">~200K (Claude)</text>
-    <text class="bad" x="262" y="68">Dumb zone: quality degrades</text>
-    <line class="bad" x1="45" y1="95" x2="480" y2="95"/>
-    <text class="small bad" x="545" y="95">STOP 150K</text>
-    <line class="info dash" x1="45" y1="128" x2="480" y2="128"/>
-    <text class="small info" x="545" y="128">WARN 120K</text>
-    <path class="info" d="M 45 236 C 95 224, 125 150, 150 95"/>
-    <path class="info" d="M 155 236 C 200 224, 230 160, 255 115"/>
-    <path class="info" d="M 260 236 C 310 224, 340 150, 365 95"/>
-    <path class="info" d="M 370 236 C 420 224, 455 190, 480 160"/>
-    <line class="bad dash" x1="150" y1="95" x2="155" y2="236"/>
-    <line class="bad dash" x1="255" y1="115" x2="260" y2="236"/>
-    <line class="bad dash" x1="365" y1="95" x2="370" y2="236"/>
-    <circle class="solid bad" cx="150" cy="95" r="4"/>
-    <circle class="solid bad" cx="255" cy="115" r="4"/>
-    <circle class="solid bad" cx="365" cy="95" r="4"/>
-    <circle class="solid ok" cx="480" cy="160" r="4"/>
+    <text class="small" x="22" y="150">200K</text>
+    <text class="small" x="22" y="40">400K</text>
+    <line class="dash" x1="45" y1="58" x2="480" y2="58"/>
+    <text class="small" x="545" y="49">auto-compact</text>
+    <text class="small" x="545" y="67">~367K (Claude)</text>
+    <text class="bad" x="262" y="108">Dumb zone: quality degrades</text>
+    <line class="bad" x1="45" y1="150" x2="480" y2="150"/>
+    <text class="small bad" x="545" y="150">STOP 200K</text>
+    <line class="info dash" x1="45" y1="172" x2="480" y2="172"/>
+    <text class="small info" x="545" y="176">WARN 160K</text>
+    <path class="info" d="M 45 230 C 95 222, 125 185, 150 150"/>
+    <path class="info" d="M 155 230 C 200 222, 230 190, 255 161"/>
+    <path class="info" d="M 260 230 C 310 222, 340 185, 365 150"/>
+    <path class="info" d="M 370 230 C 420 222, 455 225, 480 210"/>
+    <line class="bad dash" x1="150" y1="150" x2="155" y2="230"/>
+    <line class="bad dash" x1="255" y1="161" x2="260" y2="230"/>
+    <line class="bad dash" x1="365" y1="150" x2="370" y2="230"/>
+    <circle class="solid bad" cx="150" cy="150" r="4"/>
+    <circle class="solid bad" cx="255" cy="161" r="4"/>
+    <circle class="solid bad" cx="365" cy="150" r="4"/>
+    <circle class="solid ok" cx="480" cy="210" r="4"/>
     <text x="97" y="280">Session 1</text>
     <text x="205" y="280">Session 2</text>
     <text x="312" y="280">Session 3</text>
@@ -45,7 +45,7 @@
     <text class="small" x="205" y="298">said yes at WARN</text>
     <text class="small ok" x="425" y="298">checkpoint</text>
   </svg>
-  <figcaption>Each session climbs toward STOP (150K: roll over, no ask) and then hands off; red dashed drops are rollovers. At WARN (120K) the agent asks first, unless <code>ROLLOVER_RELAUNCH=auto</code> is set, in which case it rolls over without asking. The next session starts at about 22K tokens: the shared context files plus the launcher. The work carries on through files, so sessions stay out of the dumb zone and clear of Claude Code's automatic compaction (~200K, a lossy summary you don't control). 150K is a target, not a hard cap: the hook checks at most once a minute and the agent finishes its current step before handing off, so a session can go a little past it. The curves show the shape, not measured data.</figcaption>
+  <figcaption>Each session climbs toward STOP (200K: roll over, no ask) and then hands off; red dashed drops are rollovers. At WARN (160K) the agent asks first, unless <code>ROLLOVER_RELAUNCH=auto</code> is set, in which case it rolls over without asking. The next session starts at about 55K tokens (measured on Claude Code: 50–58K before any work), which includes the shared context files and the launcher. The work carries on through files, so sessions stay out of the dumb zone and clear of Claude Code's automatic compaction (~367K on 1M-window models, a lossy summary you don't control). 200K is a target, not a hard cap: the hook checks at most once a minute and the agent finishes its current step before handing off, so a session can go a little past it. The curves show the shape, not measured data.</figcaption>
 </figure>
 <p class="note">Source: this workspace's <code>context-budget.md</code>, <code>work-directory-conventions.md</code> and <code>context-budget.env</code>.</p>
 
@@ -65,7 +65,7 @@
 <h3>The fix: measure from disk, end sessions on purpose</h3>
 <ol class="points">
   <li><b>Measure.</b> The token count is read from the runtime's own files, never guessed by the agent. Where a runtime's files carry no count, the measurer estimates from file size and labels the reading an estimate.</li>
-  <li><b>Warn early.</b> At WARN the session can still finish cleanly. Keep STOP (150K) below the runtime's auto-compact point (~200K on Claude Code) so the deliberate hand-off happens first.</li>
+  <li><b>Warn early.</b> At WARN the session can still finish cleanly. Keep STOP (200K), plus any overshoot, below the lowest auto-compact point among your runtimes (~367K on Claude Code with 1M-window models, ~200K with the 1M window off) so the deliberate hand-off happens first.</li>
   <li><b>Hand off through files.</b> The ending session writes what the next one needs (the launcher, the ledger, decisions) and the next session starts from those files. Files don't decay.</li>
 </ol>
 </section>
@@ -90,7 +90,7 @@
 
     <rect x="350" y="24" width="240" height="60" rx="5"/>
     <text x="470" y="45">context-budget.env</text>
-    <text class="small" x="470" y="66">WARN 120K · STOP 150K</text>
+    <text class="small" x="470" y="66">WARN 160K · STOP 200K</text>
     <rect class="solid info" x="350" y="144" width="240" height="60" rx="5"/>
     <text class="inverse" x="470" y="165">context-budget.sh</text>
     <text class="inverse" x="470" y="186">register, record, check</text>
@@ -176,7 +176,7 @@
 <table>
   <thead><tr><th>Artifact</th><th>Written by</th><th>Read by</th><th>What it holds</th></tr></thead>
   <tbody>
-    <tr><td><code>context-budget.env</code></td><td>You (committed)</td><td>Every script</td><td>WARN 120K, STOP 150K, ROLLOVER_RELAUNCH, CONTEXT_BLOCK_AUTOCOMPACT, supervisor settings.</td></tr>
+    <tr><td><code>context-budget.env</code></td><td>You (committed)</td><td>Every script</td><td>WARN 160K, STOP 200K, ROLLOVER_RELAUNCH, CONTEXT_BLOCK_AUTOCOMPACT, supervisor settings.</td></tr>
     <tr><td><code>.context-budget/hook-&lt;rt&gt;-&lt;id&gt;.stamp</code></td><td>Hook core</td><td>Hook core</td><td>When the hook last measured; limits checks to one every 60s.</td></tr>
     <tr><td><code>.context-budget/hook-&lt;rt&gt;-&lt;id&gt;.status</code></td><td>Hook core</td><td>Hook core</td><td>Which warnings were sent: at most one WARN and one STOP per session.</td></tr>
     <tr><td><code>scripts/hooks/context-budget-adapters.conf</code></td><td>Committed</td><td>The dispatcher</td><td>One row per runtime: where its id and transcript come from, events, how a message is delivered.</td></tr>

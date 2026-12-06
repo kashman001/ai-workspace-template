@@ -1,0 +1,26 @@
+{
+ "targets": {
+  "svc-kelp-05.pool_size": 668,
+  "svc-basalt-03.max_conn": 101,
+  "svc-lumen-19.timeout_ms": 164,
+  "svc-quartz-07.timeout_ms": 142,
+  "svc-cedar-14.pool_size": 315,
+  "svc-cedar-08.max_conn": 74,
+  "svc-raven-14.timeout_ms": 548,
+  "svc-sable-04.batch_size": 115,
+  "svc-sable-02.pool_size": 320,
+  "svc-basalt-08.timeout_ms": 69,
+  "svc-raven-28.retry_limit": 1820,
+  "svc-juniper-14.retry_limit": 69,
+  "svc-raven-04.queue_depth": 314,
+  "svc-raven-27.retry_limit": 285,
+  "svc-delta-19.batch_size": 269,
+  "svc-lumen-04.max_conn": 694,
+  "svc-sable-02.batch_size": 564,
+  "svc-pebble-22.pool_size": 11736,
+  "svc-kelp-15.rate_cap": 837,
+  "svc-lumen-10.batch_size": 608
+ },
+ "lines": 5434,
+ "target_lines": 200
+}

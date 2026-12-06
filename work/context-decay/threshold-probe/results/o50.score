@@ -1,0 +1,2 @@
+/Users/kashif/Developer/experiments/ai-workspace-template/work/context-decay/threshold-probe/fixtures/s50000 lines 1811 chars 99994
+{"file": "opus-s50000.json", "correct": 20, "of": 20, "input_tokens": 50306, "output_tokens": 5309, "cost_usd": 0.5086200000000001, "turns": 1, "models": ["claude-opus-5-5"], "is_error": false, "wrong": {}}

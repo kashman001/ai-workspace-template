@@ -5,7 +5,7 @@
 **Explainer page:** `docs/context-budget-explainer.html` — the mechanism, the two doors, artifacts, and per-vendor cards. The only copy (the claude.ai artifact and the work-item snapshot were retired in s15).
 
 The workspace's **context-budget system**: measure every agent session's live
-context usage exactly from disk, warn before the ~150K "dumb zone", and roll
+context usage exactly from disk, warn before the "dumb zone" (WARN 160K / STOP 200K, TADR-0016), and roll
 work over via deliberate handoffs instead of automatic compaction. This work
 directory carries the project's research, specs, and session state; the
 shipped system itself lives in `scripts/context-budget.sh`,

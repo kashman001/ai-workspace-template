@@ -1,0 +1,2 @@
+/Users/kashif/Developer/experiments/ai-workspace-template/work/context-decay/threshold-probe/fixtures/s150000 lines 5434 chars 296306
+{"file": "haiku-s150000.json", "correct": 19, "of": 20, "input_tokens": 148980, "output_tokens": 22516, "cost_usd": 0.205269, "turns": 1, "models": ["claude-haiku-5-5"], "is_error": false, "wrong": {"svc-lumen-04.max_conn": ["141", 694]}}

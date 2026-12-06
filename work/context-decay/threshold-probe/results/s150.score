@@ -1,0 +1,2 @@
+/Users/kashif/Developer/experiments/ai-workspace-template/work/context-decay/threshold-probe/fixtures/s150000 lines 5434 chars 296306
+{"file": "sonnet-s150000.json", "correct": 20, "of": 20, "input_tokens": 148959, "output_tokens": 5670, "cost_usd": 0.652532, "turns": 1, "models": ["claude-sonnet-5-5"], "is_error": false, "wrong": {}}

@@ -1,0 +1,2 @@
+/Users/kashif/Developer/experiments/ai-workspace-template/work/context-decay/threshold-probe/fixtures/s300000 lines 10869 chars 593722
+{"file": "haiku-s300000.json", "correct": 14, "of": 20, "input_tokens": 297703, "output_tokens": 43533, "cost_usd": 0.4065345, "turns": 1, "models": ["claude-haiku-5-5"], "is_error": false, "wrong": {"svc-sable-02.pool_size": ["842", 320], "svc-raven-04.queue_depth": ["296", 314], "svc-raven-27.retry_limit": ["287", 285], "svc-lumen-04.max_conn": ["657", 694], "svc-sable-02.batch_size": ["516", 564], "svc-kelp-15.rate_cap": ["795", 837]}}

@@ -112,6 +112,9 @@ out="$(bash "$SRC_ROOT/scripts/check-workspace-structure.sh" 2>&1)"
 case "$out" in *"lacks an eol=lf"*) bad "W7d template scripts lack eol=lf: $(printf '%s\n' "$out" | grep 'eol=lf')" ;; *) ok "W7d" ;; esac
 echo "W7e: scripts/lib/*.txt is eol=lf (a CRLF rules file breaks the parse)"
 assert_eq "W7e" "$(git -C "$SRC_ROOT" check-attr eol scripts/lib/required-ignores.txt | sed 's/.*: eol: //')" "lf"
+echo "W7f: context-budget.env is eol=lf at the root and per item (a CRLF value breaks the numeric compare)"
+assert_eq "W7f root" "$(git -C "$SRC_ROOT" check-attr eol context-budget.env | sed 's/.*: eol: //')" "lf"
+assert_eq "W7f item" "$(git -C "$SRC_ROOT" check-attr eol work/any-item/context-budget.env | sed 's/.*: eol: //')" "lf"
 
 echo "W8: a required rule only in a machine-local exclude file does not count (PR #78 review #2)"
 fixture "$TMP/w"; git -C "$TMP/w" init -q

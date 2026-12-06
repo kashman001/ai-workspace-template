@@ -7,7 +7,7 @@ disable-model-invocation: true
 # session-rollover
 
 The session is approaching or past the **dumb zone** — the point
-(`CONTEXT_DUMB_ZONE_TOKENS` in `context-budget.env`, currently 150K tokens)
+(`CONTEXT_DUMB_ZONE_TOKENS` in `context-budget.env`, currently 200K tokens)
 where LLM quality degrades regardless of advertised window size. Roll the work
 over to a fresh session *deliberately*: decide what the next session loads,
 instead of letting automatic compaction decide.

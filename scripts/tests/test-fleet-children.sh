@@ -122,5 +122,29 @@ err=$(CLAUDE_CODE_SESSION_ID=ppp "$CB" children --runtime claude 2>&1 >/dev/null
 assert_eq "C10a: exit 3 through the measurer" "$rc" "3"
 assert_contains "C10b: message names scripts/fleet.sh children" "$err" "scripts/fleet.sh children"
 
+echo "F: per-item thresholds — children are graded on the parent's item (PR #79 review)"
+unset CONTEXT_DUMB_ZONE_TOKENS CONTEXT_DUMB_ZONE_WARN_TOKENS
+mkdir -p "$TMP/work/itemA" "$TMP/.context-budget/sessions"
+printf 'CONTEXT_DUMB_ZONE_TOKENS=90000\n' > "$TMP/work/itemA/context-budget.env"
+seed_sess() {  # $1=sid $2=project — a hand-made registry record
+  jq -n --arg sid "$1" --arg proj "$2" --arg af "$PROJ_DIR/$1.jsonl" \
+    '{runtime:"claude", session_id:$sid, artifact:$af, project:$proj}' \
+    > "$TMP/.context-budget/sessions/claude-$1.json"
+}
+mk_transcript fa1 40000; seed_sess fa1 itemA
+mk_child fa1 f1c 95000 general-purpose
+out=$(run_as fa1 children 2>/dev/null); rc=$?
+assert_contains "F1a: own session bound to itemA -> child at 95000 is STOP on 90000" "$out" "agent=agent-f1c tokens=95000 threshold=90000 warn=72000 pct=105 status=STOP"
+assert_eq "F1b: exit 2" "$rc" "2"
+mk_transcript fa2 40000; seed_sess fa2 itemA
+mk_child fa2 f2c 80000 general-purpose
+out=$(run_as qqq children --parent-session fa2 2>/dev/null); rc=$?
+assert_contains "F2a: --parent-session bound to itemA -> child at 80000 is WARN" "$out" "agent=agent-f2c tokens=80000 threshold=90000 warn=72000 pct=88 status=WARN"
+assert_eq "F2b: exit 1" "$rc" "1"
+mk_transcript fa3 40000; seed_sess fa3 itemA
+mk_child fa3 f3c 60000 general-purpose
+out=$(CONTEXT_DUMB_ZONE_TOKENS=50000 run_as qqq children --parent-session fa3 2>/dev/null)
+assert_contains "F3: explicit env beats the parent's item file" "$out" "agent=agent-f3c tokens=60000 threshold=50000 warn=40000 pct=120 status=STOP"
+
 echo "results: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]
