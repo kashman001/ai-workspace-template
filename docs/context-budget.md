@@ -885,9 +885,11 @@ only `deny`/`ask` there, `allow` was probed live — and stays silent on chains,
 redirects: a hook `allow` approves the whole command with no per-part check, so the hook
 never parses chains. Anything else, file writes included, still prompts — live, a session
 with both asked once, for `script; printf … "$?"`, which the `printf` rule now covers).
-Copilot in VS Code gets the same set as `chat.tools.terminal.autoApprove` rules in
-`.vscode/settings.json` — one anchored regex per script plus `printf`/`exit`, checked per
-part of a chain; if VS Code ignores the workspace copy, paste that block into User settings; for both, the logout shape is not
+Copilot in VS Code ignores `chat.tools.terminal.autoApprove` in workspace settings (live
+check s16: both parts of a `scripts/plan.sh …; printf …` chain prompted), so
+`.vscode/settings.json` carries that block as a reference copy — one anchored regex per
+script plus `printf`/`exit`, checked per part of a chain — to paste into User settings;
+answering "always allow" once per command saves the same kind of rule there; for both, the logout shape is not
 captured (a logout reads as a plain quit, and reopening is one command); gemini, copilot-vscode and
 antigravity (`.agents/hooks.json`, no turn-end hook) — attended only. Codex
 covers the CLI and the VS Code extension; Copilot covers the CLI and VS Code

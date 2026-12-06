@@ -4,12 +4,14 @@
 {
   // Required for the Copilot VS Code context-budget hooks (.github/hooks/) to load.
   "chat.useHooks": true,
-  // Copilot in VS Code: run workspace scripts (and the printf/exit agents chain
-  // after them) without a prompt. VS Code checks each part of a chain against
-  // these rules. One exact rule per script, not a scripts/ prefix, so a script
-  // the agent just wrote still asks. Kept in sync with scripts/ by
-  // scripts/tests/test-copilot-wrapper.sh. If VS Code ignores workspace-level
-  // rules, copy this block into your User settings (docs/context-budget.md).
+  // REFERENCE COPY — VS Code IGNORES this key in workspace settings (live check,
+  // 2026-12-05: chained scripts/plan.sh and printf both prompted). To stop
+  // Copilot in VS Code prompting on workspace scripts, copy the entries into the
+  // same key in your USER settings.json (or answer "always allow" once per
+  // command). VS Code checks each part of a chain against these rules. One
+  // exact rule per script, not a scripts/ prefix, so a script the agent just
+  // wrote still asks. Kept in sync with scripts/ by
+  // scripts/tests/test-copilot-wrapper.sh; see docs/context-budget.md.
   "chat.tools.terminal.autoApprove": {
     "/^(\\.\\/)?scripts\\/attach-session\\.sh(\\s|$)/": true,
     "/^(\\.\\/)?scripts\\/board\\.sh(\\s|$)/": true,
