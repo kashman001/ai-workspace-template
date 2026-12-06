@@ -1,6 +1,6 @@
 # context-decay — measure each session's context from disk, warn early, roll over by handoff
 
-**Status:** Active — s19 cleared the Linux pass (L112–L115; all suites green on Linux, both locales); next: backlog L41 ID collision, then user-gated items (see `next-session.md`)
+**Status:** Active — s20 shipped L116–L119 (mode-override notice, required .gitignore rules, `scripts/linux-suites.sh`); next: `.gitattributes` + WSL-testing card (see `next-session.md`)
 
 **Explainer page:** `docs/context-budget-explainer.html` — the mechanism, the two doors, artifacts, and per-vendor cards. The only copy (the claude.ai artifact and the work-item snapshot were retired in s15).
 

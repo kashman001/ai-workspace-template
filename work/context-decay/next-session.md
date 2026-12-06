@@ -7,46 +7,48 @@
 
 ## Mission
 
-**START HERE (s20) — hands-off. The user is away and said the mode must NOT be
-interactive:** roll over with `--loop-mode handsoff`, never `interactive`.
+**START HERE (s21) — hands-off; roll over with `--loop-mode handsoff`.**
 Standing rule: everything must work on macOS, Linux and Windows (Windows = WSL).
-Position: Linux portability pass DONE (L110–L115). Agent-doable open items: 1 only.
+Position: 2 agent-doable items, both user-requested at the s20 rollover.
 
-1. Open item 1 below (L41 duplicate ID in the backlog archive): renumber the later
-   card to the next free L-ID (L116), fix any references (`grep -rn 'L41' docs work`),
-   commit locally.
-2. If nothing agent-doable remains, end through `checkpoint` (stop door); leave
-   the user-gated items listed in the ledger.
+1. `.gitattributes`: add `*.sh text eol=lf` (plus any other shebang'd script
+   types under `scripts/`, e.g. `*.py`) so a Windows-side checkout cannot give
+   scripts CRLF line endings. Test-first if a check fits (e.g. the structure
+   check fails when a tracked `*.sh` lacks the rule — judge by cost). Backlog card.
+2. Backlog card (open, not resolved) for real WSL testing. Options, recommend #1:
+   (1) GitHub Actions `windows-latest` + `Vampire/setup-wsl`, suites run inside
+   Ubuntu-on-WSL — needs CI minutes; (2) a Windows 11 VM on the Mac (Parallels/UTM)
+   for manual runs. What a Linux container cannot cover: `/mnt/c` drvfs
+   (case-insensitive, symlink/permission quirks, slow), CRLF via `core.autocrlf`,
+   Windows interop (`code`, `clip.exe`, separate Windows home). Card only — do not
+   add the CI workflow (cost is the user's call).
+3. Then end through `checkpoint` (stop door).
 
 **No human in the loop:** commit locally only. Never push, merge, or delete branches.
-Leave questions for the user in the ledger and stop.
 
 ## Read these, in order
 
 1. This file.
-2. TOP block of `handoff.md` (session #19).
+2. TOP block of `handoff.md` (session #20).
 
 ## Do NOT reload
 
 - `plan-snapshot-tool.md`, `context-decay-spec.md`, `docs/archive/context-budget-design.html`,
   `trim-estimates.md` — reference only.
-- Gemini auth: settled dead ends (`docs/operational-knowledge.md`).
-- Copilot permission rules: settled (decisions.md s13–s17).
-- Linux failures L110–L115: fixed and tested; root-only failures (registry T20g, inbox
-  I3r/I3s) are container artifacts — `linux-suites.sh` runs as non-root now.
+- Gemini auth, Copilot permission rules, Linux failures L110–L115: settled.
+- L116–L119: done and tested (ledger s20).
 
-## Open items
+## Open items (user-gated)
 
-1. Backlog archive has two different cards both numbered L41 (pre-existing ID collision).
-2. QUESTION for user: promote `work/context-decay/linux-suites.sh` to `scripts/`?
-3. USER ACTION: push local main (`git push origin main:deliver/main-s16 && gh pr create --base main --head deliver/main-s16 --fill`).
-4. USER ACTION: the other machine needs `git reset --hard origin/main` + a git config email change.
-5. Gemini live-response verification needs a user `GEMINI_API_KEY`.
+1. USER ACTION: push local main (`git push origin main:deliver/main-s16 && gh pr create --base main --head deliver/main-s16 --fill`).
+2. USER ACTION: the other machine needs `git reset --hard origin/main` + a git config email change.
+3. Gemini live-response verification needs a user `GEMINI_API_KEY`.
 
 ## State snapshot
 
-Branch `main`, ahead of origin/main (s18–s19 commits incl. L112–L115), nothing pushed.
-Supervisor `session-loop.sh` pid 92029. `ROLLOVER_RELAUNCH=manual`.
+Branch `main`, ~21 commits ahead of origin/main, nothing pushed. Supervisor
+`session-loop.sh` pid 92029. No `.interactive`/`.hands-off` marker. Linux gate:
+`scripts/linux-suites.sh <C.UTF-8|POSIX> [test-file ...]` (git-add new files first).
 
 ## First actions
 

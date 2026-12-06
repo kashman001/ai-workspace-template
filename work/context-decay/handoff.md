@@ -6,6 +6,27 @@ next" belongs in next-session.md, NOT here.
 Convention: docs/work-directory-conventions.md.
 -->
 
+# Session Handoff — 20 (2026-12-06) (session #20: L116–L119 — duplicate ID, silent mode override, required .gitignore rules, Linux runner promoted; user present)
+
+**Summary.** L41 duplicate renumbered to **L116** (`04866cb`). User reported the chain was still interactive: root cause a git-ignored `work/context-decay/.interactive` marker (2026-12-05) overriding every `--loop-mode handsoff` since s16; **L117** (same commit) the launcher now announces a marker override on stderr, test E2o/E2p; the user deleted the marker. **L118** (`b5bc0ac`, user-requested) `scripts/lib/required-ignores.txt`; `setup.sh` appends missing rules before creating per-user files; `check-workspace-structure.sh` fails on them; tests W6, T9. **L119** (`185c3f4`, user-approved) runner moved to `scripts/linux-suites.sh` (file list args, Docker check, exit 1 on failure), test X1–X3, VS Code Copilot rule added. Each new test seen red first. macOS run-checks: 51/52, the one failure (copilot-wrapper V1, missing rule for the new script) fixed and that suite re-run green; full suite not re-run after. Linux full run (before L119): 42/42 both locales; after L119 only test-linux-suites + emit-mode run on Linux.
+
+**Decisions.** decisions.md s20 (L117 announce-not-refuse; L118 setup repairs + check verifies; L119 manual, not a run-checks gate).
+
+**Current state.** main ahead of origin/main by 21 commits, nothing pushed. No mode marker in the work item.
+
+**Open questions.** None new. User-gated items unchanged (push, other machine, Gemini key).
+
+**Next steps.** Launcher (`next-session.md`): WSL backlog card + `.gitattributes` (user-requested at rollover).
+
+**Key files.** `scripts/launch-next-session.sh`, `scripts/setup.sh`, `scripts/check-workspace-structure.sh`, `scripts/lib/required-ignores.txt`, `scripts/linux-suites.sh`, backlog archive L116–L119.
+
+**Suggested skills.** `tdd`.
+
+Learnings:
+- A git-ignored override file is invisible in `git status`; it outlived its purpose for 4 sessions.
+
+Inbox: none closed
+
 # Session Handoff — 19 (2026-12-06) (session #19: Linux pass finished — L112–L115; all suites green on Linux, both locales; user away, hands-off)
 
 **Summary.** Triaged the 6 remaining Linux failures. Real bugs: **L112** (`bdeafeb`) `check-workspace-structure.sh` tree parse used `[├└]`, vacuous pass in byte locales → `(├|└)`, test W5c; **L113** (same commit) rsync, needed by `sync-vendored-skills.sh`, now a recommended dependency (check + runbook), test D7. Container artifacts (no code change): registry T20g, inbox I3r/I3s fail only as root — pass as non-root. Runner `linux-suites.sh` now runs as `ubuntu` with rsync; full run of every suite: zero failures under C.UTF-8 and POSIX. Then launcher open items 2/3: **L114** (`22daf37`) session-loop logs an ignored `--runtime` when a command is already staged, test V2r; **L115** (`cc95574`) launcher keeps exported `CONTEXT_DUMB_ZONE_*` for the exec'd successor, test M1t (python3 pty). Each test seen red first; changed suites green on macOS (default + `LC_ALL=C`) and Linux (both locales).
@@ -24,27 +45,5 @@ Convention: docs/work-directory-conventions.md.
 
 Learnings:
 - `python3 -c 'import pty,sys; pty.spawn(sys.argv[1:])' cmd </dev/null` gives a test a real tty (macOS + Linux); used for M1t.
-
-Inbox: none closed
-
-# Session Handoff — 18 (2026-12-06) (session #18: L110 freshness gate fixed; first Linux run — L111 fixed; user away, hands-off)
-
-**Summary.** Push not done (user: skip it). VS Code relaunched from Dock; `DUMB_ZONE` env confirmed gone (new pid, no var). Fixed launcher open item 1 as backlog **L110** (`bb6f2bb`): freshness gate scanned `rev-list --all`, so VS Code checkpoint refs `refs/agents/*` tripped `launcher_stale refs=unknown`; now `--branches --remotes`, test F6. User then set a standing rule: everything must work on macOS, Linux and Windows (Windows = WSL per `docs/runbooks/dependencies.md`). First Docker Linux run of all suites found ~200 failures; fixed the two causes as **L111** (`aa1e97b`): `[—-]` em-dash bracket breaks in byte locales (now `(—|-)`), and `$USER@$(hostname -s)` aborts under `set -u` with USER unset (now `${USER:-$(id -un)}@$(uname -n | cut -d. -f1)`). Tests A8b, R8o2, R1o/p, L1m — each seen red first.
-
-**Decisions.** L110: branches+remotes over excluding `refs/agents/*` by name (commit trailer). L111: regex alternation over forcing a locale in scripts (commit trailer).
-
-**Current state.** main 12+ ahead of origin/main, nothing pushed. Linux (Docker ubuntu:24.04, no USER) still fails 6 cases, not yet diagnosed: context-budget-registry 2, inbox 2, sync-vendored-skills 1 (`pstack not synced`), check-workspace-structure W5 under POSIX only. Runner: `work/context-decay/linux-suites.sh <locale>` (results in its output; ~4 min per locale).
-
-**Open questions.** Should the Linux runner be promoted to `scripts/` as a template tool (first-class addition)? Not asked yet.
-
-**Next steps.** Diagnose the 6 remaining Linux failures test-first; then open items 2/3 in the launcher.
-
-**Key files.** `scripts/launch-next-session.sh`, `scripts/context-budget.sh`, `scripts/fleet.sh`, `docs/operational-knowledge.md` (BSD/Linux section), backlog L110/L111 (archive).
-
-**Suggested skills.** `diagnosing-bugs` / `tdd`.
-
-Learnings:
-- Backlog archive has two different cards both numbered L41 (pre-existing ID collision).
-- macOS tar to Linux: use `COPYFILE_DISABLE=1 tar --no-mac-metadata --no-xattrs` or extraction spams xattr warnings.
 
 Inbox: none closed

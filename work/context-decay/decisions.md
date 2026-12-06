@@ -103,3 +103,6 @@ Decision: `scripts/setup-vscode-rules.py` adds the missing reference rules to VS
 
 ## 2026-12-06 — session-loop: `--runtime` over an existing stage is announced, not refused (s19)
 Decision: when `--runtime` is given and a command is already staged, `session-loop.sh` logs one `--runtime <rt> ignored: session #N is already staged (command: …)` line and runs the staged command (L114). Rejected: refusing the start (a supervisor restart after a crash routinely re-passes `--runtime`; a refusal would stall an unattended chain overnight); restaging with the requested runtime (overrides the dying session's choice and makes the flag destructive). Decided by the agent, hands-off session.
+
+## 2026-12-06 — L117/L118/L119 (s20)
+Decision: a `.interactive`/`.hands-off` marker that overrides `--loop-mode` is announced, not refused — it is the human's override (rejected: refuse, or let the flag win). Required `.gitignore` rules: `setup.sh` appends, `check-workspace-structure.sh` verifies via `git check-ignore --no-index` on sample paths (user chose this over check-only / setup-only). `scripts/linux-suites.sh` stays a manual tool, out of `run-checks.sh` (rejected: gate — ~4 min/locale and needs Docker).
