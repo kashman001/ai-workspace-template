@@ -18,6 +18,7 @@ work/*/.agent-dispatch/               work/x/.agent-dispatch/a.json
 work/*/.hands-off                     work/x/.hands-off
 work/*/.interactive                   work/x/.interactive
 work/*/inbox/.tmp-*                   work/x/inbox/.tmp-1.md
+work/*/.ide-session/                  work/x/.ide-session/bound.json
 .gemini/telemetry.log                 .gemini/telemetry.log
 .claude/worktrees/                    .claude/worktrees/a/f
 .worktrees/                           .worktrees/a/f

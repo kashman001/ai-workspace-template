@@ -48,6 +48,9 @@ work/*/.agent-dispatch/
 # A human's mode override for the next rollover (scripts/launch-next-session.sh).
 work/*/.hands-off
 work/*/.interactive
+# A supervised VS Code chat's marker files (scripts/vscode-chat-session.sh):
+# one driver's live state, meaningless in any other checkout.
+work/*/.ide-session/
 # A half-written inbox entry (scripts/inbox.sh add writes .tmp-<id>.md, then
 # links it to <id>.md); a crash mid-write must never look like an entry.
 work/*/inbox/.tmp-*

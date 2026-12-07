@@ -84,4 +84,197 @@ assert_eq "W2: one agent-host chat registers once, as copilot-cli (the copilot r
 assert_eq "W3: no copilot-vscode hook state for an agent-host chat" \
   "$(ls "$MAIN/.context-budget" | grep -c '^hook-copilot-vscode-' | tr -d ' ')" "0"
 
+# ---- the fake `code` -----------------------------------------------------------
+# Logs its call and the identity vars it was handed, then plays one chat in the
+# background and exits 0 at once (the real `code chat` returns in about 1 s). The
+# chat id is vs-<seq>. Behaviour is chosen by FAKE_CODE; FAKE_DELAY waits before
+# a stage. Stages run the REAL launcher with the chat's own identity
+# (COPILOT_AGENT_SESSION_ID, P8), so the tests are a contract between driver,
+# hooks, launcher and supervisor, not between a stub and itself.
+cat > "$TMP/bin/code" <<'EOF'
+#!/usr/bin/env bash
+set -u
+printf '%s\n' "$*" >> "$FAKE_DIR/code-calls.log"
+env | grep -E '^(CLAUDE_CODE_SESSION_ID|TF_SESSION_[A-Z_]*|COPILOT_AGENT_SESSION_ID)=' >> "$FAKE_DIR/code-env.log"
+case "${FAKE_CODE:-quit}" in cli-fail) exit 1 ;; no-submit) exit 0 ;; esac
+M="$FAKE_MAIN"; W="$M/work/testproj"; H="$M/scripts/hooks"; S="$COPILOT_STATE_DIR"; D="$W/.ide-session"
+prompt="${!#}"
+seq="$(printf '%s' "$prompt" | sed -n 's/.*rollover session #\([0-9]*\).*/\1/p')"; sid="vs-$seq"
+hook() {  # <cli event> <vscode event> <payload>: both configs, copilot first (P14)
+  printf '%s' "$3" | "$H/context-budget-copilot-hook.sh" "$1" >> "$FAKE_DIR/hook-out-$seq.log" 2>/dev/null
+  printf '%s' "$3" | "$H/context-budget-copilot-vscode-hook.sh" "$2" >> "$FAKE_DIR/hook-out-$seq.log" 2>/dev/null
+}
+open_chat() {  # <sid> <prompt>
+  mkdir -p "$S/$1"; printf '{"type":"session.start","inputTokens":10}\n' >> "$S/$1/events.jsonl"
+  hook sessionStart SessionStart "$(jq -cn --arg s "$1" --arg p "$2" --arg c "$M" '{sessionId:$s, source:"new", initialPrompt:$p, cwd:$c}')"
+  hook userPromptSubmitted UserPromptSubmit "$(jq -cn --arg s "$1" --arg p "$2" '{sessionId:$s, prompt:$p}')"
+}
+stop() {  # <sid> [stop_hook_active]
+  printf '{"type":"assistant.turn_end"}\n' >> "$S/$1/events.jsonl"
+  hook agentStop Stop "$(jq -cn --arg s "$1" --arg t "$S/$1/events.jsonl" --arg c "$M" --argjson a "${2:-false}" \
+    '{sessionId:$s, transcriptPath:$t, stopReason:"end_turn", stop_hook_active:$a, cwd:$c}')"
+}
+pretool() {  # <sid>
+  printf '%s' "$(jq -cn --arg s "$1" '{sessionId:$s, toolCalls:[{name:"bash", args:{command:"true"}}]}')" \
+    | "$H/ide-session-pretool-hook.sh" >> "$FAKE_DIR/pretool-out-$seq.log" 2>/dev/null
+}
+stage() {  # [launcher args]
+  printf '# launcher (session %s, %s)\n' "$seq" "$RANDOM$RANDOM" > "$W/next-session.md"
+  printf '# Session Handoff — session %s\n' "$seq" > "$W/handoff.md"
+  COPILOT_AGENT_SESSION_ID="$sid" "$M/scripts/launch-next-session.sh" testproj --emit --skip-freshness "$@" \
+    > "$FAKE_DIR/launcher-$seq.log" 2>&1
+}
+edit() { . "$M/scripts/lib/session-lib.sh"; session_record_update "$W/session-state.json" true "$@"; }
+snap() { cp "$1" "$FAKE_DIR/$2" 2>/dev/null || true; }
+play() {
+  case "${FAKE_CODE:-quit}" in
+    quit)      open_chat "$sid" "$prompt"; snap "$W/session-state.json" "bind-$seq.json"; stop "$sid" ;;
+    stage)     open_chat "$sid" "$prompt"; snap "$W/session-state.json" "bind-$seq.json"; sleep "${FAKE_DELAY:-0}"
+               stage; snap "$W/session-state.json" "stop-$seq.json"; stop "$sid" ;;
+    stop-door) open_chat "$sid" "$prompt"; edit '.session.ended = {at: $at, door: "stop"}' --arg at "$(date -u +%FT%TZ)"; stop "$sid" ;;
+    stall)     open_chat "$sid" "$prompt" ;;
+    deleted)   open_chat "$sid" "$prompt"; sleep 3; rm -rf "${S:?}/$sid" ;;
+    wrong-nonce)
+               open_chat "$sid" "$(printf '%s' "$prompt" | sed 's/\[ide-session:testproj:[^]]*\]/[ide-session:testproj:bogus]/')"
+               sleep 1; [ -f "$D/bound.json" ] && touch "$FAKE_DIR/bound-seen" ;;
+    blocked-then-stage)
+               open_chat "$sid" "$prompt"; printf '{"type":"assistant.usage","inputTokens":5000}\n' >> "$S/$sid/events.jsonl"
+               stop "$sid"; snap "$D/stop.json" "stop1.json"; sleep 2; stage; stop "$sid" true ;;
+    foreign-then-stage)
+               open_chat other-1 "Explain this file."; stop other-1; [ -f "$D/stop.json" ] && touch "$FAKE_DIR/foreign-stop-seen"
+               sleep 1; open_chat "$sid" "$prompt"; snap "$D/bound.json" "bound.json"; stage; stop "$sid" ;;
+    two-claims)
+               open_chat "$sid" "$prompt"; snap "$W/session-state.json" "bind-$seq.json"; open_chat "dup-$seq" "$prompt"
+               stop "dup-$seq"; snap "$D/bound.json" "bound.json"; stage; stop "$sid" ;;
+    staged-by-other)
+               open_chat "$sid" "$prompt"
+               edit '.seq += 1 | .launch.predecessor = {seq: (.seq - 1), session_id: $sid, registered_at: .session.registered_at, disposition: "rolled_over"}
+                     | .session = null | .staged = {successor: .seq, command: "true", by: "sid-other"}' --arg sid "$sid"
+               stop "$sid" ;;
+    stage-no-stop) open_chat "$sid" "$prompt"; stage ;;
+    two-turns) open_chat "$sid" "$prompt"; stop "$sid"; sleep 2; stage --loop-mode interactive; stop "$sid" ;;
+    busy)      open_chat "$sid" "$prompt"; for i in 1 2 3 4; do pretool "$sid"; sleep 2; done; stage; stop "$sid" ;;
+  esac
+}
+( exec </dev/null >>"$FAKE_DIR/fake.log" 2>&1; play ) &
+exit 0
+EOF
+chmod +x "$TMP/bin/code"
+
+# The canonical prompt for session N, as the launcher words it (TADR-0003).
+prompt_for() { printf 'Work item testproj - rollover session #%s. Read `work/testproj/next-session.md` and continue from **First actions**.' "$1"; }
+driver_cmd() { printf 'TF_SESSION_PROJECT=testproj TF_SESSION_SEQ=%s scripts/vscode-chat-session.sh testproj %s %q' "$1" "$1" "$(prompt_for "$1")"; }
+# The seeded record: session #7 rolled over and staged #8 as the driver.
+seed() {  # $1 = launch.mode (default handsoff)
+  jq -n --arg cmd "$(driver_cmd 8)" --arg mode "${1:-handsoff}" \
+    '{schema: 1, seq: 8,
+      launch: {launched_at: "2026-09-18T00:00:00Z", by: "session", mode: $mode,
+               predecessor: {seq: 7, session_id: "sid-7", registered_at: "2026-09-17T00:00:00Z", disposition: "rolled_over"},
+               pending: null},
+      session: null,
+      staged: {successor: 8, command: $cmd, by: "sid-7"}}' > "$REC"
+}
+reset() {
+  pkill -f "$TMP/bin/code" 2>/dev/null
+  rm -rf "$D" "$STATE"/* "$W/.session-loop.log" "$W/handoff.md" "$W/context-budget.env" "$W/.interactive" \
+    "$TMP"/code-calls.log "$TMP"/code-env.log "$TMP"/hook-out-* "$TMP"/pretool-out-* "$TMP"/launcher-* \
+    "$TMP"/bind-* "$TMP"/stop-* "$TMP"/stop1.json "$TMP"/bound.json "$TMP"/bound-seen "$TMP"/foreign-stop-seen "$TMP"/fake.log \
+    "$MAIN/.context-budget/sessions/"* "$MAIN/.context-budget/"hook-*
+  echo "# launcher" > "$W/next-session.md"
+  seed; : > "$NOTED"
+  export FAKE_CODE=quit; unset FAKE_DELAY
+}
+run() {  # session-loop.sh options; sets RC, OUT, SECS
+  local t0; t0=$(date +%s)
+  "$SL" testproj --min-lifetime 0 --stall-limit 0 "$@" >"$TMP/out" 2>&1 </dev/null; RC=$?
+  SECS=$(( $(date +%s) - t0 )); OUT="$(cat "$TMP/out")"
+}
+broken()   { printf '%s\n' "$OUT" | grep -o 'session-loop: broken reason=[a-z_]*\( leg=[a-z_]*\)\?' | head -1 | sed 's/session-loop: broken reason=//'; }
+verdicts() { printf '%s\n' "$OUT" | grep -o 'session-loop: verdict=[a-z_]* seq=[0-9]*' | sed 's/session-loop: verdict=//' | tr '\n' ' ' | sed 's/ $//'; }
+no_markers() { [ -z "$(ls "$D" 2>/dev/null)" ]; }
+
+echo "A5: quit_plain — the chat binds, its turn ends, nothing is staged"
+reset; FAKE_CODE=quit
+run --max-sessions 3
+assert_eq "A5a: exit 0"                           "$RC" "0"
+assert_eq "A5b: verdict quit_plain"               "$(verdicts)" "quit_plain seq=8"
+assert_eq "A5c: seq unchanged"                    "$(rec .seq)" "8"
+assert_eq "A5d: chain.closed.reason"              "$(rec .chain.closed.reason)" "quit_plain"
+assert_eq "A5e: chain.closed.by_seq"              "$(rec .chain.closed.by_seq)" "8"
+assert_eq "A5f: chain.used"                       "$(rec .chain.used)" "1"
+assert_contains "A5g: the driver's ending line"   "$OUT" "ide-session: ended reason=turn_end seq=8"
+assert_contains "A5h: the bound line"             "$OUT" "ide-session: bound seq=8 session=vs-8"
+assert_eq "A5i: the chat registered as the session owner (bind)" \
+  "$(jq -r '"\(.session.seq) \(.session.session_id) \(.session | has("pid"))"' "$TMP/bind-8.json")" "8 vs-8 false"
+no_markers && ok "A5j: no marker file remains" || bad "A5j: markers left: $(ls "$D")"
+assert_contains "A5k: code was called as code chat -r -m agent with the tag" "$(cat "$TMP/code-calls.log")" "chat -r -m agent Work item testproj - rollover session #8."
+assert_contains "A5l: the tag follows the canonical prompt"  "$(cat "$TMP/code-calls.log")" "**First actions**. [ide-session:testproj:8-"
+assert_eq "A5m: env-leak guard: code saw no identity or chain var" "$(cat "$TMP/code-env.log")" ""
+
+echo "A7: code_missing"
+reset; IDE_SESSION_CODE=/nonexistent/code run --max-sessions 2
+assert_eq "A7a: exit 1"                           "$RC" "1"
+assert_eq "A7b: broken rc_nonzero"                "$(broken)" "rc_nonzero"
+assert_contains "A7c: rc=10"                      "$OUT" "rc=10"
+assert_contains "A7d: driver line"                "$OUT" "ide-session: failed reason=code_missing seq=8"
+assert_eq "A7e: seq, staged, used"                "$(rec '"\(.seq) \(.staged) \(.chain.used)"')" "8 null 1"
+[ ! -f "$D/expect.json" ] && ok "A7f: no expect.json" || bad "A7f: expect.json left"
+
+echo "A8: start_failed — the code CLI exits non-zero"
+reset; FAKE_CODE=cli-fail run
+assert_eq "A8a: exit 1, rc_nonzero"               "$RC $(broken)" "1 rc_nonzero"
+assert_contains "A8b: rc=11"                      "$OUT" "rc=11"
+assert_contains "A8c: driver line"                "$OUT" "ide-session: failed reason=start_failed seq=8"
+
+echo "A9: no_start — no hook ever fires (VS Code closed, hooks off, untrusted, prompt not sent)"
+reset; FAKE_CODE=no-submit run
+assert_eq "A9a: exit 1, rc_nonzero"               "$RC $(broken)" "1 rc_nonzero"
+assert_contains "A9b: rc=12"                      "$OUT" "rc=12"
+assert_contains "A9c: driver line"                "$OUT" "ide-session: failed reason=no_start seq=8"
+[ "$SECS" -ge 3 ] && ok "A9d: waited the start timeout" || bad "A9d: gave up after ${SECS}s"
+assert_eq "A9e: no owner"                         "$(rec .session)" "null"
+
+echo "A14: a tag with the wrong nonce never binds"
+reset; FAKE_CODE=wrong-nonce run
+assert_contains "A14a: rc=12"                     "$OUT" "rc=12"
+[ ! -f "$TMP/bound-seen" ] && ok "A14b: no bound.json was ever created" || bad "A14b: a wrong nonce bound"
+assert_eq "A14c: no owner"                        "$(rec .session)" "null"
+
+echo "P5: the user deleted the chat (its session-state dir vanished) — a clean ending, not a hang"
+reset; FAKE_CODE=deleted; IDE_SESSION_IDLE_TIMEOUT=60 run --max-sessions 2
+assert_eq "P5a: exit 0, quit_plain"               "$RC $(verdicts)" "0 quit_plain seq=8"
+assert_contains "P5b: the driver names it"        "$OUT" "ide-session: ended reason=chat_deleted seq=8"
+[ "$SECS" -lt 30 ] && ok "P5c: did not wait for the idle timeout" || bad "P5c: took ${SECS}s"
+
+echo "A21: no .ide-session anywhere — the hooks are unchanged"
+reset; rm -f "$REC"
+mkdir -p "$STATE/vs-8"; printf '{"type":"session.start"}\n' > "$STATE/vs-8/events.jsonl"
+fire userPromptSubmitted UserPromptSubmit "$(p_prompt vs-8 "$(prompt_for 8) [ide-session:testproj:8-1-1-1]")"
+assert_eq "A21a: both prompt-sent hooks exit 0" "$(tr '\n' ' ' < "$TMP/fire.rc")" "0 0 "
+assert_eq "A21b: and print nothing"             "$(cat "$TMP/fire.out")" ""
+fire agentStop Stop "$(p_stop vs-8)"
+assert_eq "A21c: both stop hooks exit 0, silent" "$(tr '\n' ' ' < "$TMP/fire.rc")$(cat "$TMP/fire.out")" "0 0 "
+[ -z "$(ls -d "$MAIN"/work/*/.ide-session 2>/dev/null)" ] && ok "A21d: no .ide-session created" || bad "A21d: a marker dir was created"
+
+echo "A23: one agent-host chat through both configs binds once and stops once"
+reset; mkdir -p "$D"
+jq -cn '{schema:1, nonce:"8-1-1-1", project:"testproj", seq:8, started_at:"x", driver_pid:1}' > "$D/expect.json"
+mkdir -p "$STATE/vs-8"; printf '{"type":"session.start"}\n' > "$STATE/vs-8/events.jsonl"
+tagged="$(prompt_for 8) [ide-session:testproj:8-1-1-1]"
+fire sessionStart SessionStart "$(p_start vs-8 "$tagged")"
+fire userPromptSubmitted UserPromptSubmit "$(p_prompt vs-8 "$tagged")"
+assert_eq "A23a: bound.json names the chat"     "$(jq -r '"\(.nonce) \(.session_id) \(.transcript)"' "$D/bound.json")" "8-1-1-1 vs-8 $STATE/vs-8/events.jsonl"
+assert_eq "A23b: the chat owns session #8"      "$(rec '"\(.session.seq) \(.session.runtime) \(.session.session_id)"')" "8 copilot-cli vs-8"
+fire agentStop Stop "$(p_stop vs-8)"
+assert_eq "A23c: stop.json written once (n=1)"  "$(jq -r '"\(.n) \(.nonce) \(.session_id) \(.blocked)"' "$D/stop.json")" "1 8-1-1-1 vs-8 false"
+assert_eq "A23d: the hooks' own output is unchanged (silent)" "$(cat "$TMP/fire.out")" ""
+
+echo "A24: a tag naming a path outside work/ binds nothing"
+reset; mkdir -p "$D"; jq -cn '{schema:1, nonce:"abc", project:"testproj", seq:8}' > "$D/expect.json"
+mkdir -p "$STATE/vs-8"; : > "$STATE/vs-8/events.jsonl"
+fire userPromptSubmitted UserPromptSubmit "$(p_prompt vs-8 "go [ide-session:../../etc:abc]")"
+assert_eq "A24a: exit 0 both"                   "$(tr '\n' ' ' < "$TMP/fire.rc")" "0 0 "
+[ ! -f "$D/bound.json" ] && [ ! -e "$MAIN/.ide-session" ] && [ ! -e "$TMP/.ide-session" ] \
+  && ok "A24b: nothing written" || bad "A24b: a traversal tag wrote a marker"
+
 echo; echo "passed=$PASS failed=$FAIL"; [ "$FAIL" -eq 0 ]

@@ -44,6 +44,10 @@ command -v jq >/dev/null 2>&1 || {
   silent
 }
 . "$HOOK_DIR/context-budget-hook-lib.sh"
+# Supervised VS Code chats (scripts/vscode-chat-session.sh). Fail-open: a copy
+# without the lib runs exactly as before.
+. "$HOOK_DIR/ide-session-hook-lib.sh" 2>/dev/null \
+  || { ide_session_bind() { :; }; ide_session_stop() { :; }; }
 
 # --- session id ---------------------------------------------------------------
 input=""
@@ -80,6 +84,15 @@ esac
 # send a second SIGTERM to a process already terminating (failure mode 9).
 guard() { [ "$(printf '%s' "$input" | jq -r '.stop_hook_active // false')" = "true" ] && silent; return 0; }
 if [ "$mode" = end ]; then
+  # A chat a vscode-chat-session.sh driver is waiting on: a stop marker on every
+  # way out of this path. A no-op unless a work item has a bound.json naming it.
+  ide_blocked=false
+  ide_stop() {
+    ide_session_stop "$sid" "$ide_blocked" \
+      "$(printf '%s' "$input" | jq -r 'if .stop_hook_active == true then "true" else "false" end' 2>/dev/null || echo false)" \
+      "$(printf '%s' "$input" | jq -r '.stopReason // .stop_reason // empty' 2>/dev/null)"
+  }
+  trap ide_stop EXIT
   case "$action" in
     sigterm)
       guard; [ -n "${TF_SESSION_LOOP_PROJECT:-}" ] || silent
@@ -142,6 +155,9 @@ if [ "$register" = hook ]; then
     || "$WORKSPACE_ROOT/scripts/context-budget.sh" register \
          --runtime "$measure_as" --transcript "$transcript" >/dev/null 2>&1 || true
 fi
+# Prompt-sent: a prompt carrying a supervised chat's tag binds it to its session.
+ide_prompt=$(printf '%s' "$input" | jq -r '.prompt // empty' 2>/dev/null)
+[ -n "$ide_prompt" ] && ide_session_bind "$sid" "$ide_prompt" "$transcript" "$measure_as"
 [ "$mode" = register ] && silent
 [ "$tx_src" = - ] || [ -f "$transcript" ] || silent   # fresh session: nothing to measure yet
 
@@ -151,6 +167,7 @@ out=$(budget_hook_check "$measure_as" "$key" "$transcript")
 read -r status tokens threshold <<<"$out"
 if [ "$mode" = end ]; then
   [ "$status" = "STOP" ] || silent          # block only at STOP (the strong lever)
+  ide_blocked=true
   case "$action" in
     sigterm+block)
       jq -n --arg r "$(budget_hook_message STOP "$tokens" "$threshold")" \
