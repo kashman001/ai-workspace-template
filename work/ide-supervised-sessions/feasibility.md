@@ -273,3 +273,11 @@ neither its start mechanism nor its hooks, so **copilot-vscode supervised chains
 macOS/local-window only in VS Code 1.149**. A Linux *desktop* VS Code (local window, not
 remote) is untested and may behave like macOS. Document remote windows as unsupported,
 with these findings. Do not build a workaround.
+
+### P15 (pending, user to run when back): `code serve-web` on macOS (the remote IDE)
+Same architecture as the Dev Container (browser window, VS Code server runs the agent host
+and terminals), but the server runs on macOS. Plan: instrument both hook shims to log
+(as in P11/P12; revert after); the user opens the remote IDE in Safari on this Mac, sends
+one new chat from its Chat panel, then runs `code chat -r -m agent "… [ide-session:probe:p15]"`
+from its terminal. Record whether hooks run and whether `code chat` exists there. Until
+then, the docs treat serve-web as a remote window (unsupported, unverified).
