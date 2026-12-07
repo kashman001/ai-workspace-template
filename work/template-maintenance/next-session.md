@@ -36,5 +36,5 @@ red). **L97** belongs to `work/workspace-board/`.
 ## First actions
 
 1. `scripts/context-budget.sh register --project template-maintenance`
-2. `scripts/inbox.sh list --project template-maintenance`; handle pending entries first (a pending `steer` overrides START HERE).
-3. `gh pr view 81 --json state,statusCheckRollup`; report it.
+2. `scripts/inbox.sh list --project template-maintenance`; handle pending entries first (a pending `steer` overrides START HERE). Close each one you act on as `done` or `declined` with a note, and name it on the ledger's `Inbox:` line.
+3. `gh pr view 81 --json state,statusCheckRollup`; report it. If it has merged: delete `backup/main-pre-reset-ceaadf6`, remove the worktree `../ai-workspace-template-pr`, and switch the checkout back to `main`.
