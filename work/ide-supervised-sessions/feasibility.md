@@ -287,3 +287,25 @@ remote IDE with `rcode` for this repo, in a browser on this Mac.
 Consequences: serve-web behaves like any remote window even though the server is macOS. So
 the missing hooks come from the remote/server architecture, not from Linux or the container.
 serve-web is unsupported for supervised chains (verified), per the s2 remote-windows decision.
+
+## Live acceptance (s2, 2026-12-07) — L2 interactive and hands-off: PASS
+
+Environment: macOS arm64, VS Code 1.149.0 started from the Dock, local window on a local clone
+of `deliver/main-s02` (`~/Developer/experiments/ide-chain-live`, never pushed), scratch item
+`ide-chain-probe` with `IDE_SESSION_APPROVE=all`. Supervisor started from Terminal.app.
+- **L2 interactive** (`.interactive`; `--max-sessions 2 --min-lifetime 0`): sessions #1 and #2
+  each opened their own chat, bound (`ide-session: bound seq=N`), and ended `reason=staged`;
+  `verdict=staged … mode=interactive` then "Press Enter to start #2". Session #1 first
+  stopped without staging because the scratch launcher wrongly told it to leave
+  next-session.md unchanged (launcher_unchanged guard, rc 4). In interactive mode the driver
+  correctly kept waiting; after the launcher was fixed and the user prompted the same chat,
+  it staged. After #2: "Press Enter to start #3" was offered although the cap was reached;
+  Enter then gave `verdict=cap seq=3 used=2 cap=2`. That is pre-existing session-loop
+  behaviour (the pause precedes the cap check), not this build.
+- **L2 hands-off** (marker removed, `--reset-cap`, same command): sessions #3 and #4 ran back
+  to back (about 12 s each), each `ended reason=staged`, then `verdict=cap seq=5 used=2 cap=2`,
+  exit 0.
+- Across all 4 chats: 28 tool calls, **0 `permission.requested`** (the D2 hook allow covered
+  every tool call); one agentStop per turn; `.ide-session/` empty after each session; record
+  `chain.supervisor = null`, `chain.closed = null`; notes.md has 4 lines.
+Not run live: L1 (subsumed by L2), L3–L9. L10 is covered by the remote-window decision (P11/P12/P15).
