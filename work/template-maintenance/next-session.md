@@ -33,7 +33,7 @@ don't work on it here.
   exists locally.
 - This Mac: `yt-dlp` and global `ccstatusline` installed; remove
   `~/.claude/settings.json.bak-statusline` when happy. MacBook to Mac mini Rex setup
-  is unresolved (the MacBook's SSH agent hangs on `ssh-add -l`).
+  works (key login that bypasses a stuck SSH agent; `docs/operational-knowledge.md`).
 
 ## First actions
 
