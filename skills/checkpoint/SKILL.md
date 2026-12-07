@@ -74,8 +74,9 @@ Do these in order, concisely (reference artifacts by path — do NOT duplicate p
      Fix dead paths and index gaps you caused. Put the rest in the hand-off
      for a person to look at. Don't act on gotcha hits yourself. A person re-confirms an entry (bumps its date), updates it, or
      retires it. Never delete one.
-   *Done when:* each target above was updated or you noted why it needed no change, and the
-   promotion scan under Verification ran to completion.
+   *Done when:* each target above was updated or you noted why it needed no change, the
+   promotion scan under Verification ran to completion, and `scripts/check-drift.sh` ran with
+   its output either fixed or carried into the hand-off.
 
 2. **Write a hand-off doc** for the next chunk, under `work/<project-name>/` (the
    workspace convention). The hand-off contract:
@@ -107,7 +108,9 @@ Do these in order, concisely (reference artifacts by path — do NOT duplicate p
    session N" annotation still names the current session — a surgical edit easily
    leaves it stale.
    *Done when:* `git status --short` is clean, or each exception is named in the hand-off, and the hand-off
-   records the branch, any open merge, and live deployment versions if the project deploys.
+   records the branch, any open merge, and live deployment versions if the project deploys. If a plan
+   is open, `scripts/plan.sh sync` exited 0; if the project has a persistent launcher, you re-read it and
+   confirmed or corrected its "TOP block = session N" annotation.
 
 4. **Leave through the stop door** — only when this session registered on a work item
    (`register --project <item>`, or a launch bound it). Skip it for an unbound session.
@@ -120,13 +123,16 @@ Do these in order, concisely (reference artifacts by path — do NOT duplicate p
    means another session owns the item: record that in the hand-off and skip `close`.
    Without this step the supervisor logs the stop as `quit_plain`, and the next `register`
    treats the session as abandoned. See `docs/context-budget.md` → "Two doors out".
-   *Done when:* `close` printed `close: ok … door=stop`, or the hand-off says why you skipped it.
+   *Done when:* `close` printed `close: ok … door=stop`; or the session is unbound; or `close` refused
+   `not_owner` with the work-item record still on disk (a missing record is not a reason to skip) and
+   the hand-off says so. Any other refusal is fixed and rerun, not skipped.
 
 5. **Emit a ready-to-paste catch-up prompt** (for the next session, after context is
    compacted/cleared) in a fenced block — it must name the hand-off doc path and tell the next
    session to catch up + continue with the right starting skill (often
    `superpowers:brainstorming`). Keep it ~3–5 lines.
-   *Done when:* the fenced block is in your reply, 3–5 lines, naming the hand-off path.
+   *Done when:* the fenced block is in your reply, 3–5 lines, names the hand-off path, and tells the
+   next session to catch up and continue with a named starting skill.
 
 ## Classify before you write
 
@@ -183,8 +189,8 @@ Each of these has cut a checkpoint short in this workspace.
   `maybe` condition checked and still unmet.
 - Branch state matches step 3's claim: `git status --short` is clean, or the exceptions
   are named in the hand-off doc.
-- Bound session: `scripts/context-budget.sh close` printed `close: ok … door=stop`, or the
-  hand-off says why it was skipped.
+- Bound session: `scripts/context-budget.sh close` printed `close: ok … door=stop`, or `close` refused
+  `not_owner` with the work-item record on disk and the hand-off says so. Any other refusal is fixed and rerun.
 
 ## Outputs
 - Reconciled backlog/issue tracker, project memory (+ `MEMORY.md`), and reference docs.
