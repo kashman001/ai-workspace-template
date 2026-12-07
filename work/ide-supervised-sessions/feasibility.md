@@ -274,10 +274,16 @@ macOS/local-window only in VS Code 1.149**. A Linux *desktop* VS Code (local win
 remote) is untested and may behave like macOS. Document remote windows as unsupported,
 with these findings. Do not build a workaround.
 
-### P15 (pending, user to run when back): `code serve-web` on macOS (the remote IDE)
-Same architecture as the Dev Container (browser window, VS Code server runs the agent host
-and terminals), but the server runs on macOS. Plan: instrument both hook shims to log
-(as in P11/P12; revert after); the user opens the remote IDE in Safari on this Mac, sends
-one new chat from its Chat panel, then runs `code chat -r -m agent "… [ide-session:probe:p15]"`
-from its terminal. Record whether hooks run and whether `code chat` exists there. Until
-then, the docs treat serve-web as a remote window (unsupported, unverified).
+### P15 (s2): `code serve-web` on macOS (the remote IDE) — same as remote: no `code chat`, no hooks (seen)
+The serve-web server was already running on this Mac with its own agent host
+(`copilot-sdk-darwin-arm64` under `~/.vscode/cli/serve-web/`). Both hook shims were
+temporarily instrumented to log to a scratch file (reverted after). The user opened the
+remote IDE with `rcode` for this repo, in a browser on this Mac.
+- In serve-web's terminal, `code chat -r -m agent "… WEB2 …"` printed `rc=0`, started no chat
+  and opened stray editor tabs for the arguments, the same as the Dev Container's remote CLI.
+- A new chat sent from the browser's Chat panel (WEB1) replied normally. Its log is on the Mac
+  at `~/.copilot/session-state/<sid>/events.jsonl` with hook.start records for sessionStart,
+  userPromptSubmitted, userPromptTransformed and agentStop, but **neither shim ran**.
+Consequences: serve-web behaves like any remote window even though the server is macOS. So
+the missing hooks come from the remote/server architecture, not from Linux or the container.
+serve-web is unsupported for supervised chains (verified), per the s2 remote-windows decision.
