@@ -380,4 +380,34 @@ cmp -s "$TMP/a22.plain" "$TMP/a22.bound" && ok "A22b: byte-identical output" || 
 assert_contains "A22c: (and it is the block)"      "$(cat "$TMP/a22.bound")" '"decision": "block"'
 assert_eq "A22d: stop.json blocked"                "$(jq -r '"\(.blocked) \(.n)"' "$D/stop.json")" "true 1"
 
+echo "A6: quit_stop — the session closed through the stop door"
+reset; FAKE_CODE=stop-door run --max-sessions 3
+assert_eq "A6a: exit 0, quit_stop"                "$RC $(verdicts)" "0 quit_stop seq=8"
+assert_contains "A6b: ended reason=stop_door"     "$OUT" "ide-session: ended reason=stop_door seq=8"
+
+echo "A18: interactive — the first stop with nothing staged does not end the session"
+reset; seed interactive; FAKE_CODE=two-turns run --max-sessions 2
+assert_eq "A18a: exit 0, verdicts staged seq=8"   "$RC $(verdicts)" "0 staged seq=8"
+assert_contains "A18b: then the interactive pause, with no tty" "$OUT" "no tty for the interactive pause"
+
+echo "A19: the supervisor is killed mid-session — the driver goes too, and cleans up"
+reset; FAKE_CODE=stall
+IDE_SESSION_IDLE_TIMEOUT=60 "$SL" testproj --min-lifetime 0 --stall-limit 0 >"$TMP/out" 2>&1 </dev/null &
+sup=$!
+i=0; while [ ! -f "$D/bound.json" ] && [ "$i" -lt 50 ]; do sleep 0.2; i=$((i + 1)); done
+[ -f "$D/bound.json" ] && ok "A19a: the chat bound" || bad "A19a: never bound"
+t0=$(date +%s); kill -TERM "$sup"; wait "$sup"; RC=$?
+assert_eq "A19b: supervisor exit 143"             "$RC" "143"
+[ $(( $(date +%s) - t0 )) -le 3 ] && ok "A19f: at once, not after the driver's idle timeout" || bad "A19f: took $(( $(date +%s) - t0 ))s"
+sleep 3
+assert_eq "A19c: no driver remains"               "$(ps -axo command= | grep -c '[v]scode-chat-session.sh testproj' | tr -d ' ')" "0"
+no_markers && ok "A19d: no marker file remains" || bad "A19d: markers left: $(ls "$D")"
+assert_eq "A19e: chain.supervisor cleared"        "$(rec .chain.supervisor)" "null"
+
+echo "A20: the watchdog is not started for the driver (it would page unidentified)"
+reset; FAKE_CODE=stage; export FAKE_DELAY=3
+SESSION_LOOP_ALARM=1 IDE_SESSION_IDLE_TIMEOUT=10 run --max-sessions 1
+assert_eq "A20a: verdicts start staged seq=8"     "$(verdicts | cut -d' ' -f1-2)" "staged seq=8"
+assert_not_contains "A20b: no page=unidentified"  "$(cat "$NOTED")" "page=unidentified"
+
 echo; echo "passed=$PASS failed=$FAIL"; [ "$FAIL" -eq 0 ]

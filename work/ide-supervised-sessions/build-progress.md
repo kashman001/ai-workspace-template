@@ -45,3 +45,14 @@ Branch base: local main 744ccf7 (the worktree HEAD 0c9f55a lacked the design fil
 - They passed on first run; a mutation (rule c disabled) turned A11 red, so the suite
   does discriminate.
 - Suites: test-session-loop-vscode 87/0.
+
+## Slice 4 — modes and lifetime
+- session-loop.sh: when the staged command is the driver, no watchdog alarm, and the driver
+  runs in the background under `wait` so a TERM/HUP to the supervisor is handled at once
+  (a foreground child defers bash's trap until it exits); the driver sees the supervisor
+  gone at its next poll, exits 143 and removes its markers.
+- Tests added: A6, A18, A19 (+A19f: exits within 3 s — red on the old supervisor, it waited
+  the driver's 60 s idle), A20 (red on the old supervisor: page=unidentified).
+- Suites: test-session-loop-vscode 99/0; test-session-loop 176/0; test-session-loop-notify 11/0.
+- Ctrl-C: a background job ignores SIGINT, so INT ends the supervisor (130, EXIT trap clears
+  chain.supervisor) and the driver follows within one poll — consistent with L9; live-unverified.
