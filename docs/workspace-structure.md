@@ -626,6 +626,8 @@ scripts/
 ├── diff-review.sh                 # Open a commit, range, or working tree as a directory diff (symlink-safe)
 ├── sync-vendored-skills.sh        # Refresh the vendored Matt Pocock skills from an upstream clone
 ├── migrate-glossary.sh            # Move an older project's CONTEXT.md glossary to GLOSSARY.md (on a branch)
+├── remote-ide.sh                  # This host's VS Code in another device's browser over Tailscale HTTPS (up/down/doctor/…)
+├── rcode                          # `rcode [folder]`: open a folder in that VS Code (front end for remote-ide.sh open)
 ├── hooks/                         # Per-runtime in-band WARN/STOP hooks
 │   └── context-budget-*-hook.sh   #   claude/codex/gemini/opencode/copilot(+vscode) + shared lib
 ├── mcp/                           # Workspace-local MCP servers

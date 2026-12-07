@@ -28,6 +28,7 @@ why loading less is the point).
 | Decide how much process a change needs — which skills, by size and risk | [`stakes-to-ceremony.md`](stakes-to-ceremony.md) |
 | Authenticate to services / add a credential | [`service-access.md`](service-access.md) + [`runbooks/authentication.md`](runbooks/authentication.md) |
 | Configure MCP servers (lean-by-default) | [`mcp-setup.md`](mcp-setup.md) |
+| Open this host's VS Code from the iPad or another device (`rcode`) | [`remote-ide.md`](remote-ide.md) (what it is, security model) + [`runbooks/remote-ide.md`](runbooks/remote-ide.md) |
 | Verify an agent runtime loads the workspace context | [`agent-onboarding-check.md`](agent-onboarding-check.md) (canary + live checks; static test: `scripts/tests/test-agent-entrypoints.sh`) |
 | Onboard or navigate a product repo | [`repos-registry.md`](repos-registry.md), [`repo-context/`](repo-context/README.md) |
 | Avoid known build/CI/shell traps | [`operational-knowledge.md`](operational-knowledge.md) |

@@ -11,7 +11,7 @@
   // (scripts/setup.sh offers it) — or answer "always allow" once per command.
   // VS Code checks each part of a chain against these rules. One exact rule
   // per script, not a scripts/ prefix, so a script the agent just
-  // wrote still asks. No rule for copilot.sh or setup-vscode-rules.py (see
+  // wrote still asks. No rule for copilot.sh, setup-vscode-rules.py or remote-ide.sh (see
   // copilot_no_rule in scripts/lib/copilot-rules.sh). Kept in sync with scripts/ by
   // scripts/tests/test-copilot-wrapper.sh; see docs/context-budget.md.
   "chat.tools.terminal.autoApprove": {
@@ -40,6 +40,7 @@
     "/^(\\.\\/)?scripts\\/migrate-glossary\\.sh(\\s|$)/": true,
     "/^(\\.\\/)?scripts\\/onboard-repo\\.sh(\\s|$)/": true,
     "/^(\\.\\/)?scripts\\/plan\\.sh(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/rcode(\\s|$)/": true,
     "/^(\\.\\/)?scripts\\/run-checks\\.sh(\\s|$)/": true,
     "/^(\\.\\/)?scripts\\/session-loop-notify\\.sh(\\s|$)/": true,
     "/^(\\.\\/)?scripts\\/session-loop\\.sh(\\s|$)/": true,

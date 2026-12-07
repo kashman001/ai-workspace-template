@@ -1,0 +1,1150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remote IDE access — design</title>
+<!-- Self-contained copy: docs/kit/kit.css and docs/kit/kit.js inlined verbatim so this file opens anywhere. The body follows docs/kit/AUTHORING.md (content and kit classes only). -->
+<style>
+/* html-kit prototype — all design lives here. Pages carry content + class names only.
+   Page types: <body class="doc"> (scrolling document) or <body class="deck"> (slides).
+   Component reference: ../AUTHORING.md */
+
+:root {
+  --paper: #F6F8F5; --raised: #FFFFFF; --ink: #1C2A26; --muted: #5B6B64; --rule: #DAE1DB;
+  --accent: #0E6B54;
+  --ok: #0E6B54;   --ok-bg: #E3EFEA;
+  --info: #29618F; --info-bg: #E4ECF4;
+  --warn: #7E520B; --warn-bg: #F3ECDD;
+  --bad: #A93638;  --bad-bg: #F4E4E4;
+  --display: "Avenir Next", "Futura", "Century Gothic", "Segoe UI", system-ui, sans-serif;
+  --body: "Charter", "Iowan Old Style", "Georgia", serif;
+  --mono: ui-monospace, "SF Mono", "Menlo", "Cascadia Code", monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #121816; --raised: #1A2220; --ink: #E4ECE8; --muted: #9AABA3; --rule: #2C3834;
+    --accent: #5CC4A2;
+    --ok: #5CC4A2;   --ok-bg: #173229;
+    --info: #7FB2E0; --info-bg: #182A3B;
+    --warn: #E0B464; --warn-bg: #352A14;
+    --bad: #EE8A8B;  --bad-bg: #3A1D1E;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #121816; --raised: #1A2220; --ink: #E4ECE8; --muted: #9AABA3; --rule: #2C3834;
+  --accent: #5CC4A2;
+  --ok: #5CC4A2;   --ok-bg: #173229;
+  --info: #7FB2E0; --info-bg: #182A3B;
+  --warn: #E0B464; --warn-bg: #352A14;
+  --bad: #EE8A8B;  --bad-bg: #3A1D1E;
+  color-scheme: dark;
+}
+
+/* ---------- base ---------- */
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--paper); color: var(--ink);
+  font-family: var(--body); font-size: clamp(16px, 1.6vw, 20px); line-height: 1.5;
+}
+h1, h2, h3 { font-family: var(--display); font-weight: 600; line-height: 1.12; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(2.2rem, 6vw, 4.2rem); letter-spacing: -0.015em; }
+h2 { font-size: clamp(1.5rem, 3.4vw, 2.5rem); letter-spacing: -0.01em; }
+h3 { font-size: 1.08em; }
+p { margin: 0; }
+b, strong { font-family: var(--display); font-weight: 600; }
+a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 2px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+code { font-family: var(--mono); font-size: 0.88em; background: var(--raised); border: 1px solid var(--rule); border-radius: 3px; padding: 0 0.3em; }
+ul, ol { margin: 0; padding-left: 1.3em; display: grid; gap: 6px; }
+
+/* ---------- code blocks: <pre><code>…</code></pre>; caption one with <figure> + <figcaption> ---------- */
+pre:not(.mermaid) { margin: 0; min-width: 0; overflow-x: auto; font-family: var(--mono); font-size: 0.8em; line-height: 1.55; background: var(--raised); border: 1px solid var(--rule); border-radius: 6px; padding: 12px 16px; tab-size: 2; }
+pre > code { font-size: inherit; background: none; border: 0; padding: 0; }
+
+/* ---------- text roles ---------- */
+.eyebrow { font-family: var(--mono); font-size: 0.68em; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 1.12em; max-width: 34em; }
+.note { color: var(--muted); font-size: 0.85em; max-width: 44em; }
+.note strong, .note b { color: var(--ink); }
+.meta { font-family: var(--mono); font-size: 0.72em; }
+.callout { border-left: 3px solid var(--accent); padding: 6px 0 6px 18px; max-width: 46em; }
+div.callout { display: grid; gap: 8px; }  /* boxed: <div class="callout"><h3>…</h3><p>/<ul>…</div> */
+.statement { display: grid; gap: clamp(14px, 3vh, 28px); }
+.statement > p { font-family: var(--display); font-weight: 600; font-size: clamp(1.5rem, 3.8vw, 2.7rem); line-height: 1.15; letter-spacing: -0.01em; text-wrap: balance; }
+.statement > p:nth-child(even) { color: var(--accent); }
+
+/* ---------- tags (tone: ok | info | warn | bad) ---------- */
+.tag { font-family: var(--mono); font-size: 0.72em; padding: 0.15em 0.5em; border-radius: 3px; white-space: nowrap; vertical-align: 0.08em; color: var(--muted); background: var(--rule); }
+.tag.ok   { color: var(--ok);   background: var(--ok-bg); }
+.tag.info { color: var(--info); background: var(--info-bg); }
+.tag.warn { color: var(--warn); background: var(--warn-bg); }
+.tag.bad  { color: var(--bad);  background: var(--bad-bg); }
+
+/* ---------- numbered points: <ol class="points"> ---------- */
+ol.points { list-style: none; padding: 0; counter-reset: pt; gap: clamp(10px, 1.8vh, 18px); max-width: 46em; }
+ol.points > li { counter-increment: pt; position: relative; padding-left: 2.2em; }
+ol.points > li::before { content: counter(pt); position: absolute; left: 0; top: -0.1em; font-family: var(--display); font-weight: 600; color: var(--accent); font-size: 1.15em; font-variant-numeric: tabular-nums; }
+
+/* ---------- big numbers: <div class="stats"><div class="stat"><b>…</b><p>…</p></div> ---------- */
+.stats { display: flex; gap: clamp(28px, 6vw, 72px); flex-wrap: wrap; }
+.stat > b { display: block; font-size: clamp(2.6rem, 6.4vw, 4.6rem); line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.stat > p { color: var(--muted); font-size: 0.9em; max-width: 15em; margin-top: 6px; }
+
+/* ---------- grids and cards ---------- */
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16em), 1fr)); gap: clamp(12px, 2.4vw, 28px); }
+.grid.small { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10em), 1fr)); gap: 12px; }
+.card { background: var(--raised); border: 1px solid var(--rule); border-radius: 6px; padding: clamp(14px, 2.4vh, 24px) clamp(16px, 2vw, 26px); display: grid; gap: 8px; align-content: start; }
+.card > p { font-size: 0.92em; color: var(--muted); }
+.card > p.meta { color: var(--ink); font-size: 0.72em; }
+.card > h3 small { display: block; font-family: var(--mono); font-size: 0.68em; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-top: 3px; }
+.card > ul { list-style: none; padding: 0; font-size: 0.92em; }
+.card > ul > li { padding-left: 1em; text-indent: -1em; }
+.card > ul > li::before { content: "— "; color: var(--muted); }
+.grid.small .card { padding: 12px 14px; gap: 5px; }
+.grid.small .card > h3 { font-size: 0.95em; }
+.grid.small .card > p { font-size: 0.8em; }
+.card.accent { border-top: 3px solid var(--accent); }
+.card.ink    { border-top: 3px solid var(--ink); }
+.card.ok     { border-top: 3px solid var(--ok); }
+.card.info   { border-top: 3px solid var(--info); }
+.card.warn   { border-top: 3px solid var(--warn); }
+.card.bad    { border-top: 3px solid var(--bad); }
+
+/* ---------- tables (kit.js wraps each in a scroll box) ---------- */
+.table-wrap { overflow-x: auto; border: 1px solid var(--rule); border-radius: 6px; background: var(--raised); }
+table { border-collapse: collapse; width: 100%; font-size: 0.88em; }
+th, td { text-align: left; padding: 9px 16px; border-bottom: 1px solid var(--rule); vertical-align: baseline; }
+tr:last-child td { border-bottom: none; }
+th { font-family: var(--mono); font-size: 0.75em; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 500; }
+td:first-child { font-family: var(--display); font-weight: 600; }
+
+/* ---------- figures and diagrams ---------- */
+figure { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+figure img, figure svg { max-width: 100%; height: auto; margin: 0 auto; display: block; }
+figcaption { color: var(--muted); font-size: 0.82em; max-width: 52em; }
+pre.mermaid { margin: 0; text-align: center; background: none; font-family: var(--display); }
+pre.mermaid:not([data-processed]) { color: transparent; min-height: 8em; }
+pre.mermaid svg { max-height: 52vh; }
+body.doc pre.mermaid { overflow-x: auto; }  /* kit.js gives doc diagrams a min-width so labels stay readable */
+body.doc pre.mermaid svg { max-height: none; }
+
+/* hand-drawn diagrams: <svg class="diagram"> — authors draw geometry, the kit colours it.
+   Shapes are outlined nodes, lines are plain strokes, text is centred. Classes:
+   .arrow (arrowhead at the end), .dash, tone .accent/.ok/.info/.warn/.bad (stroke or text colour),
+   .solid (shape filled with its tone, accent by default), text .small (mono edge label), text .inverse (on .solid). */
+svg.diagram { width: 100%; max-height: 60vh; overflow: visible; }
+.diagram :is(rect, circle, ellipse, polygon) { fill: var(--raised); stroke: var(--ink); stroke-width: 1.6; }
+.diagram :is(path, line, polyline) { fill: none; stroke: var(--ink); stroke-width: 2; }
+.diagram text { fill: var(--ink); stroke: none; font-family: var(--display); font-size: 16px; font-weight: 600; text-anchor: middle; dominant-baseline: central; }
+.diagram text[class] { stroke: none; }  /* tone classes set stroke; text never takes one */
+.diagram text.small { font-family: var(--mono); font-size: 14px; font-weight: 400; }
+.diagram .arrow { marker-end: url(#kit-arrow); }
+.diagram .dash { stroke-dasharray: 4 4; }
+.diagram .accent { stroke: var(--accent); } .diagram text.accent { fill: var(--accent); }
+.diagram .ok     { stroke: var(--ok); }     .diagram text.ok     { fill: var(--ok); }
+.diagram .info   { stroke: var(--info); }   .diagram text.info   { fill: var(--info); }
+.diagram .warn   { stroke: var(--warn); }   .diagram text.warn   { fill: var(--warn); }
+.diagram .bad    { stroke: var(--bad); }    .diagram text.bad    { fill: var(--bad); }
+.diagram .solid { fill: var(--accent); stroke: none; }
+.diagram .solid.ok { fill: var(--ok); } .diagram .solid.info { fill: var(--info); }
+.diagram .solid.warn { fill: var(--warn); } .diagram .solid.bad { fill: var(--bad); }
+.diagram text.inverse { fill: var(--paper); }
+#kit-arrow path { fill: var(--ink); fill: context-stroke; stroke: none; }
+
+/* ---------- rows: a coloured ladder. <ul class="rows"><li class="ok">label · text · <b>verdict</b></li> ---------- */
+.rows { list-style: none; padding: 0; display: grid; gap: 10px; max-width: 52em; }
+.rows > li { display: grid; grid-template-columns: 9.5em 1fr auto; gap: 18px; align-items: center; background: var(--raised); border: 1px solid var(--rule); border-radius: 6px; padding: 14px 18px; }
+.rows > li > span:not(.tag) { color: var(--muted); font-size: 0.9em; }
+.rows > li > b { font-family: var(--display); font-size: 0.85em; text-align: right; white-space: nowrap; }
+.rows > li.accent > b { color: var(--accent); } .rows > li.ok > b { color: var(--ok); } .rows > li.info > b { color: var(--info); }
+.rows > li.warn > b { color: var(--warn); } .rows > li.bad > b { color: var(--bad); }
+@media (max-width: 700px) { .rows > li { grid-template-columns: 1fr; gap: 6px; } .rows > li > b { text-align: left; } }
+
+/* ---------- doc layout ---------- */
+body.doc > main { max-width: 46em; margin: 0 auto; padding: clamp(24px, 6vh, 64px) 20px 80px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+body.doc > main > section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 1.6em; }
+body.doc > main > section > h2 { font-size: clamp(1.4rem, 2.6vw, 1.9rem); padding-top: 0.8em; border-top: 1px solid var(--rule); }
+/* wide things bleed past the text column; a figure's caption stays in it */
+body.doc .grid, body.doc .table-wrap, body.doc figure > pre.mermaid { margin-inline: min(0px, (46em - 100vw) / 2 + 20px); }
+/* a doc diagram is sized so its 16-unit labels land at body text size: narrower than the column on
+   wide screens, bleeding past it only when the viewBox is wide, full width on phones (kit.js sets --vbw) */
+body.doc figure > svg.diagram { --w: min(100vw - 40px, var(--vbw, 600) * 0.0625em); width: var(--w); max-width: none; margin-inline: calc((100% - var(--w)) / 2); }
+/* on a phone a viewBox wider than 600 keeps 16-unit labels at 12px and scrolls sideways in its figure */
+@media (max-width: 700px) { body.doc figure:has(> svg.diagram[data-wide]) { overflow-x: auto; } body.doc figure > svg.diagram[data-wide] { min-width: calc(var(--vbw) * 0.75px); margin-inline: 0; } }
+/* contents: <nav class="toc"><ol><li><a href="#id">…</a></li></ol></nav> */
+nav.toc { border-top: 1px solid var(--rule); padding-top: 14px; }
+nav.toc > ol { display: block; columns: 2 14em; column-gap: 32px; padding-left: 2.2em; list-style: decimal-leading-zero; font-family: var(--display); }
+nav.toc li { padding: 3px 0; break-inside: avoid; }
+nav.toc li::marker { font-family: var(--mono); font-size: 0.8em; color: var(--muted); }
+/* steps that hold code: <ol class="steps"><li><h3>…</h3><p>…</p><pre><code>…</code></pre></li></ol> */
+ol.steps { list-style: none; padding: 0; counter-reset: st; gap: 28px; grid-template-columns: minmax(0, 1fr); }
+ol.steps > li { counter-increment: st; position: relative; padding-left: 2.4em; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+ol.steps > li::before { content: counter(st); position: absolute; left: 0; top: 0; width: 1.6em; height: 1.6em; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--paper); font-family: var(--display); font-weight: 600; font-size: 0.85em; font-variant-numeric: tabular-nums; }
+/* page footer: <footer> right after </main> */
+body.doc > footer { max-width: 46em; margin: 0 auto; padding: 18px 20px 48px; border-top: 1px solid var(--rule); color: var(--muted); display: grid; gap: 6px; }
+body.doc > footer > * { font-size: 0.82em; }
+
+/* ---------- deck layout (kit.js adds .progress, .bar and slide state) ---------- */
+body.deck { height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+body.deck > main { flex: 1; min-height: 0; position: relative; }
+body.deck .slide { position: absolute; inset: 0; display: none; overflow-y: auto; padding: clamp(24px, 5vh, 56px) clamp(24px, 7vw, 96px); }
+body.deck .slide.current { display: flex; flex-direction: column; justify-content: center; }
+body.deck .slide:focus { outline: none; }
+body.deck .slide > * { width: 100%; max-width: 1040px; margin-inline: auto; }
+body.deck .slide > * + * { margin-top: clamp(14px, 2.4vh, 26px); }
+body.deck .slide.backup .eyebrow { color: var(--muted); }
+@media (prefers-reduced-motion: no-preference) {
+  body.deck .slide.current > * { animation: kit-rise 320ms ease both; }
+  @keyframes kit-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+}
+.progress { height: 3px; background: var(--rule); flex: none; }
+.progress > div { height: 100%; background: var(--accent); width: 0; transition: width 240ms ease; }
+.bar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px clamp(24px, 7vw, 96px); border-top: 1px solid var(--rule); font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.bar .nav { display: flex; gap: 8px; align-items: center; font-variant-numeric: tabular-nums; }
+.bar button { font: inherit; color: var(--ink); background: var(--raised); border: 1px solid var(--rule); border-radius: 4px; padding: 3px 12px; cursor: pointer; }
+.bar button:hover { border-color: var(--accent); color: var(--accent); }
+
+@media (max-width: 760px) {
+  .bar .keys { display: none; }
+}
+@media print {
+  body.deck { height: auto; overflow: visible; display: block; }
+  body.deck .slide { position: static; display: block; break-after: page; }
+  .progress, .bar { display: none; }
+}
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+// html-kit prototype — page behaviour. Pages never carry their own <script>.
+// - wraps every <table> in a keyboard-scrollable box
+// - adds the shared arrowhead marker for <svg class="diagram">; records its viewBox width (--vbw) for doc sizing
+// - loads Mermaid (only if the page has <pre class="mermaid">), themed to light/dark;
+//   on body.doc each diagram keeps a min width (readable labels) and scrolls in its box
+// - body.deck: builds progress bar + footer nav; arrow/space/PageUp/PageDown/Home/End;
+//   #N in the URL opens slide N; .slide.backup slides sit outside the main count
+(function () {
+  const MERMAID = 'https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js';
+
+  document.querySelectorAll('table').forEach((t) => {
+    if (t.parentElement.classList.contains('table-wrap')) return;
+    const w = document.createElement('div');
+    w.className = 'table-wrap';
+    w.tabIndex = 0;
+    t.replaceWith(w);
+    w.appendChild(t);
+  });
+
+  // One shared arrowhead for every <svg class="diagram">; it takes the colour of the line it ends.
+  if (document.querySelector('svg.diagram')) {
+    document.body.insertAdjacentHTML('afterbegin',
+      '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><marker id="kit-arrow" ' +
+      'viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" ' +
+      'orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z"/></marker></svg>');
+    // Docs size each diagram from its viewBox width (kit.css: body.doc figure > svg.diagram).
+    document.querySelectorAll('svg.diagram').forEach((svg) => {
+      const w = svg.viewBox.baseVal && svg.viewBox.baseVal.width;
+      if (w) svg.style.setProperty('--vbw', w);
+      svg.toggleAttribute('data-wide', w > 600);
+    });
+  }
+
+  if (document.querySelector('pre.mermaid')) {
+    const s = document.createElement('script');
+    s.src = MERMAID;
+    s.onload = () => {
+      const css = getComputedStyle(document.documentElement);
+      const v = (n) => css.getPropertyValue(n).trim();
+      const dark = css.colorScheme === 'dark';
+      window.mermaid.initialize({
+        startOnLoad: false,
+        theme: 'base',
+        themeVariables: {
+          darkMode: dark,
+          background: v('--paper'),
+          primaryColor: v('--raised'),
+          primaryBorderColor: v('--ink'),
+          primaryTextColor: v('--ink'),
+          lineColor: v('--ink'),
+          secondaryColor: v('--ok-bg'),
+          tertiaryColor: v('--paper'),
+          edgeLabelBackground: v('--paper'),
+          fontFamily: v('--display'),
+          fontSize: '16px',
+        },
+      });
+      // Mermaid can't measure hidden slides; render them all visible, then restore.
+      document.body.classList.add('kit-measuring');
+      window.mermaid.run({ querySelector: 'pre.mermaid' }).finally(() => {
+        document.body.classList.remove('kit-measuring');
+        // Docs: never shrink a diagram below ~14px labels (16px font × 0.875); its box scrolls instead.
+        if (!document.body.classList.contains('doc')) return;
+        document.querySelectorAll('pre.mermaid svg').forEach((svg) => {
+          const w = parseFloat(svg.style.maxWidth);
+          if (w) svg.style.minWidth = Math.round(w * 0.875) + 'px';
+        });
+      });
+    };
+    document.head.appendChild(s);
+    const st = document.createElement('style');
+    st.textContent = 'body.kit-measuring .slide{display:block!important;visibility:hidden}body.kit-measuring .slide.current{visibility:visible}';
+    document.head.appendChild(st);
+  }
+
+  if (!document.body.classList.contains('deck')) return;
+
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const main = slides.filter((s) => !s.classList.contains('backup')).length;
+  const title = document.title;
+
+  const progress = document.createElement('div');
+  progress.className = 'progress';
+  progress.innerHTML = '<div></div>';
+  document.body.prepend(progress);
+
+  const bar = document.createElement('footer');
+  bar.className = 'bar';
+  bar.innerHTML =
+    '<span></span><span class="keys">← → to navigate</span>' +
+    '<span class="nav"><button aria-label="Previous slide">←</button>' +
+    '<span class="count"></span><button aria-label="Next slide">→</button></span>';
+  bar.firstChild.textContent = title;
+  document.body.appendChild(bar);
+  const [prev, next] = bar.querySelectorAll('button');
+  const count = bar.querySelector('.count');
+
+  let i = 0;
+  slides.forEach((s) => { s.tabIndex = -1; });
+
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, j) => s.classList.toggle('current', j === i));
+    count.textContent = i < main
+      ? `${i + 1} / ${main}`
+      : `backup ${i + 1 - main} / ${slides.length - main}`;
+    progress.firstChild.style.width = (Math.min(i + 1, main) / main) * 100 + '%';
+    history.replaceState?.(null, '', '#' + (i + 1));
+    slides[i].focus({ preventScroll: true });
+  }
+
+  prev.addEventListener('click', () => show(i - 1));
+  next.addEventListener('click', () => show(i + 1));
+  document.addEventListener('keydown', (e) => {
+    if (e.target instanceof Element && e.target.closest('.table-wrap')) return;
+    const k = e.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'PageDown') show(i + 1);
+    else if (k === 'ArrowLeft' || k === 'PageUp') show(i - 1);
+    else if (k === 'Home') show(0);
+    else if (k === 'End') show(slides.length - 1);
+    else return;
+    e.preventDefault();
+  });
+
+  const h = parseInt(location.hash.slice(1), 10);
+  show(Number.isFinite(h) ? h - 1 : 0);
+})();
+
+});
+</script>
+</head>
+<body class="doc">
+<main>
+<p class="eyebrow">Design doc · work/remote-ide-access · proven by hand on the iPad, not yet built</p>
+<h1>Type <code>rcode .</code> in a host terminal, open the folder in VS Code in Safari on the iPad</h1>
+<p class="lede">One computer (the host) runs VS Code's own web server and your terminals. Your other devices on the same private Tailscale network open it in a browser. Nothing is reachable from the public internet, and nothing passes through a Microsoft relay. A hand test on 2026-12-06 showed the whole path working from iPad Safari. This page says how it works, what it cannot do, and how to build it.</p>
+
+<nav class="toc"><ol>
+<li><a href="#summary">One-page summary</a></li>
+<li><a href="#glossary">Glossary</a></li>
+<li><a href="#flow">The main flow: <code>rcode .</code></a></li>
+<li><a href="#topology">What runs where</a></li>
+<li><a href="#sequence">What happens on a connection</a></li>
+<li><a href="#token">The connection token</a></li>
+<li><a href="#owner">Who owns the server process</a></li>
+<li><a href="#sleep">Sleep, reboot and other limits</a></li>
+<li><a href="#settings">Extensions and settings</a></li>
+<li><a href="#terminals">Terminals: VS Code's and Rex's</a></li>
+<li><a href="#security">Trust boundaries</a></li>
+<li><a href="#interface">Script, files and undo</a></li>
+<li><a href="#platforms">Linux and Windows hosts</a></li>
+<li><a href="#tests">Test plan</a></li>
+<li><a href="#related">Relation to ide-supervised-sessions</a></li>
+<li><a href="#questions">Open questions for the user</a></li>
+<li><a href="#plan">Implementation plan</a></li>
+<li><a href="#unverified">What is not verified</a></li>
+<li><a href="#sources">Sources</a></li>
+</ol></nav>
+
+<section id="summary">
+<h2>One-page summary</h2>
+<p><b>What you get.</b> In a terminal on the host (usually seen from the iPad's Rex app), you type <code>rcode .</code> (no <code>&amp;</code> needed; it returns at once). It prints the folder's address and copies it. You switch to Safari and open it: files, editor, integrated terminal, extensions, Copilot.</p>
+
+<ol class="points">
+<li><b>One always-on server.</b> <code>code serve-web</code> runs on the host, listening on <code>127.0.0.1</code> only. The operating system's service manager starts it when you log in and restarts it if it dies. Closing the Rex app or desktop VS Code does not affect it.</li>
+<li><b>One private door.</b> <code>tailscale serve</code> publishes that server as <code>https://&lt;host&gt;.&lt;tailnet&gt;.ts.net</code> to devices on your tailnet only. The design never runs <code>tailscale funnel</code> or <code>code tunnel</code>.</li>
+<li><b>One lock on the door.</b> The server keeps its connection token. Each client device opens a one-time pairing link; after that a cookie signs it in for 30 days, renewed on every visit.</li>
+<li><b>One short command.</b> <code>rcode [folder]</code> checks the server, builds the folder's address and hands it to you.</li>
+<li><b>Safari is where VS Code lives; Rex is where terminals live.</b> Rex delivers a link at most. It does not carry the VS Code connection. VS Code's own web terminals are fine for quick commands but are thrown away after about an hour without a connected browser; Rex sessions keep running.</li>
+</ol>
+
+<div class="callout">
+<h3>Proven on the iPad, 2026-12-06</h3>
+<ul>
+<li>VS Code loaded in Safari through the Tailscale HTTPS address, in the folder named in the link.</li>
+<li>The pairing link signed the iPad in and the cookie was kept.</li>
+<li>The terminal worked and stayed connected.</li>
+<li>Copilot's GitHub sign-in completed. It leaves one extra sign-in tab that you close by hand.</li>
+<li>HTTPS certificates are on; you accepted that the host's name is now in a public certificate log.</li>
+</ul>
+</div>
+
+<div class="callout">
+<h3>Limits to know</h3>
+<ul>
+<li><b><code>rex open</code> on the iPad does not open Safari.</b> It opens a browser inside the Rex app. The editor and terminal work there, but sign-in pop-ups do not: the page stays blank, and closing it closes the browser. The likely cause is that it has no tabs, so anything VS Code opens as a second page fails. So <code>rcode</code> targets Safari and does not use <code>rex open</code> by default.</li>
+<li><b>Rex's localhost forwarding cannot hold VS Code in Safari.</b> iOS suspends Rex in the background and the connection dies after about 40 seconds.</li>
+<li><b>A closed MacBook lid stops everything.</b> <code>caffeinate</code> cannot prevent that. The Mac mini is the natural always-on host. See <a href="#sleep">Sleep</a>.</li>
+<li><b>After a reboot someone must log in at the host.</b> FileVault is on, and both the Tailscale app and the server start only after login.</li>
+<li><b>The web VS Code starts bare.</b> It has its own extensions and settings, separate from desktop VS Code. Settings Sync is the fix.</li>
+<li><b>Plain <code>code .</code> is not reused.</b> It keeps opening desktop VS Code. Redirecting it is possible but fragile; see <a href="#flow">the main flow</a>.</li>
+</ul>
+</div>
+<p class="note">Tags used below: <span class="tag ok">checked</span> seen working on these devices, or quoted from the vendor's docs or source; <span class="tag warn">unverified</span> expected but not yet seen working; <span class="tag bad">risk</span> a known report that it may fail. Live results are recorded in <code>findings.md</code> beside this file.</p>
+</section>
+
+<section id="glossary">
+<h2>Glossary</h2>
+<table>
+<thead><tr><th>Term</th><th>Meaning here</th></tr></thead>
+<tbody>
+<tr><td>Host</td><td>The computer that holds the code and runs VS Code's server and the terminals. First host: the MacBook <code>kashifs-m5max</code>.</td></tr>
+<tr><td>Client</td><td>A device you work from: the iPad (Safari), another Mac.</td></tr>
+<tr><td>Tailnet</td><td>Your private Tailscale network. Devices in it reach each other over encrypted links, by name.</td></tr>
+<tr><td><code>code serve-web</code></td><td>A command in the VS Code CLI that serves the full VS Code editor to a browser. The editor's back end (files, terminals, extensions) runs on the host.</td></tr>
+<tr><td><code>tailscale serve</code></td><td>Tailscale's built-in HTTPS front door. It accepts connections from the tailnet and passes them to a port on <code>127.0.0.1</code>.</td></tr>
+<tr><td>Funnel</td><td>The Tailscale feature that opens a service to the public internet. Never used here.</td></tr>
+<tr><td>Loopback, <code>127.0.0.1</code></td><td>An address only programs on the same computer can reach.</td></tr>
+<tr><td>Connection token</td><td>A long random secret the VS Code server demands on every request.</td></tr>
+<tr><td>Pairing link</td><td>The host's address with the token attached (<code>?tkn=…</code>). Opened once per client device.</td></tr>
+<tr><td>Rex</td><td>Superlogical's terminal multiplexer. A Rex server on the host runs your shells; Rex apps (Mac, iPad) attach to them.</td></tr>
+<tr><td>Service manager</td><td>The part of the operating system that starts and restarts background programs: launchd on macOS, systemd on Linux.</td></tr>
+<tr><td><code>rcode</code></td><td>The short command this design adds. It is <code>scripts/remote-ide.sh open</code>.</td></tr>
+</tbody>
+</table>
+</section>
+
+<section id="flow">
+<h2>The main flow: <code>rcode .</code></h2>
+<p>The usual case: you are on the iPad. The Rex app shows a terminal on the host, and you type there. The iPad is both the device that runs <code>rcode</code> and the device that should open the result, in Safari.</p>
+<figure>
+<svg class="diagram" viewBox="0 0 600 230" role="img" aria-label="Flow: 1, you type rcode dot in a host terminal, usually from the Rex app on the iPad. 2, the script checks the server and builds the folder URL. 3, it prints the address, without the token, and copies it. 4, you switch to Safari on the iPad and paste it, or use a bookmark. 5, VS Code web shows the folder. A side branch from step 2: rex open is optional and lands in the Rex in-app browser, not Safari.">
+<rect x="10" y="10" width="180" height="70" rx="5"/>
+<text x="100" y="34">1. rcode .</text>
+<text class="small" x="100" y="58">typed on the iPad</text>
+<rect x="210" y="10" width="180" height="70" rx="5"/>
+<text x="300" y="34">2. Check server</text>
+<text class="small" x="300" y="58">build folder URL</text>
+<rect x="410" y="10" width="180" height="70" rx="5"/>
+<text x="500" y="34">3. Print + copy</text>
+<text class="small" x="500" y="58">address, no token</text>
+<rect class="ok" x="410" y="150" width="180" height="70" rx="5"/>
+<text x="500" y="174">4. Safari on iPad</text>
+<text class="small" x="500" y="198">paste or bookmark</text>
+<rect class="ok" x="210" y="150" width="180" height="70" rx="5"/>
+<text x="300" y="174">5. VS Code web</text>
+<text class="small" x="300" y="198">folder is open</text>
+<rect class="warn dash" x="10" y="150" width="180" height="70" rx="5"/>
+<text x="100" y="174">Or: rex open</text>
+<text class="small" x="100" y="198">Rex in-app browser</text>
+<line class="arrow" x1="190" y1="45" x2="209" y2="45"/>
+<line class="arrow" x1="390" y1="45" x2="409" y2="45"/>
+<line class="arrow" x1="500" y1="80" x2="500" y2="149"/>
+<line class="arrow" x1="410" y1="185" x2="391" y2="185"/>
+<path class="arrow dash warn" d="M 250 80 C 250 120, 100 110, 100 149"/>
+</svg>
+<figcaption>Steps 1–3 run on the host; 4–5 happen in Safari. The amber branch is optional: it is quicker, but it ends in Rex's own browser, where sign-in pop-ups break.</figcaption>
+</figure>
+
+<h3>What <code>rcode</code> does</h3>
+<ol>
+<li>Turns the folder into an absolute path and checks it exists.</li>
+<li>Asks the server's health on loopback. If it is down, starts it through the service manager (the same step as <code>up</code>). If it was never set up, stops and says to run <code>scripts/remote-ide.sh up</code>.</li>
+<li>Builds <code>https://&lt;host&gt;.&lt;tailnet&gt;.ts.net/?folder=&lt;percent-encoded absolute path&gt;</code>. <span class="tag ok">checked</span> on the iPad: <code>?folder=</code> opens that folder.</li>
+<li>Prints the address and copies it: to the host's clipboard, and to the clipboard of the device showing the terminal by the standard terminal copy sequence (OSC 52). <span class="tag warn">unverified</span> that the Rex iPad app accepts that sequence.</li>
+<li>With <code>--rex</code>, or <code>REMOTE_IDE_DELIVER=rex</code>, also runs <code>rex open &lt;url&gt;</code>. With <code>--qr</code>, also shows a QR code if <code>qrencode</code> is installed.</li>
+</ol>
+
+<h3>What the live test showed about Rex as the carrier</h3>
+<table>
+<thead><tr><th>Tried on the iPad</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td><code>rex open &lt;url&gt;</code> from the Rex app</td><td><span class="tag ok">checked</span> Opens a browser inside the Rex app, not Safari.</td></tr>
+<tr><td>VS Code in that in-app browser</td><td><span class="tag ok">checked</span> Editor and terminal work. <span class="tag bad">broken</span> Sign-in pop-ups (GitHub, Copilot): the page stays blank, and closing it closes the browser.</td></tr>
+<tr><td>VS Code in Safari through Rex's localhost forwarding</td><td><span class="tag bad">broken</span> Loads, then the server logs a disconnect about 40 seconds later and no terminal starts. iOS suspends Rex in the background and the forward dies with it.</td></tr>
+<tr><td>The token cookie over <code>http://localhost</code> in Safari</td><td><span class="tag bad">broken</span> Safari did not send the cookie back, so the next request was refused. Cause not found. Over the HTTPS tailnet name the cookie is kept.</td></tr>
+<tr><td>VS Code in Safari through the Tailscale HTTPS address</td><td><span class="tag ok">checked</span> Everything worked.</td></tr>
+</tbody>
+</table>
+<p><b>Probable cause of the sign-in failure</b> (your observation, <span class="tag warn">unverified</span>): Rex's in-app browser seems to have no tabs. When VS Code opens a sign-in page, that page takes over the only view instead of opening beside VS Code. That would explain both symptoms: the page stays blank, and closing it closes the whole browser. If so, the limit is wider than sign-in: anything VS Code opens as a second page will fail there, such as extension links, "open in browser" previews and documentation links. That is why real Safari is the target and the in-app browser is ranked low below.</p>
+<p class="callout"><b>Decision (recorded in <code>decisions.md</code>):</b> Safari reaches VS Code through Tailscale HTTPS only. Rex may deliver a link; it never carries the connection.</p>
+
+<h3>Getting from <code>rcode</code> to Safari, ranked</h3>
+<table>
+<thead><tr><th>Rank</th><th>Way</th><th>Taps</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><b>Copy, switch to Safari, paste</b></td><td>3</td><td>Works from anywhere if the copy reaches the iPad's clipboard. <span class="tag warn">unverified</span> for the Rex iPad app; if it does not, select the printed address in the terminal and copy it by hand. The v1 default.</td></tr>
+<tr><td>2</td><td><b><code>rex open</code>, then "Open in Safari"</b></td><td>1–2</td><td>Would be the fewest taps. <span class="tag warn">unverified</span> that Rex's in-app browser has such a button. If it does, this becomes the default.</td></tr>
+<tr><td>3</td><td><b>Safari bookmark to the host, then Open Recent</b></td><td>3</td><td>Needs no command at all once a folder has been opened on this iPad. Bookmark the plain address (or add it to the Home Screen); it opens the default folder, and File → Open Recent lists the others.</td></tr>
+<tr><td>4</td><td><b>Bookmark that follows <code>rcode</code></b></td><td>1</td><td>The server's default folder is a link that <code>rcode</code> re-points, so one bookmark always opens the last folder named. Side effects: VS Code sees every project under the same path, so open editors, trust and per-folder state would be shared between projects. <span class="tag warn">unverified</span>; not in v1.</td></tr>
+<tr><td>5</td><td><b>Stay in Rex's in-app browser</b></td><td>0</td><td><code>rcode --rex</code>. Fine for a quick edit of a file. Nothing that opens a second page works (sign-in, extension links, previews), probably because that browser has a single view. It also needs its own pairing.</td></tr>
+<tr><td>6</td><td><b>Handoff, Universal Clipboard, QR code</b></td><td>1–2</td><td>Only when you are sitting at the host with the iPad beside you. They do not help when the iPad is the device you typed on.</td></tr>
+</tbody>
+</table>
+
+<h3>Why not plain <code>code .</code></h3>
+<p>Plain <code>code .</code> opens a desktop VS Code window on the host and has no option to do otherwise. Keeping the exact keystrokes means putting a shell function named <code>code</code> in front of the real one. That is fragile, and this design does not do it by default:</p>
+<ul>
+<li>The real <code>code</code> does many other jobs (<code>code --wait</code> as the git editor, <code>code --diff</code>, <code>code chat</code>, installing extensions). A wrapper must pass all of them through untouched, now and after every VS Code update.</li>
+<li>The wrapper cannot know where you are. A Rex terminal can be shown by the Mac app and the iPad app at once, so "am I remote?" has no reliable answer. Sitting at the host, <code>code .</code> would stop opening desktop VS Code.</li>
+<li>Agents and scripts on the host also call <code>code</code>.</li>
+</ul>
+<ul class="rows">
+<li class="ok"><span class="tag ok">1 · recommended</span> <span><code>rcode .</code>, one extra letter, a separate command. Desktop <code>code</code> is untouched.</span> <b>Build in v1</b></li>
+<li class="warn"><span class="tag warn">2 · opt-in</span> <span>A <code>code</code> shell function that redirects only the one-argument, existing-folder form to <code>rcode</code> when <code>REMOTE_IDE_CODE_SHIM=1</code> is set in that shell, and calls the real <code>code</code> for everything else.</span> <b>Document, do not install</b></li>
+</ul>
+<p class="note">Inside a VS Code web terminal, the <code>code</code> command is VS Code's own remote helper and should open a folder in the browser client by itself. <span class="tag warn">unverified</span> for serve-web on iPad.</p>
+</section>
+
+<section id="topology">
+<h2>What runs where</h2>
+<figure>
+<svg class="diagram" viewBox="0 0 600 390" role="img" aria-label="Topology. Clients, the iPad and another Mac, run a browser and the Rex app. The host Mac runs four things: tailscaled, which accepts HTTPS on port 443 on the tailnet address only; code serve-web on 127.0.0.1 port 18000 with a token; the editor, files and VS Code terminals running as your user; and the Rex server holding long-lived sessions and agents. The browser connects by HTTPS to tailscaled, which passes requests over loopback to serve-web. The Rex app connects to the Rex server over the tailnet or ssh. VS Code terminals can call the rex command line.">
+<rect x="10" y="10" width="150" height="370" rx="5"/>
+<text x="85" y="28">Clients</text>
+<text class="small" x="85" y="45">iPad, a Mac</text>
+<rect x="20" y="60" width="130" height="40" rx="5"/>
+<text x="85" y="80">Browser</text>
+<rect class="info" x="20" y="306" width="130" height="44" rx="5"/>
+<text x="85" y="328">Rex app</text>
+<rect x="250" y="10" width="340" height="370" rx="5"/>
+<text x="420" y="28">Host Mac</text>
+<rect x="270" y="48" width="300" height="56" rx="5"/>
+<text x="420" y="66">tailscaled</text>
+<text class="small" x="420" y="88">HTTPS :443, tailnet only</text>
+<rect class="ok" x="270" y="134" width="300" height="56" rx="5"/>
+<text x="420" y="152">code serve-web</text>
+<text class="small" x="420" y="174">127.0.0.1:18000 + token</text>
+<rect x="270" y="220" width="300" height="56" rx="5"/>
+<text x="420" y="238">Editor, files, VS Code terminals</text>
+<text class="small" x="420" y="260">run as your user</text>
+<rect class="info" x="270" y="300" width="300" height="56" rx="5"/>
+<text x="420" y="318">Rex server</text>
+<text class="small" x="420" y="340">long-lived sessions, agents</text>
+<line class="arrow ok" x1="150" y1="80" x2="269" y2="80"/>
+<text class="small" x="205" y="66">HTTPS</text>
+<line class="arrow" x1="350" y1="104" x2="350" y2="133"/>
+<text class="small" x="470" y="119">http, loopback</text>
+<line class="arrow" x1="350" y1="190" x2="350" y2="219"/>
+<line class="arrow dash" x1="350" y1="276" x2="350" y2="299"/>
+<text class="small" x="430" y="288">rex CLI</text>
+<line class="arrow dash info" x1="150" y1="328" x2="269" y2="328"/>
+<text class="small" x="205" y="312">tailnet</text>
+<text class="small" x="205" y="345">or ssh</text>
+</svg>
+<figcaption>Two separate paths. Green: the browser reaches VS Code through Tailscale's HTTPS door. Blue: the Rex app reaches the Rex server directly; it does not go through VS Code.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Piece</th><th>Listens on</th><th>Started by</th></tr></thead>
+<tbody>
+<tr><td><code>code serve-web</code></td><td><code>127.0.0.1:18000</code> only</td><td>launchd user agent that this feature installs</td></tr>
+<tr><td><code>tailscale serve</code> rule</td><td>port 443 on the host's tailnet address, HTTPS</td><td>Tailscale itself; the rule is saved and returns after a restart</td></tr>
+<tr><td>Rex server</td><td>a Unix socket; optionally its own tailnet address</td><td>The Rex app's own launchd job (already running on this Mac)</td></tr>
+<tr><td>sshd (macOS Remote Login)</td><td>port 22 (already enabled on this Mac)</td><td>macOS</td></tr>
+</tbody>
+</table>
+<p class="note">Port 18000 instead of VS Code's default 8000: dev servers you start inside the IDE (Django, <code>python -m http.server</code>) default to 8000 and would collide. The port is configurable.</p>
+</section>
+
+<section id="sequence">
+<h2>What happens on a connection</h2>
+<figure>
+<svg class="diagram" viewBox="0 0 600 420" role="img" aria-label="Sequence. The iPad's Safari opens a TLS connection to tailscaled on port 443. tailscaled forwards plain http over loopback to serve-web. serve-web checks the token or cookie and returns the page with a cookie. Safari then opens a WebSocket through the same route. serve-web starts a terminal in a shell and terminal output streams back to Safari. Separately, the Rex app on the iPad connects straight to the Rex server on the host and shows the live session; that path does not touch tailscale serve or serve-web.">
+<rect x="10" y="10" width="130" height="36" rx="5"/><text x="75" y="28">iPad</text>
+<rect x="160" y="10" width="130" height="36" rx="5"/><text x="225" y="28">tailscaled</text>
+<rect x="310" y="10" width="130" height="36" rx="5"/><text x="375" y="28">serve-web</text>
+<rect x="460" y="10" width="130" height="36" rx="5"/><text x="525" y="28">Shells, Rex</text>
+<line class="dash" x1="75" y1="46" x2="75" y2="410"/>
+<line class="dash" x1="225" y1="46" x2="225" y2="325"/>
+<line class="dash" x1="375" y1="46" x2="375" y2="325"/>
+<line class="dash" x1="525" y1="46" x2="525" y2="410"/>
+<text class="small" x="150" y="68">TLS on :443</text>
+<line class="arrow ok" x1="75" y1="80" x2="224" y2="80"/>
+<text class="small" x="300" y="103">http loopback</text>
+<line class="arrow" x1="225" y1="115" x2="374" y2="115"/>
+<rect x="310" y="130" width="130" height="30" rx="5"/>
+<text class="small" x="375" y="145">token/cookie?</text>
+<text class="small" x="150" y="183">page + cookie</text>
+<line class="arrow dash" x1="375" y1="195" x2="76" y2="195"/>
+<text class="small" x="150" y="223">WebSocket</text>
+<line class="arrow ok" x1="75" y1="235" x2="374" y2="235"/>
+<text class="small" x="450" y="258">start terminal</text>
+<line class="arrow" x1="375" y1="270" x2="524" y2="270"/>
+<text class="small" x="450" y="298">terminal output</text>
+<line class="arrow dash" x1="525" y1="310" x2="76" y2="310"/>
+<text class="small info" x="300" y="353">Rex app to Rex server, direct</text>
+<line class="arrow info" x1="75" y1="365" x2="524" y2="365"/>
+<text class="small info" x="300" y="388">live session</text>
+<line class="arrow dash info" x1="525" y1="400" x2="76" y2="400"/>
+</svg>
+<figcaption>Top: the VS Code path. Tailscale ends the HTTPS connection on the host and passes plain HTTP over loopback; VS Code checks the token or cookie before serving anything. Bottom, in blue: the Rex app's own path to the Rex server.</figcaption>
+</figure>
+<ul>
+<li><span class="tag ok">checked</span> <code>tailscale serve</code> proxies only to <code>http://127.0.0.1</code>, so the server never needs to listen on any other address.</li>
+<li><span class="tag ok">checked</span> The browser must be on HTTPS: the VS Code web client needs the browser's secure-context features (web crypto, service workers for webviews). Microsoft's release note for serve-web says to put a TLS reverse proxy in front for any non-localhost use.</li>
+<li><span class="tag ok">checked</span> Two bug reports suggested this route might fail (WebSockets through <code>tailscale serve</code>, and a blank page behind an HTTPS proxy). Neither happened: on the iPad the page loaded and the terminal stayed connected in the plain <code>--https=443</code> mode. No fallback mode is built.</li>
+<li><span class="tag ok">checked</span> From the host: no token gives 403, the token gives 302.</li>
+</ul>
+</section>
+
+<section id="token">
+<h2>The connection token</h2>
+<p class="callout"><b>Decision: keep the token.</b> The server always runs with <code>--connection-token-file</code>. The script never passes <code>--without-connection-token</code>, and a test asserts that.</p>
+<p>Without a token, anything on the host that can reach <code>127.0.0.1:18000</code> gets a shell as you: another user account, a sandboxed app, or a web page in the host's browser making requests to localhost. The token also covers a tailnet that later gains a shared device or a second member.</p>
+<table>
+<thead><tr><th>Question</th><th>Answer</th></tr></thead>
+<tbody>
+<tr><td>Where is it stored?</td><td><code>~/.config/remote-ide/connection-token</code>, file mode 600, folder mode 700. Outside every workspace, never in a tracked file.</td></tr>
+<tr><td>Why a file and not the keychain?</td><td>The server reads the token from a file path. Taking it from the keychain means writing it to a file or onto the command line anyway, and a command line is visible to every user in <code>ps</code>. A keychain entry also adds no protection against programs running as you, which can already open a shell. The repo rule allows "the OS keychain or outside the workspace"; this is the second.</td></tr>
+<tr><td>What is it?</td><td>64 hex characters from <code>/dev/urandom</code>. VS Code accepts only <code>0-9 a-z A-Z _ -</code>.</td></tr>
+<tr><td>How does a client get it?</td><td>Once per device: <code>scripts/remote-ide.sh url --with-token</code> prints the pairing link <code>https://&lt;host&gt;…/?tkn=&lt;token&gt;</code>. Open it on the client, in Safari. Pass it by AirDrop or Universal Clipboard, not by a chat or mail service. A folder can ride along (<code>url --with-token &lt;folder&gt;</code>): <span class="tag ok">checked</span> the server removes <code>tkn</code> from the address and keeps <code>folder</code>.</td></tr>
+<tr><td>And after that?</td><td><span class="tag ok">checked</span> The server sets a cookie, <code>vscode-tkn</code>, valid 30 days and renewed on every signed-in response. Bookmark the plain address without the token. Every address <code>rcode</code> prints is token-free, so it is safe in scrollback, the clipboard and a QR code.</td></tr>
+<tr><td>When does the cookie not count?</td><td><span class="tag ok">checked</span> The server ignores the cookie when the browser says the request came from another website. Typing or pasting the address and bookmarks are fine.</td></tr>
+<tr><td>Is the cookie reliable everywhere?</td><td>Over the HTTPS tailnet name, yes: <span class="tag ok">checked</span> in iPad Safari. Over <code>http://localhost</code> (through Rex's forwarding) Safari did not send it back, so that route is not supported. Each browser pairs separately: Safari, Rex's in-app browser and a Home Screen icon do not share cookies. <span class="tag warn">unverified</span> for the last two.</td></tr>
+<tr><td>How do I lock a lost device out?</td><td><code>scripts/remote-ide.sh rotate-token</code> writes a new token and restarts the server. Every client pairs again. Also remove the device from the tailnet.</td></tr>
+<tr><td>Does the token leak into logs?</td><td>Yes, once: the server prints its address with the token at start. The log file is therefore mode 600 in a mode 700 folder, and <code>logs</code> hides the token when printing.</td></tr>
+</tbody>
+</table>
+<h3>Tailscale's own identity options, weighed</h3>
+<ul>
+<li><b>Identity headers.</b> <code>tailscale serve</code> adds <code>Tailscale-User-Login</code> to each request. VS Code does not read it, so it cannot replace the token. Enforcing it would mean writing our own proxy in between. Rejected: more code, same result on a one-person tailnet.</li>
+<li><b>Access rules.</b> Tailscale's access rules apply to Serve like any service. A device shared into the tailnet can reach Serve unless a rule says otherwise. On a tailnet where every device is yours, the default is fine. The runbook shows the one rule that limits the host's port 443 to its owner, as an optional extra.</li>
+<li><b>Funnel.</b> Off by default. <code>doctor</code> fails if Funnel is on for this port.</li>
+</ul>
+</section>
+
+<section id="owner">
+<h2>Who owns the server process</h2>
+<p class="callout"><b>Decision: the service manager owns it, and only the service manager.</b> launchd on macOS, <code>systemd --user</code> on Linux. Rex never runs the server.</p>
+<table>
+<thead><tr><th></th><th>Service manager (chosen)</th><th>A Rex terminal</th></tr></thead>
+<tbody>
+<tr><td>Starts at login</td><td>Yes</td><td>No. After a restart Rex brings back the layout and a shell, not the command.</td></tr>
+<tr><td>Restarts after a crash</td><td>Yes</td><td>No</td></tr>
+<tr><td>Works without Rex</td><td>Yes. People who download the template may not have Rex.</td><td>No</td></tr>
+<tr><td>Survives closing the Rex app</td><td>Yes, unrelated</td><td>Probably, but tied to Rex's own lifetime</td></tr>
+<tr><td>You can watch its output</td><td>Through <code>remote-ide.sh logs -f</code></td><td>Directly</td></tr>
+</tbody>
+</table>
+<p><b>How Rex is used instead.</b> If you like seeing the server in Rex, open a terminal that follows the log: <code>rex run --label remote-ide -- scripts/remote-ide.sh logs -f</code>. It reads; it owns nothing. Closing it changes nothing.</p>
+<p><b>How the two are kept from fighting.</b> <code>up</code> looks at who holds the port. If our agent holds it, <code>up</code> does nothing. If anything else holds it (a server you started by hand in a terminal), <code>up</code> stops, names the process, and changes nothing.</p>
+
+<figure>
+<svg class="diagram" viewBox="0 0 600 322" role="img" aria-label="Ownership tree. Logging in to the host starts three things. One: the launchd agent, which runs serve-web together with caffeinate, which in turn runs the VS Code terminals; those terminals end after one hour with no browser connected. Two: the Tailscale app, which holds the saved Serve rule for port 443 and brings it back by itself. Three: the Rex server, which holds Rex sessions that survive closing the Rex app.">
+<rect x="180" y="10" width="240" height="36" rx="18"/>
+<text x="300" y="28">You log in to the host</text>
+<rect class="ok" x="10" y="80" width="180" height="40" rx="5"/>
+<text x="100" y="100">launchd agent</text>
+<rect x="210" y="80" width="180" height="40" rx="5"/>
+<text x="300" y="100">Tailscale app</text>
+<rect class="info" x="410" y="80" width="180" height="40" rx="5"/>
+<text x="500" y="100">Rex server</text>
+<rect class="ok" x="10" y="160" width="180" height="56" rx="5"/>
+<text x="100" y="178">serve-web</text>
+<text class="small" x="100" y="200">with caffeinate</text>
+<rect x="210" y="160" width="180" height="56" rx="5"/>
+<text x="300" y="178">Serve rule :443</text>
+<text class="small" x="300" y="200">saved, comes back</text>
+<rect class="info" x="410" y="160" width="180" height="56" rx="5"/>
+<text x="500" y="178">Rex sessions</text>
+<text class="small" x="500" y="200">survive app close</text>
+<rect class="warn" x="10" y="256" width="180" height="56" rx="5"/>
+<text x="100" y="274">VS Code terminals</text>
+<text class="small" x="100" y="296">end after 1h idle</text>
+<path class="arrow" d="M 240 46 C 200 60, 120 60, 101 79"/>
+<line class="arrow" x1="300" y1="46" x2="300" y2="79"/>
+<path class="arrow" d="M 360 46 C 400 60, 480 60, 499 79"/>
+<line class="arrow" x1="100" y1="120" x2="100" y2="159"/>
+<line class="arrow" x1="300" y1="120" x2="300" y2="159"/>
+<line class="arrow" x1="500" y1="120" x2="500" y2="159"/>
+<line class="arrow" x1="100" y1="216" x2="100" y2="255"/>
+</svg>
+<figcaption>What starts what. Green is what this feature installs. Each column has one owner; nothing in one column starts or stops anything in another.</figcaption>
+</figure>
+
+<table>
+<thead><tr><th>Event on the host</th><th>VS Code in the browser</th><th>Rex sessions</th></tr></thead>
+<tbody>
+<tr><td>Close the Rex app</td><td>Keeps working</td><td>Keep running <span class="tag warn">unverified</span> for a full Quit on macOS; Rex's docs say the server "keeps running when no app is connected", and on this Mac the server is its own launchd job</td></tr>
+<tr><td>Quit desktop VS Code</td><td>Keeps working <span class="tag warn">unverified</span> (the two did run side by side in the test)</td><td>Keep running</td></tr>
+<tr><td>Server crashes</td><td>Restarted in seconds; open terminals are lost</td><td>Keep running</td></tr>
+<tr><td>No browser connected for 1 hour</td><td><span class="tag ok">checked</span> VS Code shuts its inner server down; terminals and running tasks end. The next visit starts a fresh one.</td><td>Keep running</td></tr>
+<tr><td>Host sleeps</td><td>Unreachable until it wakes; then resumes</td><td>Paused, then resume</td></tr>
+<tr><td>Log out</td><td>Stops</td><td>Stop</td></tr>
+<tr><td>Reboot</td><td>Back after you log in at the host</td><td>Layout back; programs restart only where Rex can resume them (Claude Code yes)</td></tr>
+<tr><td>VS Code update</td><td><span class="tag ok">checked</span> The server fetches the newest build by itself, checked hourly</td><td>—</td></tr>
+</tbody>
+</table>
+</section>
+
+<section id="sleep">
+<h2>Sleep, reboot and other limits</h2>
+<p>The starting proposal said to use <code>caffeinate</code> to keep the host awake. That is half true.</p>
+<table>
+<thead><tr><th>Situation</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>Desktop Mac (the Mac mini)</td><td>Stays awake while the server runs. Reliable.</td></tr>
+<tr><td>MacBook, lid open, on power</td><td>Stays awake while the server runs. The screen may still turn off.</td></tr>
+<tr><td>MacBook, lid open, on battery</td><td>Default: sleeps as usual, to protect the battery. Optional setting keeps it awake.</td></tr>
+<tr><td>MacBook, lid closed</td><td><b>Sleeps. <code>caffeinate</code> cannot stop this.</b></td></tr>
+<tr><td>MacBook, lid closed, on power, with an external display</td><td>Stays awake (macOS "clamshell" mode).</td></tr>
+</tbody>
+</table>
+<p><b>What the design does.</b> The launchd agent runs the server under <code>caffeinate -s</code>, so the "stay awake" request lives exactly as long as the server. <code>-s</code> applies on power only. Setting <code>REMOTE_IDE_KEEP_AWAKE=always</code> switches to <code>caffeinate -i</code> (also on battery); <code>off</code> removes it.</p>
+<p><b>What it does not do.</b></p>
+<ul>
+<li>It does not run <code>sudo pmset -a disablesleep 1</code>, the only way to keep a closed MacBook awake without a display. That needs admin rights and can cook a laptop in a bag. The runbook names it with that warning and leaves the choice to you.</li>
+<li>It does not rely on "Wake for network access". That wakes a Mac for some Apple services; nothing says it wakes for Tailscale traffic. <span class="tag warn">unverified</span>, assume no.</li>
+</ul>
+<p><b>Other limits to know.</b></p>
+<ul>
+<li><b>Reboot needs a person.</b> FileVault is on, so the Mac waits at the login screen. The Tailscale app does not run before login <span class="tag ok">checked</span>, and neither does a launchd user agent.</li>
+<li><b>Tailscale keys expire.</b> By default a device must sign in again every 180 days; an expired host drops off the tailnet. For a host you rely on, turn on "Disable key expiry" for it in the Tailscale admin console.</li>
+<li><b>The iPad must have Tailscale connected.</b> Its VPN On Demand setting keeps it on.</li>
+<li><b>macOS privacy prompts appear on the host's screen.</b> If you open a folder under Documents, Desktop or Downloads from the iPad, macOS may ask for permission on the host, where nobody is looking. Keep projects elsewhere (yours are under <code>~/Developer</code>) or grant access once at the host. <span class="tag warn">unverified</span> which program the prompt names.</li>
+<li><b>One person only.</b> Microsoft's licence for the VS Code server allows use by one person and forbids hosting it for others. That matches this design.</li>
+</ul>
+</section>
+
+<section id="settings">
+<h2>Extensions and settings</h2>
+<p>The web VS Code is a second, separate VS Code. It shares your files with the desktop one and nothing else.</p>
+<table>
+<thead><tr><th>Thing</th><th>Desktop VS Code</th><th>Web VS Code (serve-web)</th></tr></thead>
+<tbody>
+<tr><td>Extensions</td><td><code>~/.vscode/extensions</code></td><td>On the host, under the server's own data folder, <code>~/.vscode-server/</code> (<span class="tag ok">checked</span>: its logs appeared there). Installed once, seen by every client.</td></tr>
+<tr><td>Your settings and keybindings</td><td>On the host, in your user profile</td><td>In each client's browser storage, per device <span class="tag warn">unverified</span></td></tr>
+<tr><td>Sign-ins (GitHub, Settings Sync)</td><td>Host keychain</td><td><span class="tag ok">checked</span> In each client's browser storage. Clearing Safari's website data signs you out.</td></tr>
+<tr><td>Workspace settings (<code>.vscode/</code> in the repo)</td><td colspan="2">Shared, because they are files in the folder</td></tr>
+</tbody>
+</table>
+<p class="callout"><b>Decision: use Settings Sync, do not share folders.</b> Turn on Settings Sync in desktop VS Code and once in each client's browser (GitHub or Microsoft account). Settings, keybindings and the extension list then follow you, and the server installs the listed extensions on the host.</p>
+<p>Rejected: pointing the web server at the desktop's extensions folder. <code>serve-web</code> has no option for it, the two programs can be different versions, and both would write the same index file.</p>
+<p><b>Consequences to expect.</b></p>
+<ul>
+<li>The first visit is a bare VS Code until sync finishes.</li>
+<li>Extensions that only draw user interface on the desktop are not available in a browser. VS Code says so when you try to install one.</li>
+<li><span class="tag ok">checked</span> Copilot's GitHub sign-in completes in Safari. Tapping the profile icon opens an extra sign-in tab that stays open afterwards; close it by hand. Whether Copilot Chat then answers is still on the checklist.</li>
+<li>Sign-in does not work in Rex's in-app browser, and other pages VS Code opens probably do not either. Do every sign-in in Safari.</li>
+<li>Settings Sync traffic and the extension marketplace go to Microsoft and GitHub. That is ordinary VS Code behaviour, and separate from the relay (<code>code tunnel</code>) this design avoids. Your keystrokes and files do not go through them.</li>
+</ul>
+</section>
+
+<section id="terminals">
+<h2>Terminals: VS Code's and Rex's</h2>
+<p>You asked to use the terminal "just like on the host". There are two kinds of terminal, and they are not the same thing.</p>
+<div class="grid">
+<div class="card warn">
+<h3>VS Code web terminal <small>inside the browser tab</small></h3>
+<ul>
+<li>A new shell on the host, as you, in the open folder.</li>
+<li>Good for git, tests, quick commands.</li>
+<li>Not one of your Rex terminals, and not visible in Rex.</li>
+<li>Ends when no browser has been connected for about an hour.</li>
+</ul>
+</div>
+<div class="card ok">
+<h3>Rex session <small>in the Rex app</small></h3>
+<ul>
+<li>The same terminals you use at the host, with their history.</li>
+<li>Keeps running with no app attached.</li>
+<li>Where agent sessions and anything long should run.</li>
+<li>Seen live only in a Rex app. Rex has no <code>tmux attach</code>-style view inside another terminal.</li>
+</ul>
+</div>
+</div>
+<h3>What works from where</h3>
+<table>
+<thead><tr><th>You want to…</th><th>iPad</th><th>Client Mac</th></tr></thead>
+<tbody>
+<tr><td>Edit files, use the VS Code terminal</td><td>Safari → host address <span class="tag ok">checked</span></td><td>Any browser → host address. Alternative that avoids the browser: desktop VS Code with Microsoft's Remote-SSH extension to the host.</td></tr>
+<tr><td>Continue a Rex terminal live</td><td>Rex for iPad. <span class="tag ok">checked</span>: the iPad app was attached to a terminal on the host during the test.</td><td>Rex for Mac → Add Remote Host → <code>ssh://&lt;host&gt;</code>. <span class="tag ok">checked</span> the other direction works today: the Mac mini's Rex app is attached to this MacBook's server.</td></tr>
+<tr><td>Peek at or nudge a Rex terminal from the VS Code terminal</td><td colspan="2"><code>rex ls</code>, <code>rex capture -b BLOCK --trim</code>, <code>rex send</code>. Text in and out, not a live view.</td></tr>
+<tr><td>Use both at once</td><td>Split View or Stage Manager: Safari beside the Rex app</td><td>Two windows</td></tr>
+</tbody>
+</table>
+<p><b>Rex's role, decided from the evidence.</b> Rex is the terminal layer, and the place you type <code>rcode</code>. It does not own the VS Code server and does not carry the VS Code connection: its localhost forwarding dies in Safari within about 40 seconds, and its in-app browser breaks sign-in. The feature's scripts change no Rex setting.</p>
+<h3>Opening the terminal in VS Code on the iPad</h3>
+<p>There is no visible terminal button on the iPad, and the usual shortcut (Ctrl+`) needs a hardware keyboard. Open the Command Palette and run <b>View: Toggle Terminal</b>. The ≡ menu also has Terminal → New Terminal. In the test this looked like "the terminal is broken" until the command was found. The runbook puts this in its first-use steps.</p>
+<p><b>Security note on Rex over Tailscale.</b> Rex's docs say a connection to a Rex server "can do anything that server can". By default only the Tailscale user who owns the device is let in. Leave that default.</p>
+<p><b>Without Rex.</b> People using the template without Rex get the same staying power from tmux: run <code>tmux new -A -s main</code> in the VS Code web terminal. The tmux session outlives the one-hour limit and can be re-attached from any later terminal. The runbook says this in one line; the script does not manage tmux.</p>
+</section>
+
+<section id="security">
+<h2>Trust boundaries</h2>
+<figure>
+<svg class="diagram" viewBox="0 0 600 400" role="img" aria-label="Trust boundaries, outermost first. The public internet has no route in because Funnel is off. Inside it, your tailnet: your devices, linked by WireGuard. A client in the tailnet connects by HTTPS over WireGuard to the host Mac. On the host, tailscaled ends the TLS connection and passes plain http over 127.0.0.1 to the serve-web token gate. Only a valid token or cookie passes the gate to reach the shell and files, which run as you. Other local apps on the host that try the loopback port without a token are refused.">
+<rect class="bad dash" x="5" y="5" width="590" height="390" rx="5"/>
+<text class="bad" x="300" y="26">Public internet: no route in (Funnel off)</text>
+<rect class="info" x="40" y="46" width="520" height="339" rx="5"/>
+<text class="info" x="300" y="64">Your tailnet: your devices, WireGuard</text>
+<rect x="210" y="80" width="180" height="36" rx="5"/>
+<text x="300" y="98">iPad / client Mac</text>
+<text class="small" x="430" y="130">HTTPS over WireGuard</text>
+<rect x="60" y="144" width="480" height="226" rx="5"/>
+<text x="112" y="164">Host Mac</text>
+<rect x="190" y="158" width="330" height="36" rx="5"/>
+<text x="355" y="176">tailscaled: TLS ends here</text>
+<line class="arrow ok" x1="300" y1="116" x2="300" y2="157"/>
+<line class="arrow" x1="300" y1="194" x2="300" y2="229"/>
+<text class="small" x="420" y="212">http on 127.0.0.1</text>
+<rect class="solid" x="190" y="230" width="330" height="36" rx="5"/>
+<text class="inverse" x="355" y="248">serve-web token gate</text>
+<rect class="bad" x="70" y="230" width="100" height="36" rx="5"/>
+<text x="120" y="248">Local apps</text>
+<line class="arrow dash bad" x1="170" y1="248" x2="189" y2="248"/>
+<text class="small bad" x="120" y="282">refused</text>
+<line class="arrow" x1="300" y1="266" x2="300" y2="309"/>
+<text class="small" x="420" y="288">token or cookie OK</text>
+<rect class="ok" x="190" y="310" width="330" height="44" rx="5"/>
+<text x="355" y="332">Shell and files, as you</text>
+</svg>
+<figcaption>Three layers, each stopping a different thing: no public route, tailnet membership and access rules, then the token.</figcaption>
+</figure>
+<table>
+<thead><tr><th>Who is trying</th><th>What stops them</th></tr></thead>
+<tbody>
+<tr><td>Anyone on the public internet</td><td>No listener exists. Serve is tailnet-only; Funnel is never enabled and <code>doctor</code> checks it stays off.</td></tr>
+<tr><td>Someone on the same Wi-Fi as the host</td><td>The server listens on <code>127.0.0.1</code> only; <code>doctor</code> fails if it ever listens on anything else.</td></tr>
+<tr><td>A device shared into the tailnet, or a future member</td><td>Tailscale access rules, then the token.</td></tr>
+<tr><td>Another user account or a web page on the host</td><td>The token. A page cannot read the token file, and the cookie is not sent for requests that start on another site.</td></tr>
+<tr><td>Someone holding your unlocked, paired iPad</td><td>Nothing in this design. Lock the iPad; <code>rotate-token</code> and remove the device if it is lost.</td></tr>
+<tr><td>Malware already running as you on the host</td><td>Nothing. It already has what the server would give.</td></tr>
+</tbody>
+</table>
+<p><b>What leaves your devices.</b></p>
+<ul>
+<li>Editor traffic: between your devices only, encrypted by WireGuard. When a direct link is impossible Tailscale relays the encrypted packets; it cannot read them.</li>
+<li><span class="tag ok">checked</span> The host's name and tailnet name are public in the certificate transparency log, because Tailscale issued an HTTPS certificate for <code>kashifs-m5max.tail433b66.ts.net</code>. You accepted this. Anyone setting up another host should know Tailscale's warning: "Do not enable the HTTPS feature if any of your machine names contain sensitive information."</li>
+<li>VS Code downloads its server build and extensions from Microsoft, and sends telemetry unless the server is started with <code>--disable-telemetry</code> (the design passes it by default).</li>
+</ul>
+</section>
+
+<section id="interface">
+<h2>Script, files and undo</h2>
+<p>One script, <code>scripts/remote-ide.sh</code>, in portable bash like the rest of <code>scripts/</code>. It works for any agent or none: it does not depend on Claude, Rex, or any agent runtime.</p>
+<table>
+<thead><tr><th>Command</th><th>What it does</th></tr></thead>
+<tbody>
+<tr><td><code>up [--accept-license] [--dry-run]</code></td><td>Runs the checks, creates the token if missing, installs and starts the service, adds the Serve rule, installs <code>rcode</code>, then prints <code>status</code>. Safe to run again: it changes only what is missing. <code>--dry-run</code> prints every file and command and changes nothing.</td></tr>
+<tr><td><code>down [--purge]</code></td><td>Removes our Serve rule and stops and removes the service. <code>--purge</code> also deletes the token, config, logs and <code>rcode</code>.</td></tr>
+<tr><td><code>status [--json]</code></td><td>Service state, the listening address, the Serve rule, the address to open. Never prints the token.</td></tr>
+<tr><td><code>url [--with-token] [folder]</code></td><td>Prints the address. <code>--with-token</code> prints the pairing link.</td></tr>
+<tr><td><code>open [--rex] [--qr] [folder]</code></td><td>The <code>rcode</code> flow: check, build the folder address, print and copy it. <code>--rex</code> also opens it in the Rex client's browser. Default folder is the current one.</td></tr>
+<tr><td><code>doctor</code></td><td>Read-only checks with a pass or fail line each and the fix for each failure. Exit 0 only when all pass.</td></tr>
+<tr><td><code>logs [-f]</code></td><td>Shows the server log with the token hidden.</td></tr>
+<tr><td><code>rotate-token</code></td><td>New token, restart the server. Every client pairs again.</td></tr>
+</tbody>
+</table>
+<p>Exit codes: 0 done, 1 a check or step failed, 2 bad arguments, 3 a needed tool is missing (<code>code</code>, <code>tailscale</code>).</p>
+
+<h3>Files it creates</h3>
+<p>All outside the workspace. The server is one per host, shared by every checkout on that host.</p>
+<table>
+<thead><tr><th>Path</th><th>What</th><th>Removed by</th></tr></thead>
+<tbody>
+<tr><td><code>~/.config/remote-ide/config.env</code></td><td>Settings: <code>REMOTE_IDE_PORT=18000</code>, <code>REMOTE_IDE_HTTPS_PORT=443</code>, <code>REMOTE_IDE_DELIVER=copy</code>, <code>REMOTE_IDE_KEEP_AWAKE=ac</code>, <code>REMOTE_IDE_DEFAULT_FOLDER=</code>, <code>REMOTE_IDE_TELEMETRY=off</code></td><td><code>down --purge</code></td></tr>
+<tr><td><code>~/.config/remote-ide/connection-token</code></td><td>The token, mode 600</td><td><code>down --purge</code></td></tr>
+<tr><td><code>~/Library/LaunchAgents/dev.remote-ide.serve-web.plist</code></td><td>macOS service definition</td><td><code>down</code></td></tr>
+<tr><td><code>~/.config/systemd/user/remote-ide.service</code></td><td>Linux service definition</td><td><code>down</code></td></tr>
+<tr><td><code>~/Library/Logs/remote-ide/serve-web.log</code></td><td>macOS log, mode 600 (Linux: the journal)</td><td><code>down --purge</code></td></tr>
+<tr><td><code>~/.local/bin/rcode</code></td><td>Two-line launcher that runs <code>remote-ide.sh open</code> from the checkout that installed it</td><td><code>down --purge</code></td></tr>
+<tr><td>Tailscale's saved Serve rule for port 443</td><td>Kept by Tailscale, not in a file of ours</td><td><code>down</code></td></tr>
+<tr><td><code>~/.vscode/cli/serve-web/…</code>, <code>~/.vscode-server/…</code></td><td>VS Code's own downloads, extensions, data</td><td>By hand; the runbook lists them</td></tr>
+</tbody>
+</table>
+
+<h3>The service definition (macOS)</h3>
+<figure>
+<pre><code>Label             dev.remote-ide.serve-web
+ProgramArguments  $SHELL -lc 'exec /usr/bin/caffeinate -s \
+                    "&lt;VS Code app&gt;/Contents/Resources/app/bin/code-tunnel" serve-web \
+                    --host 127.0.0.1 --port 18000 \
+                    --connection-token-file "$HOME/.config/remote-ide/connection-token" \
+                    --accept-server-license-terms --disable-telemetry \
+                    --default-folder "&lt;folder&gt;"'
+RunAtLoad         true
+KeepAlive         true
+ThrottleInterval  10
+Umask             077
+StandardOutPath, StandardErrorPath   ~/Library/Logs/remote-ide/serve-web.log</code></pre>
+<figcaption>What <code>up</code> writes. The token's value never appears in it.</figcaption>
+</figure>
+<ul>
+<li><b><code>code-tunnel</code>, not <code>code</code>.</b> <span class="tag ok">checked</span> on this Mac: <code>code serve-web --help</code> prints "Usage: code-tunnel serve-web", and that binary sits beside <code>code</code> in the app bundle. <code>code</code> is a launcher script that hands off to it; a service manager needs the program that stays in the foreground. <code>up</code> finds it by following the <code>code</code> on <code>PATH</code>; on Linux the standalone VS Code CLI is that same program, named <code>code</code>.</li>
+<li><b>Started through your login shell</b>, so tools on your <code>PATH</code> (Homebrew, node, agent CLIs) are visible to extensions and tasks. launchd's own environment is nearly empty.</li>
+<li><b>Licence.</b> <code>--accept-server-license-terms</code> is only written after you pass <code>--accept-license</code> to <code>up</code> once; without it <code>up</code> prints the licence link and stops. A background service cannot answer the licence prompt.</li>
+<li>Managed with <code>launchctl bootstrap gui/$(id -u)</code>, <code>bootout</code>, <code>kickstart -k</code> and <code>print</code>.</li>
+</ul>
+
+<h3>Rules <code>up</code> and <code>down</code> follow</h3>
+<ul>
+<li>Never run <code>tailscale funnel</code>. Never pass <code>--without-connection-token</code>. Never bind to anything but <code>127.0.0.1</code>.</li>
+<li><b>Never run <code>tailscale serve reset</code>.</b> The starting proposal used it as the undo. It wipes every Serve rule on the device, including ones you made for other things. <code>down</code> removes only its own rule: <code>tailscale serve --https=443 off</code>, and only if that rule points at our port. <span class="tag ok">checked</span> live: that command removed the rule.</li>
+<li>One server per host. The test briefly ran a second <code>serve-web</code> on the same data folder and terminals misbehaved around that time; <code>up</code> refuses to start a second one.</li>
+<li>If port 443 already has a Serve rule pointing somewhere else, <code>up</code> stops and shows it.</li>
+<li>If HTTPS certificates are not enabled for the tailnet (they now are on yours), <code>up</code> stops and prints the admin-console link. It does not drive Tailscale's interactive "enable it for me" prompt, because that publishes the host name publicly and is the owner's to decide.</li>
+<li>Never edit shell startup files. If <code>~/.local/bin</code> is not on <code>PATH</code>, <code>up</code> prints the one alias line to add.</li>
+</ul>
+
+<h3>Checks <code>doctor</code> runs</h3>
+<figure>
+<pre><code># 1. loopback answers, and refuses without the token
+curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:18000/            # expect 403
+curl -s -o /dev/null -w '%{http_code}\n' "http://127.0.0.1:18000/?tkn=$T"   # expect 200 or 302
+
+# 2. listening on loopback only
+lsof -nP -iTCP:18000 -sTCP:LISTEN        # NAME column must be 127.0.0.1:18000, never *:18000
+                                         # Linux without lsof: ss -ltn 'sport = :18000'
+
+# 3. the Serve rule is ours and private
+tailscale serve status                   # https://&lt;host&gt;.&lt;tailnet&gt;.ts.net (tailnet only)
+                                         # |-- / proxy http://127.0.0.1:18000
+tailscale funnel status                  # nothing for this port
+
+# 4. HTTPS works from the host itself
+curl -s -o /dev/null -w '%{http_code}\n' https://&lt;host&gt;.&lt;tailnet&gt;.ts.net/   # expect 403 (reached, token wanted)
+
+# 5. also reported: certificates enabled (tailscale status --json, CertDomains not null),
+#    token file mode 600, service loaded, key-expiry date, Rex Tailscale on/off (information only)</code></pre>
+<figcaption>Each line maps to one pass or fail. Then the iPad check by hand, in the <a href="#tests">test plan</a>.</figcaption>
+</figure>
+
+<h3>Documentation that ships with it</h3>
+<ul>
+<li><code>docs/runbooks/remote-ide.md</code>: setup per operating system, the per-client pairing steps (in Safari), first use on iPad (open the terminal with <b>View: Toggle Terminal</b>; do sign-ins in Safari and close the extra sign-in tab), the Rex limits, sleep choices, troubleshooting, and the full undo (<code>tailscale serve --https=443 off</code>, never <code>reset</code>). Paired check: <code>scripts/remote-ide.sh doctor</code>. Added to the table in <code>docs/runbooks/README.md</code>.</li>
+<li><code>docs/remote-ide.md</code>: one page on what it is and the security model, linked from <code>docs/README.md</code>.</li>
+<li><code>docs/workspace-structure.md</code>: the script added to the <code>scripts/</code> tree (a check compares that tree with disk), then <code>scripts/build-guide-html.sh</code> to regenerate the HTML.</li>
+<li><code>CONTEXT.md</code>: one line under "Service Access" pointing at the runbook. No more; that file loads into every session.</li>
+<li><code>docs/template-workspace-backlog.html</code>: a card for the feature, per the template's backlog rule.</li>
+</ul>
+</section>
+
+<section id="platforms">
+<h2>Linux and Windows hosts</h2>
+<ul class="rows">
+<li class="ok"><span class="tag ok">macOS host</span> <span>Built and checked by hand on the first host.</span> <b>v1</b></li>
+<li class="info"><span class="tag info">Linux host</span> <span>Built, tested with stand-in commands, run in the Linux container. Not checked on a real Linux host; the runbook says so.</span> <b>v1, marked untested live</b></li>
+<li class="warn"><span class="tag warn">Windows (WSL) host</span> <span><code>up</code> exits with a message pointing at the runbook.</span> <b>Deferred</b></li>
+<li class="ok"><span class="tag ok">Clients</span> <span>Anything with a modern browser on the tailnet. Nothing to install from this repo.</span> <b>v1</b></li>
+</ul>
+<h3>Linux host</h3>
+<ul>
+<li>Service: <code>~/.config/systemd/user/remote-ide.service</code> with <code>ExecStart=</code> the same command (without <code>caffeinate</code>), <code>Restart=on-failure</code>, <code>UMask=0077</code>; managed with <code>systemctl --user enable --now</code>. Logs go to the journal.</li>
+<li>Start at boot without logging in: <code>loginctl enable-linger $USER</code>. The runbook gives it as a step for the person; it may ask for admin rights.</li>
+<li><span class="tag ok">checked</span> Tailscale on Linux lets a non-root user manage Serve only after <code>sudo tailscale set --operator=$USER</code>, once. <code>doctor</code> detects the "access denied" case and prints that line; the script does not run <code>sudo</code>.</li>
+<li>Staying awake: <code>REMOTE_IDE_KEEP_AWAKE</code> wraps the command in <code>systemd-inhibit --what=idle:sleep</code>. A laptop lid is governed by the system's logind settings, which need root; documented, not scripted.</li>
+<li>VS Code: the standalone "VS Code CLI" download is enough; a desktop install is not needed.</li>
+</ul>
+<h3>Why WSL waits</h3>
+<p>Two unknowns, each needing a real Windows machine to settle: whether systemd is enabled in the WSL distribution, and where Tailscale runs. With Tailscale on the Windows side, its Serve cannot simply reach a loopback port inside WSL; with Tailscale inside WSL, there are two Tailscale installs on one machine. Guessing here would ship something untested on a platform nobody here can check.</p>
+<h3>Portable shell</h3>
+<p>Bash only, no GNU-only or BSD-only flags. Known forks: <code>lsof</code> on macOS versus <code>ss</code> on Linux; <code>launchctl</code> versus <code>systemctl</code>; <code>pbcopy</code> versus <code>wl-copy</code> or <code>xclip</code> (optional, skipped quietly); <code>stat</code> for file modes differs, so compare with <code>ls -l</code>. The operating system is read from <code>uname -s</code>, overridable by <code>REMOTE_IDE_OS</code> for tests.</p>
+</section>
+
+<section id="tests">
+<h2>Test plan</h2>
+<h3>Automatic: <code>scripts/tests/test-remote-ide.sh</code></h3>
+<p>Same shape as the other suites: a throwaway folder from <code>mktemp -d</code>, <code>HOME</code> pointed into it, and small stand-in programs first on <code>PATH</code> for <code>code</code>, <code>code-tunnel</code>, <code>tailscale</code>, <code>launchctl</code>, <code>systemctl</code>, <code>lsof</code>, <code>ss</code>, <code>curl</code>, <code>caffeinate</code>, <code>rex</code>, <code>pbcopy</code>. Each stand-in appends its arguments to a file, so a test can assert what was and was not run. No network, no real service, runs in about a second. It runs on macOS and, through <code>scripts/linux-suites.sh</code>, in the Linux container.</p>
+<table>
+<thead><tr><th>Area</th><th>Asserted</th></tr></thead>
+<tbody>
+<tr><td>Token</td><td>Matches <code>^[0-9a-f]{64}$</code>; file mode 600, folder 700; a second <code>up</code> keeps it; <code>rotate-token</code> changes it and restarts.</td></tr>
+<tr><td>Service file</td><td>macOS plist and Linux unit both contain <code>--host 127.0.0.1</code> and <code>--connection-token-file</code>; neither contains <code>--without-connection-token</code> or the token's value; licence flag only after <code>--accept-license</code>.</td></tr>
+<tr><td>Never-run commands</td><td>Across every subcommand the stand-in log has no <code>funnel</code> call except <code>funnel status</code>, no <code>serve reset</code>, no <code>sudo</code>.</td></tr>
+<tr><td>Single owner</td><td><code>up</code> with the port held by a foreign process exits 1, names it, writes nothing. <code>up</code> with our service running changes nothing.</td></tr>
+<tr><td>Serve rule</td><td><code>up</code> refuses when 443 points elsewhere; <code>down</code> removes only a rule pointing at our port.</td></tr>
+<tr><td>Addresses</td><td>Host name read from stand-in <code>tailscale status --json</code>; folder paths with spaces, <code>&amp;</code>, <code>#</code>, <code>?</code> and non-ASCII letters are percent-encoded; <code>url</code> and <code>open</code> never contain <code>tkn=</code>; only <code>url --with-token</code> does.</td></tr>
+<tr><td><code>open</code></td><td>Prints and copies by default and does not call <code>rex open</code>; calls it only with <code>--rex</code> or <code>REMOTE_IDE_DELIVER=rex</code>, and still prints when <code>rex</code> is missing or fails; a missing folder exits 2; a down server triggers one start.</td></tr>
+<tr><td><code>doctor</code></td><td>Fails on a <code>*:18000</code> listener, on Funnel enabled, on <code>CertDomains: null</code>, on token mode 644; passes on the good case; exit 3 without <code>tailscale</code>.</td></tr>
+<tr><td>Secrets in output</td><td>The token's value appears in no output of <code>up</code>, <code>status</code>, <code>doctor</code>, <code>open</code>, <code>logs</code>.</td></tr>
+<tr><td><code>--dry-run</code>, <code>down --purge</code></td><td>Dry run leaves the folder untouched. Purge leaves none of our files.</td></tr>
+</tbody>
+</table>
+<p class="note">Per the repo rule, a check only counts once seen failing: each assertion above is written against a deliberately wrong build first.</p>
+
+<h3>By hand, on the real devices</h3>
+<p>Recorded in the runbook as a checklist; each line is pass, fail, or not run.</p>
+<ol>
+<li>On the host: <code>up</code>, then the five <code>doctor</code> checks above pass.</li>
+<li>From another device on the same Wi-Fi, <code>curl http://&lt;host LAN address&gt;:18000/</code> is refused.</li>
+<li>iPad, Tailscale on: open the pairing link in Safari. VS Code loads and shows the host's files. (Passed by hand on 2026-12-06; repeat against the installed service.)</li>
+<li>iPad: open the terminal with <b>View: Toggle Terminal</b>; <code>hostname</code> prints the host; typing and paste work. (Passed by hand; repeat.)</li>
+<li>iPad: install an extension; it appears under the server's extensions folder on the host.</li>
+<li>iPad: close the tab, open the plain address again: signed in without the token.</li>
+<li>Host terminal viewed from the iPad's Rex app: <code>rcode .</code> prints the address; note whether it reached the iPad's clipboard; paste it in Safari and the folder opens. Then <code>rcode --rex .</code>: note whether the in-app browser offers "Open in Safari".</li>
+<li>Host: quit the Rex app completely. The iPad's VS Code tab still works. Reopen Rex: sessions are intact.</li>
+<li>Host: quit desktop VS Code. The iPad's VS Code tab still works.</li>
+<li>iPad: switch to another app for five minutes and back. The editor and terminal reconnect; the keyboard still types.</li>
+<li>Leave the iPad disconnected for 70 minutes. Confirm VS Code terminals are gone and a tmux or Rex session is not.</li>
+<li>Host: sleep and wake; the iPad reconnects.</li>
+<li>Client Mac: the same address in a browser; Rex for Mac attached to the host's sessions.</li>
+<li>Settings Sync signs in on the iPad in Safari; Copilot Chat answers (or record that it does not). Sign-in itself passed by hand.</li>
+<li>Host: <code>down --purge</code>. Port closed, <code>tailscale serve status</code> shows no rule of ours, none of our files remain, and no <code>server-main.js</code> node process is left behind (one was, after the hand test).</li>
+<li>After the next reboot: log in, change nothing, and the address works.</li>
+</ol>
+</section>
+
+<section id="related">
+<h2>Relation to ide-supervised-sessions</h2>
+<p><code>work/ide-supervised-sessions/</code> asks whether the workspace's unattended session chains can drive Copilot Chat inside VS Code. This feature is about reaching the editor from another device. They touch in three places:</p>
+<ul>
+<li><b>Different VS Code.</b> That item's probes use <code>code chat</code>, which talks to a desktop VS Code window on the host. A browser client of serve-web is a separate VS Code with its own chat sessions. A chain running in the desktop window is not visible in the iPad's chat panel; its files on disk (ledger, launcher) are.</li>
+<li><b>Watching from away.</b> This feature is how you would look in on a chain from the iPad: the work item's files in the editor, the Rex terminal that runs the loop in the Rex app.</li>
+<li><b>Shared unknown.</b> Whether Copilot Chat works in serve-web at all. If it does, "supervise a chat agent in the web client" becomes a possible later target for that item. It is not in scope here, and that item should not assume serve-web exists.</li>
+</ul>
+<p>Boundary: this feature changes nothing in <code>session-loop.sh</code>, hooks, or the context-budget scripts.</p>
+</section>
+
+<section id="questions">
+<h2>Open questions for the user</h2>
+<p>Settled since the first draft: the public certificate log (accepted, certificates are on), and whether Rex can reach the host from the iPad (it does). Four choices remain. The plan proceeds on each recommendation unless you say otherwise.</p>
+<ol class="points">
+<li><b>What should <code>rcode</code> do by default on the iPad?</b> Copy the address for you to paste in Safari (three taps, always lands in Safari), or run <code>rex open</code> (no taps, but lands in Rex's in-app browser, where sign-in breaks). <em>Recommendation: copy by default, <code>--rex</code> on request. If the checklist finds an "Open in Safari" button in Rex's browser, switch the default to <code>rex open</code>.</em></li>
+<li><b>Which Mac is the main host?</b> The MacBook stops serving when its lid closes. <em>Recommendation: finish on the MacBook (it is where the code is and where the test passed), then run <code>up</code> on the Mac mini too and treat the mini as the always-on host.</em></li>
+<li><b><code>rcode</code> or a redirected <code>code</code>?</b> <em>Recommendation: <code>rcode</code>. Add the opt-in <code>code</code> function yourself later if one letter still grates.</em></li>
+<li><b>Accept Microsoft's VS Code Server licence for a background service?</b> One person, not hosted for others. A service cannot answer the licence prompt, so it must be accepted once up front. <em>Recommendation: yes; pass <code>--accept-license</code> to <code>up</code>.</em></li>
+</ol>
+</section>
+
+<section id="plan">
+<h2>Implementation plan</h2>
+<p>For the implementing agent. Step 1 is done; start at step 2. Steps are in order; each has a check. Use the repo's <code>tdd</code> skill for steps 3–8. Run only <code>test-remote-ide.sh</code> and the doc checks locally; the full suite runs in CI.</p>
+<ol class="steps">
+<li><h3>Hand test (the go/no-go) <span class="tag ok">done · passed 2026-12-06</span></h3>
+<p>Run with the user on the iPad; results are in <code>findings.md</code>. Server by hand on <code>127.0.0.1</code> with <code>--connection-token-file</code>, <code>tailscale serve --bg --https=443 &lt;port&gt;</code>, pairing link opened in Safari.</p>
+<p>Result: GO. VS Code loaded in the named folder, the cookie was kept, the terminal worked and stayed connected, Copilot's GitHub sign-in completed. The undo <code>tailscale serve --https=443 off</code> was confirmed. Rex as carrier was ruled out (see <a href="#flow">the main flow</a>).</p>
+<p>Still to capture when step 5 starts: the exact text of <code>tailscale serve status</code> and <code>status --json</code> with a rule present, for the test stand-ins.</p></li>
+<li><h3>Scaffold the work item</h3>
+<p>Run the <code>create-work-item</code> skill for <code>remote-ide-access</code> (README, launcher, ledger) around this file, keeping the existing <code>findings.md</code> and <code>decisions.md</code>. Append to <code>decisions.md</code>: token kept and stored as a file; service manager as sole owner; no <code>serve reset</code>; <code>rcode</code> over a <code>code</code> wrapper; copy-and-paste as the default delivery; WSL deferred.</p>
+<p>Verify: <code>scripts/board.sh</code> lists the item.</p></li>
+<li><h3>Script skeleton, config, token</h3>
+<p><code>scripts/remote-ide.sh</code> with the header block the other scripts use, argument parsing, <code>config.env</code> defaults, token creation, <code>--dry-run</code>. Create <code>scripts/tests/test-remote-ide.sh</code> with the stand-in programs.</p>
+<p>Verify: token and dry-run assertions fail first, then pass.</p></li>
+<li><h3>Service: macOS, then Linux</h3>
+<p>Generate the plist and the systemd unit; start, stop, detect "ours versus foreign" on the port.</p>
+<p>Verify: service-file, single-owner and never-run assertions pass. On the Mac: after <code>up</code>, <code>launchctl print gui/$(id -u)/dev.remote-ide.serve-web</code> shows it running; after <code>down</code>, the port is free and no <code>caffeinate</code>, <code>code-tunnel</code> or <code>server-main.js</code> process of ours remains.</p></li>
+<li><h3>Serve rule</h3>
+<p>Add, detect, refuse on conflict, remove only our own.</p>
+<p>Verify: Serve-rule assertions pass, using status text captured from the real command.</p></li>
+<li><h3><code>status</code>, <code>url</code>, <code>doctor</code>, <code>logs</code>, <code>rotate-token</code></h3>
+<p>Verify: address, doctor and secrets-in-output assertions pass. On the Mac: all five doctor checks pass against the real service.</p></li>
+<li><h3><code>open</code> and <code>rcode</code></h3>
+<p>Folder address; print and copy by default (host clipboard plus the terminal copy sequence); <code>--rex</code> and <code>--qr</code> as options; the launcher in <code>~/.local/bin</code>.</p>
+<p>Verify: <code>open</code> assertions pass. On the devices: checklist line 7.</p></li>
+<li><h3>Linux pass</h3>
+<p>Verify: <code>scripts/linux-suites.sh C.UTF-8 scripts/tests/test-remote-ide.sh</code> passes in the container.</p></li>
+<li><h3>Documentation</h3>
+<p>The runbook, <code>docs/remote-ide.md</code>, the index rows, the <code>scripts/</code> tree entry and regenerated HTML, the one line in <code>CONTEXT.md</code> (edit <code>CONTEXT.md</code>, not a symlink), the backlog card. Read <code>skills/writing-for-agents/SKILL.md</code> first for the runbook.</p>
+<p>Verify: <code>scripts/check-workspace-structure.sh</code> and <code>scripts/tests/test-doc-consistency.sh</code> pass.</p></li>
+<li><h3>Hand checklist with the user</h3>
+<p>Verify: all 16 lines in the runbook marked pass, fail or not run, with what was seen. Line 16 (after a reboot) may stay "not run" and is recorded that way.</p></li>
+<li><h3>Close out</h3>
+<p>Commit with a <code>Decision:</code> trailer. Do not push; report how far ahead <code>main</code> is.</p></li>
+</ol>
+
+<h3>Routes ruled out by the hand test</h3>
+<ul class="rows">
+<li class="bad"><span class="tag bad">Rex forwarding</span> <span>Safari on <code>http://localhost</code> through Rex. Dies after about 40 seconds in the background; the cookie is not kept.</span> <b>Not built</b></li>
+<li class="bad"><span class="tag bad">Rex in-app browser only</span> <span>Editor and terminal work; every sign-in pop-up breaks.</span> <b>Optional extra, not the route</b></li>
+<li class="bad"><span class="tag bad">Plain HTTP on the tailnet</span> <span>Safari treats it as insecure; webviews and Copilot Chat may break.</span> <b>Not built</b></li>
+</ul>
+
+<h3>Left out of v1 on purpose</h3>
+<ul>
+<li>Reaching dev servers you run on the host (for example <code>localhost:3000</code>) from the iPad. Later: <code>remote-ide.sh expose &lt;port&gt;</code> adding one more Serve rule.</li>
+<li>A WSL host.</li>
+<li>Any change to Rex's settings from our scripts.</li>
+<li>An identity-checking proxy in front of VS Code.</li>
+<li>More than one person, or more than one server per host.</li>
+</ul>
+</section>
+
+<section id="unverified">
+<h2>What is not verified</h2>
+<p>Settled by the hand test and removed from this list: serve-web in iPad Safari behind <code>tailscale serve</code>, HTTPS certificates, the pairing cookie, <code>?folder=</code>, the terminal, Copilot sign-in, the Rex iPad app reaching the host, and the server's data folder name.</p>
+<table>
+<thead><tr><th>Item</th><th>Why it matters</th><th>Settled by</th></tr></thead>
+<tbody>
+<tr><td>Whether <code>rcode</code>'s copy reaches the iPad's clipboard through the Rex app</td><td>The default delivery</td><td>Checklist line 7</td></tr>
+<tr><td>Whether Rex's in-app browser really has a single view with no tabs (the probable cause of the sign-in failure)</td><td>How much else breaks there besides sign-in</td><td>Checklist line 7, or Rex's makers</td></tr>
+<tr><td>Whether Rex's in-app browser has "Open in Safari"</td><td>Would make <code>rex open</code> the better default</td><td>Checklist line 7</td></tr>
+<tr><td>Why Safari dropped the cookie on <code>http://localhost</code></td><td>Only matters if that route is ever revisited</td><td>Not pursued</td></tr>
+<tr><td>Cookies in Rex's in-app browser and in a Home Screen icon</td><td>Whether those need pairing each time</td><td>When first used</td></tr>
+<tr><td>A bookmark that follows <code>rcode</code> through a re-pointed default folder</td><td>A possible one-tap flow later</td><td>Not in v1</td></tr>
+<tr><td>iPad keyboard after long app switching; Esc and some shortcuts in Safari</td><td>Daily comfort</td><td>Checklist line 10</td></tr>
+<tr><td>Rex server keeps sessions after a full Quit of the Mac app</td><td>The "close Rex" requirement, for the Rex half</td><td>Checklist line 8</td></tr>
+<tr><td>Quitting desktop VS Code while serve-web runs</td><td>Day-to-day use on the host</td><td>Checklist line 9</td></tr>
+<tr><td>Where the web client keeps user settings; Settings Sync; Copilot Chat answering</td><td>How bare the web editor stays</td><td>Checklist line 14</td></tr>
+<tr><td>How <code>caffeinate</code> and the server's node process stop cleanly under launchd</td><td>A clean <code>down</code></td><td>Plan step 4 check</td></tr>
+<tr><td>macOS privacy prompts for protected folders under a launchd service</td><td>Opening Documents or Desktop remotely</td><td>Runbook troubleshooting, when first hit</td></tr>
+<tr><td><code>code &lt;folder&gt;</code> inside the VS Code web terminal</td><td>A free way to switch folders</td><td>When first tried</td></tr>
+<tr><td>A real Linux host</td><td>The Linux claim</td><td>Marked "untested live" until someone runs it</td></tr>
+</tbody>
+</table>
+</section>
+
+<section id="sources">
+<h2>Sources</h2>
+<p>Live results: <code>findings.md</code> and <code>decisions.md</code> beside this file; where they differ from a vendor page, they win. Vendor pages read on 2026-12-06. Local facts came from <code>--help</code>, <code>status</code> and <code>version</code> output on the host (VS Code 1.149.0, Tailscale 1.106.4, Rex 1.0.1); no setting was changed.</p>
+<h3>VS Code</h3>
+<ul>
+<li><a href="https://github.com/microsoft/vscode/blob/main/cli/src/commands/serve_web.rs">serve_web.rs</a>: the <code>tkn</code> parameter, the <code>vscode-tkn</code> cookie and its 30 days, the one-hour idle shutdown, hourly update check.</li>
+<li><a href="https://github.com/microsoft/vscode/blob/main/cli/src/commands/args.rs">args.rs</a>: every serve-web flag and its help text.</li>
+<li><a href="https://github.com/microsoft/vscode/blob/main/src/vs/server/node/serverConnectionToken.ts">serverConnectionToken.ts</a>: characters allowed in a token.</li>
+<li><a href="https://github.com/microsoft/vscode/blob/main/src/vs/code/browser/workbench/workbench.ts">workbench.ts</a>: the <code>folder</code> query parameter.</li>
+<li><a href="https://code.visualstudio.com/updates/v1_82">1.82 release notes</a>: serve-web introduced; "serve the UI over TLS using a reverse proxy".</li>
+<li><a href="https://code.visualstudio.com/docs/remote/vscode-server">VS Code Server docs</a>: single-user design, UI extensions not supported in a web instance.</li>
+<li><a href="https://code.visualstudio.com/license/server">VS Code Server licence</a>.</li>
+<li><a href="https://code.visualstudio.com/docs/configure/settings-sync">Settings Sync</a>: accounts supported.</li>
+<li><a href="https://code.visualstudio.com/docs/remote/vscode-web">VS Code for the Web</a>: tablets, browser shortcut limits.</li>
+<li><a href="https://github.com/microsoft/vscode/issues/334872">Issue 334872</a>: blank page behind an HTTPS proxy (not seen in our test).</li>
+<li><a href="https://github.com/microsoft/vscode/issues/192032">Issue 192032</a>: Safari keyboard stops after app switching (closed, not fixed).</li>
+<li><a href="https://github.com/microsoft/vscode/issues/308612">Issue 308612</a>: "Secrets are stored in the browser in the serve-web case."</li>
+</ul>
+<h3>Tailscale</h3>
+<ul>
+<li><a href="https://tailscale.com/kb/1312/serve">Tailscale Serve</a>: tailnet-only, access rules apply, identity headers, HTTPS required.</li>
+<li><a href="https://tailscale.com/kb/1242/tailscale-serve">tailscale serve command</a>: <code>--bg</code> returns after reboot, <code>off</code> removes one rule, <code>reset</code> clears all, Mac app builds serve ports but not files.</li>
+<li><a href="https://tailscale.com/kb/1153/enabling-https">Enabling HTTPS</a>: the public-ledger warning.</li>
+<li><a href="https://tailscale.com/kb/1223/funnel">Funnel</a>: off by default; a port is either Serve or Funnel.</li>
+<li><a href="https://tailscale.com/kb/1065/macos-variants">macOS variants</a>: the app builds do not run before login.</li>
+<li><a href="https://tailscale.com/kb/1028/key-expiry">Key expiry</a>: 180 days by default; can be disabled per device.</li>
+<li><a href="https://tailscale.com/kb/1080/cli">CLI reference</a>: <code>--operator</code> on Linux.</li>
+<li><a href="https://tailscale.com/kb/1291/ios-vpn-on-demand">VPN On Demand on iOS</a>.</li>
+<li><a href="https://github.com/tailscale/tailscale/issues/20882">Issue 20882</a>: WebSocket over HTTP/2 through Serve (not seen in our test).</li>
+</ul>
+<h3>Rex</h3>
+<ul>
+<li><a href="https://www.superlogical.com/rex/docs/what-is-rex">What is Rex</a>: clients (Mac, iPhone and iPad), the server "keeps running when no app is connected".</li>
+<li><a href="https://www.superlogical.com/rex/docs/features/session-restore">Session restore</a>: what returns after a server restart.</li>
+<li><a href="https://www.superlogical.com/rex/docs/linux/remote-access">Remote access</a>: ssh and Tailscale, who is let in by default.</li>
+<li><a href="https://www.superlogical.com/rex/docs/reference/cli">CLI reference</a>: no attach command; <code>rex open</code>; <code>rex server tailscale pair</code>.</li>
+</ul>
+</section>
+</main>
+<footer><p>work/remote-ide-access/design.html · design only · written 2026-12-06, revised the same day after the iPad hand test</p></footer>
+</body>
+</html>
