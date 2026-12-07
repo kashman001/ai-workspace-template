@@ -211,3 +211,16 @@ workspace root (P2 payload `cwd`).
 P1 ✓, P2 ✓, P8 ✓ (with the scrub + bound-file fallback) → slice 1 may start.
 P3 ✓ (JSON block; exit 2 broken → slice 7), P4 ✓ → slice 3 may start.
 P7 ✓ → slice 6 may start.
+
+### P14 (s2): which committed hook config runs in agent-host chats — BOTH (seen)
+Both shims temporarily logged to a scratch file (reverted after); VS Code already running
+(no cold start); `code chat -r -m agent "… PONG … [ide-session:probe:whichhook]"`. Log:
+`copilot sessionStart`, `copilot-vscode SessionStart`, `copilot agentStop`,
+`copilot-vscode Stop`, all within about 2 s, in that order (CLI-format entry first).
+So every VS Code 1.149 chat runs **both** `.github/hooks/context-budget.json` (copilot row)
+and `context-budget-vscode.json` (copilot-vscode row). The harness log shows only one
+`hook.start` per event type, so the log alone cannot show this.
+Consequences for the build: the two rows double up on register and on the turn-end
+action. The copilot row's agentStop already emits the JSON block that works (P3). The
+build must decide which row owns a VS Code chat and make the other a no-op there, or
+make both idempotent, and pin that in a test.
