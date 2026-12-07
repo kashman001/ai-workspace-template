@@ -81,3 +81,14 @@ Why: probe P8 showed a VS Code cold-started from an agent shell passes that shel
 session identity to every chat, and `me_identity` checks CLAUDE_CODE_SESSION_ID first.
 Rejected: refusing to start when VS Code is closed (stricter, more friction); docs only;
 scrub only.
+
+## 2026-12-07 (s2) — Remote VS Code windows are documented as unsupported
+
+Decision: supervised copilot-vscode chains are supported in a local VS Code window
+(verified on macOS; a local Linux desktop window is untested). Remote windows (WSL,
+Dev Container, SSH) are documented as unsupported, citing feasibility.md P11/P12. No
+workaround is built.
+Why: probes showed the remote `code` CLI has no `chat` subcommand, and workspace hooks
+do not run in remote-window chats. The driver can neither start a chat nor observe one.
+Rejected: building a workaround (e.g. driving from the host side into a remote window);
+it is speculative and depends on behaviour not yet probed.
