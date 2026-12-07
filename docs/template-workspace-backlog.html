@@ -75,8 +75,8 @@
 <main class="wrap">
 
   <div class="scorecards">
-    <div class="sc"><div class="num">7</div><div class="lab">Open</div></div>
-    <div class="sc green"><div class="num">176</div><div class="lab">Resolved</div></div>
+    <div class="sc"><div class="num">8</div><div class="lab">Open</div></div>
+    <div class="sc green"><div class="num">177</div><div class="lab">Resolved</div></div>
     <div class="sc blue"><div class="num">5</div><div class="lab">Decided</div></div>
     <div class="sc"><div class="num">0</div><div class="lab">Won't fix</div></div>
     <div class="sc green"><div class="num">6</div><div class="lab">Strengths</div></div>
@@ -139,6 +139,14 @@
 
   <!-- ========================= MEDIUM ========================= -->
   <h2>Medium</h2>
+
+  <div class="find med">
+    <h3><span class="id">M56</span> No guided consolidate-into-a-home-repo skill for adopters with existing repos
+      <span class="sev med">Medium</span><span class="status open">Open</span><span class="area">skills/ (new)</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-11-28, Matt Pocock&rsquo;s &ldquo;The Home Repo&rdquo; video and article (aihero.dev/the-home-repo-pattern). This template is already the end state of that pattern, but <code>onboard-repo</code> works one repo at a time and nothing migrates duplicated skills/steering files out of existing repos.</p>
+    <p><span class="k">Impact</span> &mdash; Adopters with 5&ndash;40 existing repos hand-roll the migration.</p>
+    <p><span class="k">Fix</span> &mdash; Design a skill, with <code>docs/stakes-to-ceremony.md</code> ceremony, borrowing: read-only until a plan table is approved; items sorted into shared / duplicate / repo-specific / installed; &ldquo;done when&rdquo; per step; removals on a new local branch per child repo, nothing pushed. Also settle what the prompt leaves open: &ldquo;newest&rdquo; by mtime or commit, a post-move check that skills still load, and the warning that merging removals breaks teammates not using the home repo.</p>
+  </div>
 
 
 
@@ -400,6 +408,7 @@
       <tr><td>2026-12-06</td><td>Resolved <strong>L120</strong> (user-requested, s21, <code>work/context-decay</code>): new <code>.gitattributes</code> pins <code>*.sh</code>, <code>*.py</code>, <code>*.mjs</code> and <code>scripts/git-hooks/*</code> to LF; <code>check-workspace-structure.sh</code> fails on a tracked shebang file no rule covers. Test W7. Opened <strong>L121</strong> (real WSL testing; card only, CI cost is the user&rsquo;s call).</td></tr>
       <tr><td>2026-12-06</td><td>Resolved <strong>L122&ndash;L125</strong> (user-requested, s22, <code>work/context-decay</code>): the Sourcery review of PR #78. L122 (High): the VS Code User-settings writer is no longer auto-approved anywhere (<code>copilot_no_rule</code>). L123: the writer keeps newer saves, symlinks, mode, encoding, and finds Windows-side settings under WSL. L124: required ignore rules must be in the committed <code>.gitignore</code>; tracked files under them fail the structure check; CRLF-safe. L125: <code>copilot.sh</code> in the guide tree.</td></tr>
       <tr><td>2026-12-06</td><td>Feature: <strong>remote IDE access</strong> (<code>work/remote-ide-access</code>). <code>scripts/remote-ide.sh</code> (<code>up</code>/<code>down</code>/<code>status</code>/<code>url</code>/<code>open</code>/<code>doctor</code>/<code>logs</code>/<code>rotate-token</code>) runs one <code>code serve-web</code> per host on 127.0.0.1 with a connection token, owned by a launchd agent or <code>systemd --user</code> unit, published by <code>tailscale serve --https=443</code> (tailnet only; never funnel, reset or <code>code tunnel</code>). <code>scripts/rcode [folder]</code> delivers the folder&rsquo;s address: <code>rex open</code> in a Rex terminal, print and copy elsewhere. Docs: <code>docs/remote-ide.md</code>, <code>docs/runbooks/remote-ide.md</code>, indexes, structure tree, one <code>CONTEXT.md</code> line, <code>.gitattributes</code> rule for <code>scripts/rcode</code>. Tests: <code>scripts/tests/test-remote-ide.sh</code> (macOS + Linux container). Opened <strong>L127</strong> for the unrun hand checklist and the untested Linux host. Scorecard: Open 6&rarr;7.</td></tr>
+      <tr><td>2026-12-06</td><td>Added <strong>M56</strong> (consolidate-into-a-home-repo skill) and resolved <strong>L128</strong> (per-step exit conditions): Done-when lines added to <code>onboard-repo</code>, <code>checkpoint</code> and <code>doc-review</code>; the other multi-step skills are covered by a Verification section or are vendored. Registry gains a Read-first field and missing-clone, worktree and scale rules. Home Repo video/article review (written 2026-11-28 as M53/L106; renumbered on merge because those IDs were taken). Scorecard now 8/177/5/0/6.</td></tr>
     </tbody>
   </table>
 

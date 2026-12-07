@@ -135,6 +135,9 @@ Severity definitions: **Blocker** — a target reader cannot complete their job.
 **Major** — they can, but with wasted effort or a real chance of error.
 **Minor** — friction or inconsistency. **Polish** — style preference.
 
+**Phase 1 done when:** every agent has returned, Agent B once per audience segment, each
+with findings in the output contract or a plain statement that it has nothing to report.
+
 ---
 
 ## PHASE 2 — Synthesize
@@ -158,6 +161,9 @@ You (the orchestrator) then produce:
    its intended reader.
 6. **What is already working** — be specific; the user needs to know what not
    to break.
+
+**Phase 2 done when:** all six parts exist, and anything you were asked to assess but could
+not is flagged with the reason.
 
 ## Rules
 

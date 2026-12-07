@@ -74,6 +74,8 @@ Do these in order, concisely (reference artifacts by path — do NOT duplicate p
      Fix dead paths and index gaps you caused. Put the rest in the hand-off
      for a person to look at. Don't act on gotcha hits yourself. A person re-confirms an entry (bumps its date), updates it, or
      retires it. Never delete one.
+   *Done when:* each target above was updated or you noted why it needed no change, and the
+   promotion scan under Verification ran to completion.
 
 2. **Write a hand-off doc** for the next chunk, under `work/<project-name>/` (the
    workspace convention). The hand-off contract:
@@ -89,6 +91,8 @@ Do these in order, concisely (reference artifacts by path — do NOT duplicate p
    `# Session Handoff` text, which is the comment's own example — and if you are
    redoing an earlier write, delete the stale block rather than prepending again.
    Then run `scripts/check-ledger.py work/<project-name>`; it must exit 0.
+   *Done when:* the hand-off is on disk, has summary, state, open questions and suggested skills, and, for a
+   ledger block, `check-ledger.py` exited 0.
 
 3. **Confirm repo/branch state** is clean and recorded: current branch, working tree clean,
    merged branches tidied or noted. If the project deploys, record the live deployment versions.
@@ -102,6 +106,8 @@ Do these in order, concisely (reference artifacts by path — do NOT duplicate p
    re-read it before emitting the catch-up prompt and check that any "TOP block =
    session N" annotation still names the current session — a surgical edit easily
    leaves it stale.
+   *Done when:* `git status --short` is clean, or each exception is named in the hand-off, and the hand-off
+   records the branch, any open merge, and live deployment versions if the project deploys.
 
 4. **Leave through the stop door** — only when this session registered on a work item
    (`register --project <item>`, or a launch bound it). Skip it for an unbound session.
@@ -114,11 +120,13 @@ Do these in order, concisely (reference artifacts by path — do NOT duplicate p
    means another session owns the item: record that in the hand-off and skip `close`.
    Without this step the supervisor logs the stop as `quit_plain`, and the next `register`
    treats the session as abandoned. See `docs/context-budget.md` → "Two doors out".
+   *Done when:* `close` printed `close: ok … door=stop`, or the hand-off says why you skipped it.
 
 5. **Emit a ready-to-paste catch-up prompt** (for the next session, after context is
    compacted/cleared) in a fenced block — it must name the hand-off doc path and tell the next
    session to catch up + continue with the right starting skill (often
    `superpowers:brainstorming`). Keep it ~3–5 lines.
+   *Done when:* the fenced block is in your reply, 3–5 lines, naming the hand-off path.
 
 ## Classify before you write
 
