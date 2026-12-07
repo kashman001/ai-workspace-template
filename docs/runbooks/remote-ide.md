@@ -182,9 +182,9 @@ Mark each line pass, fail or not run, with what was seen.
 | 8 | Host: quit the Rex app completely. The iPad's VS Code tab still works. Reopen Rex: sessions intact. |pass (2026-12-06): with the Rex app quit on the host, the iPad's VS Code tab kept working; after reopening Rex its sessions were intact, and the agent session running in Rex stayed up through the quit and restart (the supervisor survived, no restart). |
 | 9 | Host: quit desktop VS Code. The iPad's VS Code tab still works. |pass (2026-12-06): desktop VS Code quit from the Dock; the iPad's VS Code terminal still ran `pwd`. |
 | 10 | iPad: another app for five minutes, then back. Editor and terminal reconnect; the keyboard types. |pass (2026-12-06): after 5+ min in another app, VS Code reconnected; the same terminal still showed `before`; typing worked in editor and terminal. |
-| 11 | iPad disconnected for 70 minutes: VS Code terminals are gone; a Rex or tmux session is not. | |
-| 12 | Host: sleep and wake; the iPad reconnects. | |
+| 11 | iPad disconnected for 70 minutes: VS Code terminals are gone; a Rex or tmux session is not. |not run (user's choice, 2026-12-06). |
+| 12 | Host: sleep and wake; the iPad reconnects. |pass (2026-12-06): host slept about a minute and was woken; the iPad's VS Code tab reconnected, and its terminal ran `pwd` and took typing. |
 | 13 | Client Mac: the same address in a browser works; Rex for Mac attaches to the host's sessions. |pass (2026-12-06): on kashifs-m4promini, the pairing link (sent across in Notes; Universal Clipboard first delivered a stale item) opened VS Code, `hostname` printed KashifsMBPM5Max; the plain address then opened without the token. Rex for Mac attached to the host's session running this agent. |
 | 14 | iPad Safari: Settings Sync signs in; Copilot Chat answers (or record that it does not). |pass (2026-12-06): Copilot Chat answers. Settings Sync signed in from iPad Safari and is on; on first sync it asked Accept Local / Accept Remote (existing desktop data) — Accept Remote pulled the desktop settings. |
-| 15 | Host: `down --purge`. Port closed, `tailscale serve status` shows no rule of ours, `~/.config/remote-ide` gone, no `server-main.js` of ours left. Then `up --accept-license` again. | |
-| 16 | After the next reboot: log in, change nothing, and the address works. | |
+| 15 | Host: `down --purge`. Port closed, `tailscale serve status` shows no rule of ours, `~/.config/remote-ide` gone, no `server-main.js` of ours left. Then `up --accept-license` again. |not run (user's choice, 2026-12-06). |
+| 16 | After the next reboot: log in, change nothing, and the address works. |not run (user's choice, 2026-12-06). |
