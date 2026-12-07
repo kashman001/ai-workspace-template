@@ -1,0 +1,83 @@
+# Decisions — ide-supervised-sessions
+
+Tier-2 decision notes (append-only). Promote lasting ones to docs/adr/ via /decision promote.
+
+## 2026-12-06 (s1) — Scope: Copilot Chat agent mode in VS Code only
+
+Decision: this item covers Copilot Chat agent mode in VS Code only.
+Why: each IDE agent starts and ends sessions differently. Proving one end to end is the
+real test, and the others can become their own items.
+Rejected: Copilot first, then other IDE agents that work the same way; all IDE agents as
+a requirement.
+
+## 2026-12-06 (s1) — Process: design by a Fable subagent, build by an Opus subagent
+
+Decision: a Fable subagent writes an HTML design doc with diagrams and a test
+specification. An Opus subagent then implements it, test-first.
+Why: the user's call. The grill questions on what "supervised" means and on the success
+criteria are folded into the design doc as flagged open decisions, not asked one by one
+first.
+
+## 2026-12-06 (s1) — D1: supervised means fully hands-off
+
+Decision: the copilot-vscode runtime runs chains fully unattended by default. The
+existing interactive pause (press Enter between sessions) stays available and is used
+for the first live runs.
+Why: it matches the CLI runtimes and allows overnight chains.
+Rejected: always pausing for Enter (semi-attended only).
+
+## 2026-12-06 (s1) — D2: approval is session-scoped by hook, opt-in per work item
+
+Decision: off by default. A work item opts in with IDE_SESSION_APPROVE=all. The
+workspace tool-call hook then answers "allow" only for the chat the supervisor started.
+No VS Code User setting is touched. This depends on live probe P7. If P7 fails, an
+unattended run is limited to what the user's own settings already approve, and that
+limit is documented.
+Why: global auto-approve applies to every workspace and every chat.
+Rejected: no approval help (most sessions stall); the global User setting
+chat.tools.global.autoApprove or Autopilot.
+
+## 2026-12-06 (s1) — D3: hooks first; the extension is the approved fallback
+
+Decision: build the hooks-only route. If the Phase 0 probes show hooks cannot do the job
+(the prompt is not auto-submitted, or no stop/end event fires), switch to the small local
+extension (workbench.action.chat.open with blockOnResponse). The user pre-approved that
+fallback. The switch happens only on probe evidence recorded in feasibility.md.
+Why: the extension relies on an internal API and needs a per-machine install, so use it
+only if needed.
+Rejected: extension-first; hooks-only with no fallback.
+
+## 2026-12-06 (s1) — D4: a nonce tag is appended to the canonical prompt (copilot-vscode only)
+
+Decision: the driver appends [ide-session:<item>:<nonce>] after the launcher's verbatim
+prompt, for this runtime only. The launcher's string (TADR-0003) is unchanged.
+Why: it lets the supervisor tell its own chat's marker from a stale or foreign one.
+Rejected: matching by timing alone.
+
+## 2026-12-06 (s1) — D5: fix the committed VS Code Stop hook here if probe P3 shows it does not block
+
+Decision: if P3 shows exit 2 does not block at Stop, fix the hook in this item as its
+own slice, with its own test and a template backlog card.
+Why: the supervised path's "keep waiting while blocked" rule depends on it, and an
+attended session would be affected too.
+Rejected: deferring it to a separate backlog item.
+
+## 2026-12-06 (s1) — Q6: the Phase 0 live probes run interactively, with the user, before any build
+
+Decision: the main session runs the probes in design.html §6 with the user watching VS
+Code. Results go into feasibility.md. The Opus build subagent starts only from confirmed
+results.
+Why: the probes open real chats and trigger approval prompts, so an unattended agent
+can't observe them. D2 and D5 depend on the outcomes.
+Rejected: the builder runs the probes and pauses for the user; skipping the probes.
+
+## 2026-12-07 (s1) — Env-leak guard: both layers
+
+Decision: (1) the docs tell the user to open VS Code from the Dock (or the OS launcher)
+before starting a chain; (2) the driver scrubs leaked identity and chain variables
+(CLAUDE_CODE_*, CODEX_*, COPILOT_AGENT_SESSION_ID, TF_SESSION_*, …) whenever its
+`code chat` call might cold-start VS Code.
+Why: probe P8 showed a VS Code cold-started from an agent shell passes that shell's
+session identity to every chat, and `me_identity` checks CLAUDE_CODE_SESSION_ID first.
+Rejected: refusing to start when VS Code is closed (stricter, more friction); docs only;
+scrub only.

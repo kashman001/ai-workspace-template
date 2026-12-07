@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How VS Code and Copilot Chat fit together — and the gap we found</title>
+<style>
+  body { font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color:#1f2328; max-width: 1100px; margin: 32px auto; padding: 0 24px; }
+  h1 { font-size: 24px; margin-bottom: 4px; }
+  h2 { font-size: 19px; margin-top: 40px; border-bottom: 1px solid #d0d7de; padding-bottom: 4px; }
+  .sub { color:#57606a; margin-top:0; }
+  code { background:#f3f4f6; padding:1px 5px; border-radius:4px; font-size: 13px; }
+  .box { border:1px solid #d0d7de; border-radius:8px; padding:12px 16px; background:#f8fafc; }
+  .bad { border-color:#d1242f; background:#fff5f5; }
+  .good { border-color:#1a7f37; background:#f4fbf6; }
+  table { border-collapse: collapse; width:100%; margin-top:8px; }
+  td, th { border:1px solid #d0d7de; padding:6px 10px; text-align:left; vertical-align:top; font-size:14px; }
+  th { background:#f6f8fa; }
+  svg { width:100%; height:auto; display:block; margin: 12px 0; }
+  svg text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+</style>
+</head>
+<body>
+
+<h1>How VS Code and Copilot Chat fit together, and the gap we found</h1>
+<p class="sub">ide-supervised-sessions: live probes P1–P8, VS Code 1.149 on macOS</p>
+
+<div class="box">
+<b>In one paragraph.</b> VS Code is the window you see. The Copilot chat panel inside it is only the screen. The real work is done by a separate background program, the <b>agent host</b>. This is the same engine as the Copilot command-line tool, started by VS Code. The agent host talks to the AI model, runs commands in a terminal, and fires our workspace <b>hooks</b> (small scripts run at moments like "a chat started" or "the agent stopped"). Every program inherits a set of named settings, called <b>environment variables</b>, from the program that started it. This is where the gap is: VS Code copies its variables from whatever started it, <i>once</i>, and passes those same copies down to every chat for as long as it runs.
+</div>
+
+<h2>0. Static structure: the parts, what owns what, where things live</h2>
+
+<p>A snapshot of the parts, not a sequence of events. <b>Left:</b> things that can start VS Code. <b>Middle:</b> the programs VS Code runs, nested by who starts whom. <b>Right:</b> the files each part reads or writes. The Claude Code terminal is only <i>one</i> possible starter (the one we happened to use in probe P1(d)). It isn't part of the design.</p>
+
+<svg viewBox="0 0 1100 720" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="s-start" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#24292f"/></marker>
+    <marker id="s-io" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#8250df"/></marker>
+  </defs>
+  <g font-size="13">
+  <!-- column headers -->
+  <text x="130" y="24" text-anchor="middle" font-weight="700" fill="#57606a">STARTERS</text>
+  <text x="525" y="24" text-anchor="middle" font-weight="700" fill="#57606a">RUNNING PROGRAMS (processes)</text>
+  <text x="945" y="24" text-anchor="middle" font-weight="700" fill="#57606a">ON DISK</text>
+
+  <!-- starters -->
+  <rect x="20" y="45" width="220" height="70" rx="8" fill="#f4fbf6" stroke="#1a7f37"/>
+  <text x="130" y="72" text-anchor="middle" font-weight="600">Dock / Finder</text>
+  <text x="130" y="92" text-anchor="middle" font-size="12">clean env + your login profile</text>
+
+  <rect x="20" y="140" width="220" height="80" rx="8" fill="#eef2ff" stroke="#6366f1"/>
+  <text x="130" y="166" text-anchor="middle" font-weight="600">Any terminal</text>
+  <text x="130" y="186" text-anchor="middle" font-size="12">e.g. Claude Code's shell,</text>
+  <text x="130" y="203" text-anchor="middle" font-size="12">carries that tool's variables</text>
+
+  <rect x="20" y="245" width="220" height="150" rx="8" fill="#fff" stroke="#24292f"/>
+  <text x="130" y="270" text-anchor="middle" font-weight="600">Chain supervisor</text>
+  <text x="32" y="294">scripts/session-loop.sh</text>
+  <text x="32" y="312" font-size="12" fill="#57606a">(exists: CLI runtimes)</text>
+  <rect x="32" y="325" width="196" height="56" rx="6" fill="#fff" stroke="#24292f" stroke-dasharray="5 4"/>
+  <text x="130" y="347" text-anchor="middle">vscode-chat-session.sh</text>
+  <text x="130" y="367" text-anchor="middle" font-size="12" fill="#57606a">(planned driver)</text>
+
+  <rect x="20" y="420" width="220" height="80" rx="8" fill="#f6f8fa" stroke="#8c959f"/>
+  <text x="130" y="446" text-anchor="middle" font-weight="600">code (CLI)</text>
+  <text x="130" y="465" text-anchor="middle" font-size="12">"code chat …": a messenger</text>
+  <text x="130" y="484" text-anchor="middle" font-size="11" fill="#57606a">starts VS Code only if it is closed</text>
+
+  <!-- VS Code process tree -->
+  <rect x="290" y="45" width="470" height="600" rx="12" fill="#f8fafc" stroke="#0969da" stroke-width="2"/>
+  <text x="308" y="70" font-weight="700" fill="#0969da">VS Code main process</text>
+  <text x="308" y="88" font-size="12" fill="#57606a">one per machine · env fixed at its start-up</text>
+
+  <rect x="310" y="105" width="430" height="80" rx="8" fill="#fff" stroke="#0969da"/>
+  <text x="525" y="130" text-anchor="middle" font-weight="600">Window(s) + chat panel  (the UI)</text>
+  <text x="525" y="150" text-anchor="middle" font-size="12">one window per open folder; shows chats, approval buttons</text>
+  <text x="525" y="168" text-anchor="middle" font-size="12" fill="#57606a">a chat goes to the window whose folder matches the caller's folder</text>
+
+  <rect x="310" y="205" width="430" height="420" rx="10" fill="#fff7ed" stroke="#d97706" stroke-width="1.5"/>
+  <text x="328" y="230" font-weight="700" fill="#b45309">Agent host: Copilot engine (same as the copilot CLI)</text>
+  <text x="328" y="248" font-size="12" fill="#57606a">inherits VS Code's env · runs every chat</text>
+
+  <rect x="330" y="262" width="390" height="70" rx="8" fill="#fff" stroke="#d97706"/>
+  <text x="525" y="287" text-anchor="middle" font-weight="600">Chat sessions  (1 … n)</text>
+  <text x="525" y="307" text-anchor="middle" font-size="12">each has a session id · talks to the AI model</text>
+  <text x="525" y="323" text-anchor="middle" font-size="12">approval policy decides: auto-allow / ask you</text>
+
+  <rect x="330" y="350" width="185" height="110" rx="8" fill="#fff" stroke="#d97706"/>
+  <text x="422" y="375" text-anchor="middle" font-weight="600">Hook runner</text>
+  <text x="422" y="395" text-anchor="middle" font-size="12">sessionStart</text>
+  <text x="422" y="411" text-anchor="middle" font-size="12">userPromptSubmitted</text>
+  <text x="422" y="427" text-anchor="middle" font-size="12">preToolUse / postToolUse</text>
+  <text x="422" y="443" text-anchor="middle" font-size="12">agentStop</text>
+
+  <rect x="535" y="350" width="185" height="110" rx="8" fill="#fff" stroke="#d97706"/>
+  <text x="627" y="375" text-anchor="middle" font-weight="600">Command shell</text>
+  <text x="627" y="395" text-anchor="middle" font-size="12">runs the agent's</text>
+  <text x="627" y="411" text-anchor="middle" font-size="12">terminal commands</text>
+  <text x="627" y="432" text-anchor="middle" font-size="12">sees COPILOT_AGENT_</text>
+  <text x="627" y="448" text-anchor="middle" font-size="12">SESSION_ID = chat id</text>
+
+  <rect x="330" y="478" width="390" height="130" rx="8" fill="#fff" stroke="#d97706" stroke-dasharray="2 0"/>
+  <text x="525" y="502" text-anchor="middle" font-weight="600">Workspace hook scripts (run as children)</text>
+  <text x="345" y="526" font-size="12">scripts/hooks/context-budget-copilot-vscode-hook.sh</text>
+  <text x="345" y="544" font-size="12">  → registers session, budget check at stop (exists)</text>
+  <text x="345" y="566" font-size="12">workspace-scripts allow hook (exists)</text>
+  <rect x="340" y="576" width="370" height="24" rx="5" fill="#fff" stroke="#24292f" stroke-dasharray="5 4"/>
+  <text x="525" y="593" text-anchor="middle" font-size="12">marker writer: "chat X (tag) ended, reason" (planned)</text>
+
+  <!-- disk column -->
+  <rect x="800" y="45" width="285" height="250" rx="10" fill="#fff" stroke="#57606a"/>
+  <text x="815" y="68" font-weight="700">Workspace repo</text>
+  <text x="815" y="94" font-size="12">.github/hooks/*.json   which hooks to run</text>
+  <text x="815" y="116" font-size="12">scripts/hooks/*.sh     hook scripts</text>
+  <text x="815" y="138" font-size="12">scripts/launch-next-session.sh</text>
+  <text x="815" y="156" font-size="12" fill="#57606a">     "who am I?" + hand over to next</text>
+  <text x="815" y="180" font-size="12">work/&lt;item&gt;/session-state.json</text>
+  <text x="815" y="198" font-size="12" fill="#57606a">     the chain's record: seq, owner, staged</text>
+  <rect x="810" y="212" width="265" height="70" rx="6" fill="#fff" stroke="#24292f" stroke-dasharray="5 4"/>
+  <text x="820" y="234" font-size="12">work/&lt;item&gt;/.ide-session/  (planned)</text>
+  <text x="820" y="252" font-size="12" fill="#57606a">  expect.json: tag this chain is waiting for</text>
+  <text x="820" y="270" font-size="12" fill="#57606a">  bound.json / end markers: which chat, why</text>
+
+  <rect x="800" y="315" width="285" height="110" rx="10" fill="#fff" stroke="#0969da"/>
+  <text x="815" y="338" font-weight="700" fill="#0969da">VS Code user data</text>
+  <text x="815" y="362" font-size="12">User/settings.json</text>
+  <text x="815" y="378" font-size="12" fill="#57606a">     your auto-approve rules (all folders)</text>
+  <text x="815" y="400" font-size="12">agentSessionData/&lt;id&gt;/session.db</text>
+  <text x="815" y="416" font-size="12" fill="#57606a">     the UI's copy of each chat</text>
+
+  <rect x="800" y="445" width="285" height="100" rx="10" fill="#fff" stroke="#d97706"/>
+  <text x="815" y="468" font-weight="700" fill="#b45309">Copilot home (~/.copilot)</text>
+  <text x="815" y="492" font-size="12">session-state/&lt;chat id&gt;/events.jsonl</text>
+  <text x="815" y="510" font-size="12" fill="#57606a">  full log: prompt, replies, hooks,</text>
+  <text x="815" y="526" font-size="12" fill="#57606a">  approval requested / completed</text>
+
+  <!-- legend -->
+  <rect x="800" y="570" width="285" height="110" rx="8" fill="#f6f8fa" stroke="#d0d7de"/>
+  <text x="815" y="592" font-weight="700">Legend</text>
+  <line x1="815" y1="612" x2="865" y2="612" stroke="#24292f" stroke-width="2" marker-end="url(#s-start)"/>
+  <text x="875" y="616" font-size="12">starts (child copies env)</text>
+  <line x1="815" y1="636" x2="865" y2="636" stroke="#8250df" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#s-io)"/>
+  <text x="875" y="640" font-size="12">reads / writes</text>
+  <rect x="815" y="652" width="50" height="18" rx="4" fill="#fff" stroke="#24292f" stroke-dasharray="5 4"/>
+  <text x="875" y="666" font-size="12">planned, not built yet</text>
+  </g>
+
+  <!-- start edges -->
+  <line x1="240" y1="80" x2="288" y2="80" stroke="#24292f" stroke-width="2" marker-end="url(#s-start)"/>
+  <line x1="130" y1="220" x2="130" y2="243" stroke="#24292f" stroke-width="2" marker-end="url(#s-start)"/>
+  <line x1="130" y1="395" x2="130" y2="418" stroke="#24292f" stroke-width="2" marker-end="url(#s-start)"/>
+  <path d="M240,450 C268,450 268,130 288,130" fill="none" stroke="#24292f" stroke-width="2" marker-end="url(#s-start)"/>
+  <line x1="525" y1="185" x2="525" y2="203" stroke="#24292f" stroke-width="2" marker-end="url(#s-start)"/>
+  <line x1="422" y1="460" x2="422" y2="476" stroke="#24292f" stroke-width="2" marker-end="url(#s-start)"/>
+
+  <!-- io edges -->
+  <path d="M740,240 C770,240 770,95 798,95" fill="none" stroke="#8250df" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#s-io)"/>
+  <path d="M710,590 C780,590 770,250 808,250" fill="none" stroke="#8250df" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#s-io)"/>
+  <path d="M740,300 C775,300 775,495 798,495" fill="none" stroke="#8250df" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#s-io)"/>
+  <path d="M740,160 C775,160 775,395 798,395" fill="none" stroke="#8250df" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#s-io)"/>
+  <path d="M20,320 L8,320 L8,700 L1094,700 L1094,180 L1087,180" fill="none" stroke="#8250df" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#s-io)"/>
+  <text x="300" y="694" font-size="11" fill="#8250df">supervisor reads the record + markers to judge each session</text>
+</svg>
+
+<h2>1. Who is who</h2>
+
+<svg viewBox="0 0 1050 470" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="ar" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#57606a"/></marker>
+  </defs>
+  <!-- terminal -->
+  <rect x="20" y="40" width="200" height="90" rx="8" fill="#eef2ff" stroke="#6366f1"/>
+  <text x="120" y="70" text-anchor="middle" font-weight="600">Your terminal / a script</text>
+  <text x="120" y="95" text-anchor="middle" font-size="13">runs: code chat "prompt"</text>
+  <text x="120" y="115" text-anchor="middle" font-size="12" fill="#57606a">(returns in ~1 s)</text>
+
+  <!-- VS Code outer -->
+  <rect x="280" y="20" width="750" height="430" rx="12" fill="#f8fafc" stroke="#0969da" stroke-width="2"/>
+  <text x="300" y="46" font-weight="700" fill="#0969da">VS Code (the app)</text>
+
+  <rect x="300" y="60" width="250" height="110" rx="8" fill="#fff" stroke="#0969da"/>
+  <text x="425" y="88" text-anchor="middle" font-weight="600">Window + chat panel</text>
+  <text x="425" y="110" text-anchor="middle" font-size="13">what you see and click</text>
+  <text x="425" y="130" text-anchor="middle" font-size="12" fill="#57606a">keeps its own copy of chats:</text>
+  <text x="425" y="148" text-anchor="middle" font-size="12" fill="#57606a">agentSessionData/…/session.db</text>
+
+  <rect x="300" y="210" width="710" height="220" rx="10" fill="#fff7ed" stroke="#d97706" stroke-width="1.5"/>
+  <text x="320" y="236" font-weight="700" fill="#b45309">Agent host = the Copilot CLI engine (a background program VS Code starts)</text>
+
+  <rect x="320" y="255" width="200" height="80" rx="8" fill="#fff" stroke="#d97706"/>
+  <text x="420" y="285" text-anchor="middle" font-weight="600">Chat session</text>
+  <text x="420" y="305" text-anchor="middle" font-size="12">id e.g. 0ac70c5c…</text>
+  <text x="420" y="322" text-anchor="middle" font-size="12">talks to the AI model</text>
+
+  <rect x="560" y="255" width="200" height="80" rx="8" fill="#fff" stroke="#d97706"/>
+  <text x="660" y="285" text-anchor="middle" font-weight="600">Workspace hooks</text>
+  <text x="660" y="305" text-anchor="middle" font-size="12">.github/hooks/*.json</text>
+  <text x="660" y="322" text-anchor="middle" font-size="12">start · prompt · stop</text>
+
+  <rect x="800" y="255" width="190" height="80" rx="8" fill="#fff" stroke="#d97706"/>
+  <text x="895" y="285" text-anchor="middle" font-weight="600">Command shell</text>
+  <text x="895" y="305" text-anchor="middle" font-size="12">runs the agent's</text>
+  <text x="895" y="322" text-anchor="middle" font-size="12">terminal commands</text>
+
+  <rect x="320" y="355" width="670" height="55" rx="8" fill="#fff" stroke="#d97706" stroke-dasharray="4 3"/>
+  <text x="655" y="380" text-anchor="middle" font-size="13" font-weight="600">Log of everything: ~/.copilot/session-state/&lt;id&gt;/events.jsonl</text>
+  <text x="655" y="399" text-anchor="middle" font-size="12" fill="#57606a">prompt, replies, every hook firing, every approval request + who approved it</text>
+
+  <!-- arrows -->
+  <line x1="220" y1="85" x2="298" y2="100" stroke="#57606a" stroke-width="2" marker-end="url(#ar)"/>
+  <text x="228" y="150" font-size="12" fill="#57606a">"open a new chat</text>
+  <text x="228" y="166" font-size="12" fill="#57606a"> with this prompt"</text>
+  <line x1="425" y1="170" x2="420" y2="253" stroke="#57606a" stroke-width="2" marker-end="url(#ar)"/>
+  <line x1="520" y1="295" x2="558" y2="295" stroke="#57606a" stroke-width="2" marker-end="url(#ar)"/>
+  <line x1="760" y1="295" x2="798" y2="295" stroke="#57606a" stroke-width="2" marker-end="url(#ar)"/>
+</svg>
+
+<p><b>What the probes showed:</b> <code>code chat</code> hands the prompt to VS Code and exits straight away. VS Code opens a new chat and sends the prompt itself. That works even when another window has focus, and even when VS Code was closed (it starts up). The agent host then runs the chat. Our hooks fire in order: <i>sessionStart → userPromptSubmitted → agentStop</i>. The stop hook says why it stopped (<code>stopReason: "end_turn"</code>). <b>That's enough to see a session start and end.</b></p>
+
+<h2>2. Environment variables flow downhill, once</h2>
+
+<p>Every program gets a copy of its parent's environment variables when it starts. It never sees changes the parent makes later. So the chain looks like this:</p>
+
+<svg viewBox="0 0 1050 330" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <marker id="ar2" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><path d="M0,0 L10,4 L0,8 z" fill="#d1242f"/></marker>
+  </defs>
+  <g font-size="13">
+    <rect x="10" y="40" width="220" height="150" rx="8" fill="#eef2ff" stroke="#6366f1"/>
+    <text x="120" y="64" text-anchor="middle" font-weight="600">Claude Code's shell</text>
+    <text x="22" y="90">CLAUDE_CODE_SESSION_ID=8885…</text>
+    <text x="22" y="110">TF_SESSION_LOOP=1</text>
+    <text x="22" y="130">TF_SESSION_PROJECT=ide-…</text>
+    <text x="22" y="150">TF_SESSION_SEQ=1</text>
+    <text x="22" y="176" fill="#57606a">(this conversation)</text>
+
+    <rect x="285" y="40" width="220" height="150" rx="8" fill="#f8fafc" stroke="#0969da"/>
+    <text x="395" y="64" text-anchor="middle" font-weight="600">VS Code</text>
+    <text x="297" y="90" fill="#d1242f">copied all of the left box</text>
+    <text x="297" y="110" fill="#d1242f">at the moment P1(d)</text>
+    <text x="297" y="130" fill="#d1242f">started it</text>
+    <text x="297" y="164" fill="#57606a">keeps them until you quit</text>
+
+    <rect x="560" y="40" width="220" height="150" rx="8" fill="#fff7ed" stroke="#d97706"/>
+    <text x="670" y="64" text-anchor="middle" font-weight="600">Agent host</text>
+    <text x="572" y="90" fill="#d1242f">same copy</text>
+    <text x="572" y="116">+ adds its own:</text>
+    <text x="572" y="136">COPILOT_AGENT_SESSION_ID</text>
+    <text x="572" y="154">  = this chat's id ✓</text>
+
+    <rect x="835" y="40" width="200" height="150" rx="8" fill="#fff" stroke="#d97706"/>
+    <text x="935" y="64" text-anchor="middle" font-weight="600">Hooks + commands</text>
+    <text x="847" y="90">see ALL of it:</text>
+    <text x="847" y="110" fill="#d1242f">Claude's session id ✗</text>
+    <text x="847" y="130" fill="#d1242f">TF_SESSION_SEQ=1 ✗</text>
+    <text x="847" y="150" fill="#1a7f37">Copilot chat id ✓</text>
+  </g>
+  <line x1="230" y1="115" x2="283" y2="115" stroke="#d1242f" stroke-width="2.5" marker-end="url(#ar2)"/>
+  <line x1="505" y1="115" x2="558" y2="115" stroke="#d1242f" stroke-width="2.5" marker-end="url(#ar2)"/>
+  <line x1="780" y1="115" x2="833" y2="115" stroke="#d1242f" stroke-width="2.5" marker-end="url(#ar2)"/>
+
+  <rect x="10" y="225" width="1025" height="90" rx="8" fill="#fff5f5" stroke="#d1242f"/>
+  <text x="25" y="252" font-weight="700" fill="#d1242f">Two consequences</text>
+  <text x="25" y="276" font-size="13">① Leak: anything in the shell that first started VS Code ends up inside every chat, including another agent's identity.</text>
+  <text x="25" y="298" font-size="13">② Frozen: if VS Code is already running, a script can't hand session #2 new values. It still sees TF_SESSION_SEQ=1 from launch day.</text>
+</svg>
+
+<h2>3. The gap: "who am I?" gets the wrong answer</h2>
+
+<p>When a session goes to roll over, the launcher (<code>scripts/launch-next-session.sh</code>) first asks "which session is calling me?". It checks variables in a fixed order and stops at the first one it finds:</p>
+
+<svg viewBox="0 0 1050 300" xmlns="http://www.w3.org/2000/svg">
+  <g font-size="13">
+    <text x="20" y="30" font-weight="600">Launcher checks, in order:</text>
+    <rect x="20" y="45" width="190" height="44" rx="6" fill="#fff5f5" stroke="#d1242f" stroke-width="2"/>
+    <text x="115" y="72" text-anchor="middle">1. CLAUDE_CODE_SESSION_ID</text>
+    <rect x="225" y="45" width="150" height="44" rx="6" fill="#f6f8fa" stroke="#8c959f"/>
+    <text x="300" y="72" text-anchor="middle">2. CODEX_THREAD_ID</text>
+    <rect x="390" y="45" width="230" height="44" rx="6" fill="#f6f8fa" stroke="#8c959f"/>
+    <text x="505" y="72" text-anchor="middle">3. COPILOT_AGENT_SESSION_ID</text>
+    <rect x="635" y="45" width="250" height="44" rx="6" fill="#f6f8fa" stroke="#8c959f" stroke-dasharray="4 3"/>
+    <text x="760" y="72" text-anchor="middle">4. VSCODE_TARGET_SESSION_LOG</text>
+    <text x="900" y="72" fill="#57606a">… others</text>
+
+    <rect x="20" y="115" width="325" height="160" rx="8" fill="#fff5f5" stroke="#d1242f"/>
+    <text x="35" y="140" font-weight="700" fill="#d1242f">Today, leaked VS Code</text>
+    <text x="35" y="165">Step 1 matches (leaked).</text>
+    <text x="35" y="185">Answer: "I am Claude session 8885…"</text>
+    <text x="35" y="210" fill="#d1242f">✗ The chat impersonates this</text>
+    <text x="35" y="228" fill="#d1242f">   Claude conversation and could</text>
+    <text x="35" y="246" fill="#d1242f">   act on its behalf.</text>
+
+    <rect x="362" y="115" width="325" height="160" rx="8" fill="#fffbeb" stroke="#d97706"/>
+    <text x="377" y="140" font-weight="700" fill="#b45309">Clean VS Code (opened from Dock)</text>
+    <text x="377" y="165">Step 3 matches.</text>
+    <text x="377" y="185">Answer: "I am a Copilot CLI session"</text>
+    <text x="377" y="210" fill="#b45309">~ The id is right, but the label is</text>
+    <text x="377" y="228" fill="#b45309">   wrong. Step 4, which the design</text>
+    <text x="377" y="246" fill="#b45309">   expected, never exists in 1.149.</text>
+
+    <rect x="704" y="115" width="330" height="160" rx="8" fill="#f4fbf6" stroke="#1a7f37"/>
+    <text x="719" y="140" font-weight="700" fill="#1a7f37">After the fix (to build)</text>
+    <text x="719" y="165">a. Script scrubs leaked variables</text>
+    <text x="719" y="183">    before it starts VS Code.</text>
+    <text x="719" y="205">b. Script writes a small file naming</text>
+    <text x="719" y="223">    the chat it started (by its tag).</text>
+    <text x="719" y="245">c. Launcher: chat id + that file</text>
+    <text x="719" y="263">    → "VS Code session, seq N" ✓</text>
+  </g>
+</svg>
+
+<h2>Glossary</h2>
+<table>
+<tr><th>Term</th><th>Meaning here</th></tr>
+<tr><td>Agent host</td><td>The background Copilot engine that VS Code 1.149 starts to run chats. It's the same engine as the <code>copilot</code> command-line tool.</td></tr>
+<tr><td>Hook</td><td>A small workspace script that Copilot runs at set moments: session start, prompt sent, tool use, agent stopped.</td></tr>
+<tr><td>Environment variable</td><td>A named setting (<code>NAME=value</code>) a program inherits from whatever started it. Copied once, at start-up.</td></tr>
+<tr><td>Session id</td><td>The unique id of one chat, for example <code>0ac70c5c…</code>. It appears in the hook messages and in the command shell's <code>COPILOT_AGENT_SESSION_ID</code>.</td></tr>
+<tr><td>Tag (nonce)</td><td>A short marker added to the end of the prompt, like <code>[ide-session:item:7f3a]</code>. It lets the script recognise its own chat.</td></tr>
+<tr><td>Launcher</td><td><code>scripts/launch-next-session.sh</code>. It hands work to the next session and must know who is calling.</td></tr>
+</table>
+
+</body>
+</html>

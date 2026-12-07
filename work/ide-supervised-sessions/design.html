@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design: supervised session chains in VS Code Copilot Chat</title>
+<style>
+  :root {
+    --bg:#fbfaf7; --panel:#ffffff; --ink:#1d2430; --muted:#5b6575; --line:#d5d9e0;
+    --accent:#1f5fae; --accent-soft:#e6eefa; --ok:#1c7a4a; --ok-soft:#e3f4ea;
+    --warn:#96620a; --warn-soft:#fbf0d6; --bad:#b0352b; --bad-soft:#fbe6e3;
+    --grey-soft:#eef0f3; --code:#f1f2f5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg:#14171c; --panel:#1c2027; --ink:#e6e9ee; --muted:#9aa4b3; --line:#363c47;
+      --accent:#7fb0f0; --accent-soft:#1f2c40; --ok:#6fcf97; --ok-soft:#183124;
+      --warn:#e6b450; --warn-soft:#352a12; --bad:#f08a80; --bad-soft:#3a1d1a;
+      --grey-soft:#252a33; --code:#252a33;
+    }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+    font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; }
+  main { max-width:1000px; margin:0 auto; padding:32px 20px 80px; }
+  h1 { font-size:1.75rem; line-height:1.25; margin:0 0 6px; text-wrap:balance; }
+  h2 { font-size:1.3rem; margin:52px 0 12px; padding-top:14px; border-top:2px solid var(--line); }
+  h3 { font-size:1.05rem; margin:26px 0 8px; }
+  p, li { max-width:74ch; }
+  .sub { color:var(--muted); margin:0 0 20px; }
+  code, pre { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.86em; }
+  code { background:var(--code); padding:1px 5px; border-radius:4px; }
+  pre { background:var(--code); padding:12px 14px; border-radius:8px; overflow-x:auto; line-height:1.45; }
+  pre code { background:none; padding:0; font-size:1em; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:20px 24px; }
+  .summary { border-left:5px solid var(--accent); }
+  .summary h2 { border:0; margin:0 0 8px; padding:0; }
+  .decision { border-left:5px solid var(--warn); margin:16px 0; }
+  .decision h3 { margin-top:0; }
+  .rec { background:var(--ok-soft); border-radius:6px; padding:8px 12px; margin-top:10px; }
+  .tag { display:inline-block; font-size:.72rem; font-weight:700; letter-spacing:.03em; text-transform:uppercase;
+    padding:1px 7px; border-radius:10px; vertical-align:middle; white-space:nowrap; }
+  .tag.h { background:var(--warn-soft); color:var(--warn); }
+  .tag.d { background:var(--warn); color:#fff; }
+  .tag.k { background:var(--ok-soft); color:var(--ok); }
+  .tablewrap { overflow-x:auto; margin:12px 0; }
+  table { border-collapse:collapse; width:100%; font-size:.9rem; background:var(--panel); }
+  th, td { border:1px solid var(--line); padding:7px 10px; text-align:left; vertical-align:top; }
+  th { background:var(--grey-soft); font-weight:600; }
+  td.n, th.n { white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .fig { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:12px; margin:14px 0; overflow-x:auto; }
+  .fig svg { display:block; min-width:860px; width:100%; height:auto; }
+  .cap { color:var(--muted); font-size:.88rem; margin:6px 2px 0; }
+  ol.legend { columns:2; column-gap:32px; font-size:.9rem; margin:10px 0 0; padding-left:22px; }
+  ol.legend li { break-inside:avoid; margin-bottom:4px; }
+  nav { font-size:.9rem; margin:18px 0 26px; }
+  nav a { color:var(--accent); margin-right:14px; white-space:nowrap; }
+  /* svg */
+  svg text { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; fill:var(--ink); font-size:13px; }
+  svg .t-s { font-size:11.5px; fill:var(--muted); }
+  svg .t-b { font-weight:600; }
+  svg .box { fill:var(--panel); stroke:var(--ink); stroke-width:1.3; }
+  svg .file { fill:var(--accent-soft); stroke:var(--accent); stroke-width:1.3; }
+  svg .zone { fill:none; stroke:var(--muted); stroke-width:1.3; stroke-dasharray:6 4; }
+  svg .ok { fill:var(--ok-soft); stroke:var(--ok); stroke-width:1.3; }
+  svg .bad { fill:var(--bad-soft); stroke:var(--bad); stroke-width:1.3; }
+  svg .wait { fill:var(--grey-soft); stroke:var(--muted); stroke-width:1.3; }
+  svg .ar { stroke:var(--ink); stroke-width:1.4; fill:none; marker-end:url(#ah); }
+  svg .ard { stroke:var(--ink); stroke-width:1.4; fill:none; stroke-dasharray:5 4; marker-end:url(#ah); }
+  svg .life { stroke:var(--line); stroke-width:1.5; }
+  svg .num { fill:var(--accent); }
+  svg .numt { fill:#fff; font-size:11px; font-weight:700; }
+  @media (prefers-color-scheme: dark) { svg .numt { fill:#14171c; } }
+  svg .band { fill:var(--grey-soft); }
+</style>
+</head>
+<body>
+<main>
+
+<h1>Running a chain of Copilot Chat sessions in VS Code without a person carrying each handoff</h1>
+<p class="sub">Design for work item <code>work/ide-supervised-sessions</code> · status: proposal, nothing built, nothing probed live · the implementer runs Phase 0 (section 6) before writing code</p>
+
+<nav>
+  <a href="#summary">1 Summary</a><a href="#glossary">2 Glossary</a><a href="#diagrams">3 Diagrams</a><a href="#details">4 Design details</a>
+  <a href="#setup">5 Setup</a><a href="#probes">6 Phase 0 probes</a><a href="#tests">7 Tests</a><a href="#decisions">8 Open decisions</a><a href="#slices">9 Slices</a>
+</nav>
+
+<!-- ============================================================ 1 -->
+<section id="summary" class="card summary">
+<h2>1. Summary in plain language</h2>
+<p><strong>The problem.</strong> Long jobs are split across several AI chat sessions, because an AI assistant gets worse as one conversation grows. Each session finishes by writing a handoff note, and a new session picks the note up. For command-line assistants a small script already does this over and over on its own. For the Copilot Chat panel inside VS Code, a person still has to open each new chat and paste the starting message by hand.</p>
+<p><strong>The approach.</strong> The same script gains one more kind of session it can run: a Copilot chat in VS Code. To start a session, it asks VS Code to open a new chat with the starting message already sent, using VS Code's own command-line tool. VS Code does not report back when the chat finishes, so the workspace's existing chat hooks (small scripts VS Code runs at set moments) leave a short note file on disk when the assistant stops. The script waits for that note, then reads the same record file it reads today to decide what happened: the session handed over to a successor, it stopped on purpose, or something went wrong. If it handed over, the script opens the next chat. Each starting message carries a one-time code, so a note from a different or older chat is never mistaken for the current one. If nothing happens for a long time, usually because VS Code is waiting for someone to approve a command, the script stops the chain and says so instead of waiting forever.</p>
+<p><strong>What a person will see.</strong> You run one command in a terminal. VS Code comes forward and a new chat appears and starts working. When it finishes, another new chat appears, and so on, up to a limit you set. The terminal prints one short line per session saying how it ended. If the chain stops early, the terminal line names the reason and what to do next.</p>
+<p><strong>What is not settled.</strong> Every claim about how VS Code behaves is still desk research. Section 6 lists the live checks that must pass first, and section 8 lists three choices that are yours.</p>
+</section>
+
+<!-- ============================================================ 2 -->
+<h2 id="glossary">2. Glossary</h2>
+<div class="tablewrap"><table>
+<tr><th>Term</th><th>Meaning in this doc</th></tr>
+<tr><td>Work item</td><td>A folder <code>work/&lt;item&gt;/</code> that holds one effort: its notes, its handoff files, and its record.</td></tr>
+<tr><td>Session</td><td>One conversation with an AI assistant. Sessions on a work item are numbered (#8, #9, …).</td></tr>
+<tr><td>Rollover</td><td>Ending one session and starting the next with a written handoff, so work continues in a fresh conversation.</td></tr>
+<tr><td>Launcher file</td><td><code>next-session.md</code>: the note the next session reads first. Not to be confused with the launcher script.</td></tr>
+<tr><td>Launcher script</td><td><code>scripts/launch-next-session.sh</code>: checks the handoff files, advances the session number, and writes down the command that starts the successor.</td></tr>
+<tr><td>Record</td><td><code>work/&lt;item&gt;/session-state.json</code>: the one file that says which session number is current, who owns it, and what is staged.</td></tr>
+<tr><td>Staged</td><td>A successor's start command has been written into the record but not yet run.</td></tr>
+<tr><td>Supervisor</td><td><code>scripts/session-loop.sh</code>: the script that runs staged commands one after another. It never talks to an AI model.</td></tr>
+<tr><td>Chain</td><td>The run of sessions one supervisor drives, with a cap on how many.</td></tr>
+<tr><td>Verdict</td><td>The supervisor's one-word reading of how a session ended: <code>staged</code>, <code>quit_plain</code>, <code>quit_stop</code>, <code>cap</code>, <code>plan_closed</code>. A failure is <code>broken reason=&lt;code&gt;</code>.</td></tr>
+<tr><td>Runtime</td><td>Which assistant product runs a session. The new one here is <code>copilot-vscode</code>.</td></tr>
+<tr><td>Agent mode</td><td>The Copilot Chat mode in which the assistant edits files and runs commands itself.</td></tr>
+<tr><td><code>code</code> CLI</td><td>VS Code's command-line tool. <code>code chat</code> opens a chat from a terminal.</td></tr>
+<tr><td>Hook</td><td>A script VS Code runs at a set moment in a chat (session start, prompt sent, assistant stopped). Configured in <code>.github/hooks/*.json</code>.</td></tr>
+<tr><td>Hook dispatcher</td><td><code>scripts/hooks/context-budget-hook.sh</code>: the existing single script behind every runtime's hooks.</td></tr>
+<tr><td>Session driver</td><td>New script <code>scripts/vscode-chat-session.sh</code>. It starts one VS Code chat and stays running until that chat ends, so the supervisor can wait on it like any command-line session.</td></tr>
+<tr><td>Marker file</td><td>A small JSON file a hook writes so the session driver can see an event. Lives in <code>work/&lt;item&gt;/.ide-session/</code>.</td></tr>
+<tr><td>Nonce</td><td>A one-time code generated per session start and put in the starting message, used to match a chat to the start that caused it.</td></tr>
+<tr><td>Bind</td><td>The moment a hook matches a chat's nonce and records "this chat is session #N of this work item".</td></tr>
+<tr><td>Stall</td><td>A session that is neither working nor finished, most often waiting on an approval prompt nobody is there to answer.</td></tr>
+<tr><td>Hands-off / interactive</td><td>The two existing chain modes. Hands-off: the next session starts on its own. Interactive: the supervisor waits for Enter before the next session.</td></tr>
+<tr><td>Stop door</td><td>The existing deliberate end of a work item's sessions (the <code>checkpoint</code> skill); it sets <code>session.ended.door = "stop"</code> in the record.</td></tr>
+<tr><td>Context budget STOP</td><td>The existing token threshold past which a session must roll over; the Stop hook refuses to let the turn end until it does.</td></tr>
+<tr><td><span class="tag h">unproven</span></td><td>A claim from documentation or reading shipped code that no one has yet seen work. Each names the probe (P1…P13) that settles it.</td></tr>
+</table></div>
+
+<!-- ============================================================ 3 -->
+<h2 id="diagrams">3. Diagrams</h2>
+
+<h3>3.1 Components</h3>
+<div class="fig">
+<svg viewBox="0 0 960 420" role="img" aria-label="Component diagram">
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--ink)"/></marker></defs>
+  <text x="20" y="22" class="t-s">TERMINAL</text>
+  <text x="330" y="22" class="t-s">FILES IN work/&lt;item&gt;/</text>
+  <rect class="zone" x="630" y="30" width="310" height="320" rx="10"/>
+  <text x="645" y="22" class="t-s">VS CODE WINDOW (this workspace, trusted)</text>
+
+  <rect class="box" x="20" y="40" width="220" height="64" rx="8"/>
+  <text x="130" y="67" text-anchor="middle" class="t-b">Supervisor</text>
+  <text x="130" y="86" text-anchor="middle" class="t-s">scripts/session-loop.sh</text>
+
+  <rect class="box" x="20" y="190" width="220" height="64" rx="8"/>
+  <text x="130" y="217" text-anchor="middle" class="t-b">Session driver (new)</text>
+  <text x="130" y="236" text-anchor="middle" class="t-s">scripts/vscode-chat-session.sh</text>
+
+  <rect class="box" x="20" y="340" width="220" height="54" rx="8"/>
+  <text x="130" y="363" text-anchor="middle" class="t-b">code CLI</text>
+  <text x="130" y="381" text-anchor="middle" class="t-s">code chat -m agent "…"</text>
+
+  <rect class="file" x="330" y="40" width="220" height="64" rx="8"/>
+  <text x="440" y="67" text-anchor="middle" class="t-b">session-state.json</text>
+  <text x="440" y="86" text-anchor="middle" class="t-s">the record (existing)</text>
+
+  <rect class="file" x="330" y="160" width="220" height="44" rx="8"/>
+  <text x="440" y="187" text-anchor="middle">.ide-session/expect.json</text>
+  <rect class="file" x="330" y="220" width="220" height="44" rx="8"/>
+  <text x="440" y="247" text-anchor="middle">.ide-session/bound.json</text>
+  <rect class="file" x="330" y="280" width="220" height="44" rx="8"/>
+  <text x="440" y="307" text-anchor="middle">.ide-session/stop.json</text>
+
+  <rect class="box" x="655" y="60" width="260" height="64" rx="8"/>
+  <text x="785" y="87" text-anchor="middle" class="t-b">Copilot agent (one chat)</text>
+  <text x="785" y="106" text-anchor="middle" class="t-s">works, then runs the launcher script</text>
+
+  <rect class="box" x="655" y="200" width="260" height="64" rx="8"/>
+  <text x="785" y="227" text-anchor="middle" class="t-b">Hook dispatcher (existing)</text>
+  <text x="785" y="246" text-anchor="middle" class="t-s">+ marker code · prompt sent, stop</text>
+
+  <path class="ar" d="M130,104 L130,190"/><circle class="num" cx="130" cy="147" r="10"/><text class="numt" x="130" y="151" text-anchor="middle">1</text>
+  <path class="ar" d="M240,205 L330,184"/><circle class="num" cx="285" cy="194" r="10"/><text class="numt" x="285" y="198" text-anchor="middle">2</text>
+  <path class="ar" d="M130,254 L130,340"/><circle class="num" cx="130" cy="297" r="10"/><text class="numt" x="130" y="301" text-anchor="middle">3</text>
+  <path class="ar" d="M240,367 L630,335"/><circle class="num" cx="435" cy="351" r="10"/><text class="numt" x="435" y="355" text-anchor="middle">4</text>
+  <path class="ar" d="M785,124 L785,200"/><circle class="num" cx="785" cy="162" r="10"/><text class="numt" x="785" y="166" text-anchor="middle">5</text>
+  <path class="ar" d="M655,236 L550,244"/><path class="ar" d="M655,250 L550,298"/><circle class="num" cx="602" cy="256" r="10"/><text class="numt" x="602" y="260" text-anchor="middle">6</text>
+  <path class="ar" d="M655,212 L550,96"/><circle class="num" cx="602" cy="154" r="10"/><text class="numt" x="602" y="158" text-anchor="middle">7</text>
+  <path class="ar" d="M655,78 L550,66"/><circle class="num" cx="602" cy="72" r="10"/><text class="numt" x="602" y="76" text-anchor="middle">8</text>
+  <path class="ard" d="M330,250 L240,232"/><path class="ard" d="M330,300 L240,246"/><circle class="num" cx="285" cy="262" r="10"/><text class="numt" x="285" y="266" text-anchor="middle">9</text>
+  <path class="ard" d="M330,72 L240,72"/><circle class="num" cx="285" cy="72" r="10"/><text class="numt" x="285" y="76" text-anchor="middle">10</text>
+</svg>
+<ol class="legend">
+  <li>Supervisor runs the staged command, which is the session driver, and waits for it to exit.</li>
+  <li>Driver writes <code>expect.json</code> with a fresh nonce.</li>
+  <li>Driver calls <code>code chat</code> with the prompt plus the nonce tag.</li>
+  <li><code>code</code> tells VS Code to open a new chat and send the prompt, then returns at once.</li>
+  <li>VS Code fires hooks: prompt sent, then stop when the agent's turn ends.</li>
+  <li>Hook writes <code>bound.json</code> (which chat this is) and later <code>stop.json</code> (it stopped).</li>
+  <li>Hook registers the chat as the owner of session #N in the record.</li>
+  <li>The agent, when done, runs <code>launch-next-session.sh --emit</code>, which stages #N+1 in the record.</li>
+  <li>Driver polls the marker files (dashed = read), and exits when the session is over.</li>
+  <li>Supervisor reads the record and prints the verdict, exactly as for a command-line session.</li>
+</ol>
+</div>
+<p class="cap">Solid arrows act or write; dashed arrows read. Blue boxes are files. Only the session driver and three small marker files are new.</p>
+
+<h3>3.2 Sequence: a chain of two sessions</h3>
+<div class="fig">
+<svg viewBox="0 0 960 770" role="img" aria-label="Sequence diagram of two chained sessions">
+  <g>
+    <rect class="box" x="30" y="10" width="120" height="34" rx="6"/><text x="90" y="32" text-anchor="middle" class="t-b">Supervisor</text>
+    <rect class="box" x="190" y="10" width="120" height="34" rx="6"/><text x="250" y="32" text-anchor="middle" class="t-b">Session driver</text>
+    <rect class="box" x="350" y="10" width="100" height="34" rx="6"/><text x="400" y="32" text-anchor="middle" class="t-b">code CLI</text>
+    <rect class="box" x="490" y="10" width="140" height="34" rx="6"/><text x="560" y="32" text-anchor="middle" class="t-b">VS Code + agent</text>
+    <rect class="box" x="670" y="10" width="100" height="34" rx="6"/><text x="720" y="32" text-anchor="middle" class="t-b">Hook</text>
+    <rect class="file" x="810" y="10" width="130" height="34" rx="6"/><text x="875" y="32" text-anchor="middle" class="t-b">Files on disk</text>
+    <line class="life" x1="90" y1="44" x2="90" y2="760"/><line class="life" x1="250" y1="44" x2="250" y2="760"/>
+    <line class="life" x1="400" y1="44" x2="400" y2="760"/><line class="life" x1="560" y1="44" x2="560" y2="760"/>
+    <line class="life" x1="720" y1="44" x2="720" y2="760"/><line class="life" x1="875" y1="44" x2="875" y2="760"/>
+  </g>
+  <rect class="band" x="10" y="54" width="20" height="466" rx="4"/><text x="20" y="290" text-anchor="middle" transform="rotate(-90 20 290)" class="t-s">SESSION #8</text>
+  <rect class="band" x="10" y="532" width="20" height="222" rx="4"/><text x="20" y="643" text-anchor="middle" transform="rotate(-90 20 643)" class="t-s">SESSION #9</text>
+
+  <path class="ar" d="M90,76 L250,76"/><text x="170" y="70" text-anchor="middle" class="t-s">run staged command #8</text>
+  <path class="ar" d="M250,110 L875,110"/><text x="562" y="104" text-anchor="middle" class="t-s">write expect.json (nonce A)</text>
+  <path class="ar" d="M250,144 L400,144"/><text x="325" y="138" text-anchor="middle" class="t-s">code chat "prompt [tag A]"</text>
+  <path class="ar" d="M400,178 L560,178"/><text x="480" y="172" text-anchor="middle" class="t-s">new chat, prompt sent</text>
+  <path class="ard" d="M400,206 L250,206"/><text x="325" y="200" text-anchor="middle" class="t-s">returns at once (rc 0)</text>
+  <path class="ar" d="M560,240 L720,240"/><text x="640" y="234" text-anchor="middle" class="t-s">prompt-sent hook (tag A)</text>
+  <path class="ar" d="M720,274 L875,274"/><text x="797" y="268" text-anchor="middle" class="t-s">bound.json; register #8</text>
+  <path class="ard" d="M875,308 L250,308"/><text x="562" y="302" text-anchor="middle" class="t-s">driver sees bound.json: session #8 has started</text>
+  <path class="ar" d="M560,356 L875,356"/><text x="717" y="338" text-anchor="middle" class="t-s">agent works, writes handoff, then launcher --emit:</text><text x="717" y="351" text-anchor="middle" class="t-s">record seq 8 → 9, staged by this chat</text>
+  <path class="ar" d="M560,390 L720,390"/><text x="640" y="384" text-anchor="middle" class="t-s">stop hook (turn ended)</text>
+  <path class="ar" d="M720,424 L875,424"/><text x="797" y="418" text-anchor="middle" class="t-s">stop.json</text>
+  <path class="ard" d="M875,458 L250,458"/><text x="562" y="452" text-anchor="middle" class="t-s">driver sees stop.json for its chat: session over; removes marker files</text>
+  <path class="ard" d="M250,486 L90,486"/><text x="170" y="480" text-anchor="middle" class="t-s">exit 0</text>
+  <path class="ard" d="M875,514 L90,514"/><text x="482" y="508" text-anchor="middle" class="t-b">supervisor reads the record → verdict=staged seq=8</text>
+
+  <path class="ar" d="M90,554 L250,554"/><text x="170" y="548" text-anchor="middle" class="t-s">run staged command #9</text>
+  <rect class="wait" x="240" y="572" width="645" height="34" rx="6"/><text x="562" y="594" text-anchor="middle" class="t-s">same steps with a new nonce B: expect.json → code chat → bound.json → agent works</text>
+  <path class="ar" d="M560,640 L720,640"/><text x="640" y="634" text-anchor="middle" class="t-s">stop hook; nothing staged</text>
+  <path class="ar" d="M720,668 L875,668"/><text x="797" y="662" text-anchor="middle" class="t-s">stop.json</text>
+  <path class="ard" d="M875,696 L250,696"/><text x="562" y="690" text-anchor="middle" class="t-s">driver sees stop.json</text>
+  <path class="ard" d="M250,718 L90,718"/><text x="170" y="712" text-anchor="middle" class="t-s">exit 0</text>
+  <path class="ard" d="M875,746 L90,746"/><text x="482" y="740" text-anchor="middle" class="t-b">record unchanged, nothing staged → verdict=quit_plain seq=9; chain closed</text>
+</svg>
+</div>
+<p class="cap">Had session #9 staged a successor too, the supervisor would start #10 the same way, until the session cap.</p>
+
+<h3>3.3 How a session ends: verdicts and failure paths</h3>
+<div class="fig">
+<svg viewBox="0 0 960 640" role="img" aria-label="Flow of verdicts and failure paths">
+  <text x="40" y="20" class="t-s">SESSION DRIVER, IN ORDER</text>
+  <text x="520" y="20" class="t-s">WHAT HAPPENS</text>
+
+  <rect class="box" x="40" y="32" width="330" height="46" rx="8"/><text x="205" y="60" text-anchor="middle">Is the code command installed?</text>
+  <path class="ar" d="M370,55 L520,55"/><text x="445" y="49" text-anchor="middle" class="t-s">no</text>
+  <rect class="bad" x="520" y="32" width="400" height="46" rx="8"/><text x="720" y="52" text-anchor="middle" class="t-b">exit 10 · code_missing</text><text x="720" y="69" text-anchor="middle" class="t-s">VS Code not installed, or code not on PATH</text>
+  <path class="ar" d="M205,78 L205,104"/>
+
+  <rect class="box" x="40" y="104" width="330" height="46" rx="8"/><text x="205" y="132" text-anchor="middle">Did code chat exit 0?</text>
+  <path class="ar" d="M370,127 L520,127"/><text x="445" y="121" text-anchor="middle" class="t-s">no</text>
+  <rect class="bad" x="520" y="104" width="400" height="46" rx="8"/><text x="720" y="124" text-anchor="middle" class="t-b">exit 11 · start_failed</text><text x="720" y="141" text-anchor="middle" class="t-s">the CLI itself reported an error</text>
+  <path class="ar" d="M205,150 L205,176"/>
+
+  <rect class="box" x="40" y="176" width="330" height="46" rx="8"/><text x="205" y="196" text-anchor="middle">Did a chat bind to this nonce</text><text x="205" y="213" text-anchor="middle">within the start timeout (120 s)?</text>
+  <path class="ar" d="M370,199 L520,199"/><text x="445" y="193" text-anchor="middle" class="t-s">no</text>
+  <rect class="bad" x="520" y="170" width="400" height="58" rx="8"/><text x="720" y="189" text-anchor="middle" class="t-b">exit 12 · no_start</text><text x="720" y="205" text-anchor="middle" class="t-s">VS Code not running or wrong window · hooks off · workspace</text><text x="720" y="219" text-anchor="middle" class="t-s">not trusted · Copilot signed out · prompt not sent</text>
+  <path class="ar" d="M205,222 L205,254"/>
+
+  <rect class="box" x="40" y="254" width="330" height="46" rx="8"/><text x="205" y="274" text-anchor="middle">A marker arrives, but for another chat</text><text x="205" y="291" text-anchor="middle">or an old nonce?</text>
+  <path class="ar" d="M370,277 L520,277"/><text x="445" y="271" text-anchor="middle" class="t-s">yes</text>
+  <rect class="wait" x="520" y="254" width="400" height="46" rx="8"/><text x="720" y="274" text-anchor="middle" class="t-b">ignored — keep waiting</text><text x="720" y="291" text-anchor="middle" class="t-s">stale or foreign markers never end a session</text>
+  <path class="ar" d="M205,300 L205,326"/>
+
+  <rect class="box" x="40" y="326" width="330" height="46" rx="8"/><text x="205" y="346" text-anchor="middle">Stop marker says the hook refused</text><text x="205" y="363" text-anchor="middle">the stop (context budget STOP)?</text>
+  <path class="ar" d="M370,349 L520,349"/><text x="445" y="343" text-anchor="middle" class="t-s">yes</text>
+  <rect class="wait" x="520" y="326" width="400" height="46" rx="8"/><text x="720" y="346" text-anchor="middle" class="t-b">keep waiting</text><text x="720" y="363" text-anchor="middle" class="t-s">the agent was told to roll over and is still working</text>
+  <path class="ar" d="M205,372 L205,398"/>
+
+  <rect class="box" x="40" y="398" width="330" height="46" rx="8"/><text x="205" y="418" text-anchor="middle">No sign of life for the idle timeout</text><text x="205" y="435" text-anchor="middle">(30 min, hands-off only)?</text>
+  <path class="ar" d="M370,421 L520,421"/><text x="445" y="415" text-anchor="middle" class="t-s">yes</text>
+  <rect class="bad" x="520" y="392" width="400" height="58" rx="8"/><text x="720" y="411" text-anchor="middle" class="t-b">exit 13 · idle</text><text x="720" y="427" text-anchor="middle" class="t-s">approval prompt nobody answered · user closed the chat ·</text><text x="720" y="441" text-anchor="middle" class="t-s">VS Code quit or crashed</text>
+  <path class="ar" d="M205,444 L205,476"/>
+
+  <rect class="ok" x="40" y="476" width="330" height="46" rx="8"/><text x="205" y="496" text-anchor="middle" class="t-b">Stop marker for this chat → exit 0</text><text x="205" y="513" text-anchor="middle" class="t-s">the supervisor now reads the record</text>
+  <text x="520" y="492" class="t-s">Every red box: the supervisor prints</text>
+  <text x="520" y="508" class="t-b">broken reason=rc_nonzero rc=&lt;N&gt;</text>
+  <text x="737" y="508" class="t-s">and exits 1; the chain stops.</text>
+
+  <path class="ar" d="M205,522 L205,548 L125,548 L125,566"/><path class="ar" d="M205,548 L365,548 L365,566"/><path class="ar" d="M365,548 L605,548 L605,566"/><path class="ar" d="M605,548 L840,548 L840,566"/>
+  <rect class="ok" x="20" y="566" width="210" height="60" rx="8"/><text x="125" y="587" text-anchor="middle" class="t-b">verdict=staged</text><text x="125" y="603" text-anchor="middle" class="t-s">number +1, staged by this</text><text x="125" y="617" text-anchor="middle" class="t-s">chat → start the next one</text>
+  <rect class="file" x="260" y="566" width="210" height="60" rx="8"/><text x="365" y="587" text-anchor="middle" class="t-b">verdict=quit_stop</text><text x="365" y="603" text-anchor="middle" class="t-s">nothing staged, stop door</text><text x="365" y="617" text-anchor="middle" class="t-s">used → chain closed</text>
+  <rect class="file" x="500" y="566" width="210" height="60" rx="8"/><text x="605" y="587" text-anchor="middle" class="t-b">verdict=quit_plain</text><text x="605" y="603" text-anchor="middle" class="t-s">nothing staged →</text><text x="605" y="617" text-anchor="middle" class="t-s">chain closed</text>
+  <rect class="bad" x="740" y="566" width="200" height="60" rx="8"/><text x="840" y="587" text-anchor="middle" class="t-b">broken staged_invalid</text><text x="840" y="603" text-anchor="middle" class="t-s">staged by a different chat,</text><text x="840" y="617" text-anchor="middle" class="t-s">or the number jumped</text>
+</svg>
+</div>
+<p class="cap">Grey = keep waiting, red = chain stops with an error, green/blue = a normal ending. The bottom row is the supervisor's existing logic, unchanged.</p>
+
+<!-- ============================================================ 4 -->
+<h2 id="details">4. Design details</h2>
+
+<h3>4.1 The one idea that keeps this small</h3>
+<p>The supervisor's loop is: run the staged command in the foreground, wait for it to exit, read the record. A command-line assistant fits because its process lives as long as the session. <code>code chat</code> does not: it returns at once. So the staged command for this runtime is not <code>code chat</code> but a <strong>session driver</strong> that starts the chat and stays in the foreground until the chat is over. The supervisor's gate, verdict codes, and record checks then apply without change.</p>
+
+<div class="tablewrap"><table>
+<tr><th>File</th><th>Change</th></tr>
+<tr><td><code>scripts/vscode-chat-session.sh</code></td><td><strong>New.</strong> The session driver (4.3).</td></tr>
+<tr><td><code>scripts/hooks/ide-session-hook-lib.sh</code></td><td><strong>New.</strong> Two functions, <code>ide_session_bind</code> and <code>ide_session_stop</code> (4.4). Fail-open, write nothing to stdout, never change the hook's exit code.</td></tr>
+<tr><td><code>scripts/hooks/context-budget-hook.sh</code></td><td>Source the lib; call <code>ide_session_bind</code> after the register block; install an EXIT trap in end mode that calls <code>ide_session_stop</code> (about 8 lines). Both calls return at once when no work item has an <code>.ide-session/</code> file.</td></tr>
+<tr><td><code>.github/hooks/context-budget-vscode.json</code></td><td>Add a <code>UserPromptSubmit</code> entry pointing at the same shim. The dispatcher already treats an unknown event on this row as "register only", which is the right slot for the bind.</td></tr>
+<tr><td><code>scripts/launch-next-session.sh</code></td><td>Remove the <code>--emit</code> refusal for <code>copilot-vscode</code>. Under <code>--emit</code> the command becomes the driver; without <code>--emit</code> (attended) it stays <code>code chat -r -m agent "$PROMPT"</code>.</td></tr>
+<tr><td><code>scripts/session-loop.sh</code></td><td>One guard: do not start the watchdog alarm when the staged command is the driver (4.7). Header comment. Nothing else.</td></tr>
+<tr><td><code>.gitignore</code></td><td>Add <code>work/*/.ide-session/</code>.</td></tr>
+<tr><td>Docs</td><td><code>docs/context-budget.md</code>: support matrix, the <code>runtime_path_unsupported</code> row, the VS Code hook row; adapters table comment; template backlog card.</td></tr>
+</table></div>
+
+<h3>4.2 Command-line surface</h3>
+<pre><code>scripts/session-loop.sh &lt;item&gt; --runtime copilot-vscode [--max-sessions N] [existing flags]</code></pre>
+<p><code>--runtime copilot-vscode</code> is already parsed and passed to the launcher script; today the launcher refuses it. No new supervisor flag is added, because the supervisor does not build the child's command line: it evaluates the staged command from the record. Timeouts are therefore knobs read by the driver, following the existing watchdog rule ("no CLI flag, committed next to the chain"). Precedence is the existing one: explicit environment, then <code>work/&lt;item&gt;/context-budget.env</code>, then the global <code>context-budget.env</code>, then the default.</p>
+<div class="tablewrap"><table>
+<tr><th>Knob (env)</th><th>Driver flag</th><th class="n">Default</th><th>Meaning</th></tr>
+<tr><td><code>IDE_SESSION_START_TIMEOUT</code></td><td><code>--start-timeout</code></td><td class="n">120 s</td><td>How long to wait for a chat to bind before <code>no_start</code>.</td></tr>
+<tr><td><code>IDE_SESSION_IDLE_TIMEOUT</code></td><td><code>--idle-timeout</code></td><td class="n">1800 s</td><td>Silence allowed before <code>idle</code>. 0 turns it off. Ignored in interactive mode.</td></tr>
+<tr><td><code>IDE_SESSION_SETTLE</code></td><td><code>--settle</code></td><td class="n">60 s</td><td>After a successor is staged, how long to wait for the stop marker before exiting 0 anyway.</td></tr>
+<tr><td><code>IDE_SESSION_POLL</code></td><td><code>--poll</code></td><td class="n">2 s</td><td>Poll interval. Whole seconds only (portable <code>sleep</code>).</td></tr>
+<tr><td><code>IDE_SESSION_CODE</code></td><td><code>--code</code></td><td class="n"><code>code</code></td><td>The CLI to call (<code>code-insiders</code>, a WSL workaround, or the test shim).</td></tr>
+</table></div>
+<p>The staged command the launcher writes (and prints as <code>cmd:</code>):</p>
+<pre><code>TF_SESSION_PROJECT=&lt;item&gt; TF_SESSION_SEQ=&lt;N&gt; scripts/vscode-chat-session.sh &lt;item&gt; &lt;N&gt; '&lt;the canonical prompt, verbatim&gt;'</code></pre>
+
+<h3>4.3 The session driver</h3>
+<pre><code>vscode-chat-session.sh &lt;item&gt; &lt;seq&gt; &lt;prompt&gt; [--start-timeout S] [--idle-timeout S] [--settle S] [--poll S] [--code BIN]
+
+ 1. usage errors → exit 3.  jq missing → exit 4.
+ 2. D = work/&lt;item&gt;/.ide-session ; mkdir -p D ; remove any expect/bound/stop/tmp files in D
+    (a stale file is from a driver that died; one supervisor per item is already guaranteed).
+ 3. command -v $CODE fails                      → failed reason=code_missing, exit 10
+ 4. NONCE = &lt;seq&gt;-&lt;epoch&gt;-&lt;pid&gt;-&lt;RANDOM&gt; ; MODE = record .launch.mode (default handsoff)
+    write D/expect.json atomically.
+ 5. (cd ROOT &amp;&amp; $CODE chat -m agent "&lt;prompt&gt; [ide-session:&lt;item&gt;:&lt;NONCE&gt;]")   rc≠0 → start_failed, exit 11
+ 6. poll until D/bound.json exists with .nonce == NONCE; else after START_TIMEOUT → no_start, exit 12
+    SID = bound.session_id ; TX = bound.transcript
+ 7. loop every POLL seconds:
+      R = the record ; M = D/stop.json, counted only if .nonce==NONCE and .session_id==SID and .n is new
+      a. the supervisor (record .chain.supervisor.pid) is gone        → clean up, exit 143
+      b. R.seq == seq+1 and R.staged.by == SID  (a successor is staged by this chat):
+           new M, or SETTLE seconds since first seen                   → ended reason=staged, exit 0
+      c. new M with blocked == true                                    → note once, keep waiting
+      d. new M, and R.session.seq == seq and R.session.ended != null   → ended reason=stop_door, exit 0
+      e. new M, MODE == handsoff                                       → ended reason=turn_end, exit 0
+      f. new M, MODE == interactive                                    → keep waiting (a person is in the chat)
+      g. MODE == handsoff and IDLE &gt; 0 and now − last_activity ≥ IDLE  → failed reason=idle, exit 13
+ 8. EXIT trap (every path, and TERM/HUP/INT): remove expect/bound/stop files in D.</code></pre>
+<ul>
+  <li><strong>Lines.</strong> On stderr and appended to <code>work/&lt;item&gt;/.session-loop.log</code>: <code>ide-session: started seq=N nonce=…</code>, <code>ide-session: bound seq=N session=&lt;id&gt;</code>, <code>ide-session: ended reason=&lt;staged|stop_door|turn_end&gt; seq=N [stop=missing]</code>, <code>ide-session: failed reason=&lt;code&gt; seq=N — &lt;remedy&gt;</code>. As in the supervisor, the code and exit status are the contract; the prose is not.</li>
+  <li><strong><code>last_activity</code></strong> is the newest of: bind time, the modification time of the chat's transcript file <code>TX</code>, and the modification time of <code>stop.json</code>. This is the existing rule for a runtime with no process ("alive while its transcript was written"). <span class="tag h">unproven · P6</span> that the transcript stays still while an approval prompt is open.</li>
+  <li><strong>The driver never sets <code>TF_SESSION_LOOP</code> for VS Code</strong> and VS Code would not inherit it anyway. This matters: the existing turn-end hook sends SIGTERM to its parent when that variable is set, and here the parent is VS Code itself.</li>
+  <li><strong>One prompt, one turn.</strong> In hands-off mode nobody types a second message, so the end of the agent's first turn is the end of the session (rule e). That is the one behavioural difference from a command-line assistant, which sits at its prompt until someone quits it.</li>
+</ul>
+
+<h3>4.4 Marker-file contract</h3>
+<p>All three files live in <code>work/&lt;item&gt;/.ide-session/</code> (git-ignored), are single-line JSON with <code>"schema": 1</code>, and are read with <code>jq</code>. A file that fails to parse is treated as absent and retried on the next poll.</p>
+<div class="tablewrap"><table>
+<tr><th>File</th><th>Writer</th><th>Fields</th><th>Write rule</th></tr>
+<tr><td><code>expect.json</code></td><td>driver</td><td><code>nonce</code>, <code>project</code>, <code>seq</code>, <code>started_at</code> (UTC ISO), <code>driver_pid</code></td><td>Write <code>expect.json.tmp.$$</code> in the same folder, then <code>mv -f</code> (a rename is atomic).</td></tr>
+<tr><td><code>bound.json</code></td><td>hook, on prompt sent</td><td><code>nonce</code>, <code>session_id</code>, <code>transcript</code>, <code>bound_at</code></td><td>Exclusive create with the existing <code>_session_excl_create</code> from <code>session-lib.sh</code>: the first chat to claim a nonce wins, a second claim is a no-op.</td></tr>
+<tr><td><code>stop.json</code></td><td>hook, on every stop of the bound chat</td><td><code>nonce</code>, <code>session_id</code>, <code>n</code> (1, 2, … per stop), <code>at</code>, <code>blocked</code> (bool), <code>stop_hook_active</code> (bool), <code>stop_reason</code> (string or null)</td><td>tmp + <code>mv -f</code>, replacing the previous one. The driver tells stops apart by <code>n</code>.</td></tr>
+</table></div>
+<p><strong>How a chat is tied to this session.</strong></p>
+<ol>
+  <li>The driver appends <code>[ide-session:&lt;item&gt;:&lt;nonce&gt;]</code> to the prompt. The launcher's canonical prompt stays verbatim in front of it.</li>
+  <li><code>ide_session_bind</code> runs on the prompt-sent hook. It pulls the tag out of the payload's <code>.prompt</code> <span class="tag h">unproven · P2</span>, accepts the item name only if it matches <code>^[A-Za-z0-9._-]+$</code> and <code>work/&lt;item&gt;/.ide-session/expect.json</code> exists with the same nonce, then creates <code>bound.json</code> with the payload's <code>session_id</code> and the transcript path the dispatcher already computed.</li>
+  <li>If it created the file, it registers the chat as the session's owner by running the existing <code>context-budget.sh register --runtime copilot-vscode --transcript &lt;path&gt;</code> with <code>TF_SESSION_PROJECT</code> and <code>TF_SESSION_SEQ</code> set from <code>expect.json</code>. This is how the session "finds its number" without environment inheritance, and it satisfies the existing rule that only the supervisor's own child may take ownership while a supervisor is live.</li>
+  <li><code>ide_session_stop</code> runs from an EXIT trap in the dispatcher's turn-end path, so it fires on every way that path exits. It looks for a <code>work/*/.ide-session/bound.json</code> whose <code>session_id</code> equals the stopping chat's. No match, no write. So a person's other chats, and chats from earlier sessions, never produce a marker.</li>
+  <li>The driver accepts <code>stop.json</code> only when both <code>nonce</code> and <code>session_id</code> match what it is waiting for.</li>
+</ol>
+<p><strong>Cleanup.</strong> The driver removes its three files on every exit path. At start it clears leftovers. After cleanup a late stop from the old chat finds no <code>bound.json</code> and writes nothing.</p>
+<p><strong>Rejected alternative:</strong> matching on the prompt text alone (it already names the item and session number) avoids the tag, but a retry of the same session number, or a person pasting the same prompt, would match. The nonce costs one bracketed token at the end of the prompt.</p>
+
+<h3>4.5 How each existing verdict and broken code maps</h3>
+<div class="tablewrap"><table>
+<tr><th>Code</th><th>Command-line runtimes today</th><th>This runtime</th></tr>
+<tr><td><code>verdict=staged</code></td><td>Child exits; record shows number +1, staged by the child, launcher recorded it as rolled over.</td><td>Same checks, unchanged. The driver exits 0 once the chat that staged has stopped. <code>staged.by</code> and <code>launch.predecessor.session_id</code> are both the chat's id <span class="tag h">unproven · P8</span>.</td></tr>
+<tr><td><code>verdict=quit_stop</code></td><td>Exit 0, nothing staged, stop door used.</td><td>Stop marker, nothing staged, <code>session.ended.door == "stop"</code>. Driver exits 0.</td></tr>
+<tr><td><code>verdict=quit_plain</code></td><td>Exit 0, nothing staged.</td><td>Hands-off: the agent's turn ended with nothing staged. Driver exits 0. The chat stays open in VS Code for a person to continue; the chain is closed and reopens with <code>--reopen</code>.</td></tr>
+<tr><td><code>verdict=cap</code>, <code>plan_closed</code></td><td colspan="2">Supervisor-only. Unchanged.</td></tr>
+<tr><td><code>broken rc_nonzero</code></td><td>The child died or failed to run.</td><td>The driver's failure exits. The supervisor's line carries <code>rc=</code>; the driver's own line just above names the reason: <code>10 code_missing</code>, <code>11 start_failed</code>, <code>12 no_start</code>, <code>13 idle</code>. The session slot stays charged, as for any failed child.</td></tr>
+<tr><td><code>broken logout</code></td><td>Claude only.</td><td>Not captured, same as copilot-cli. A signed-out Copilot shows up as <code>no_start</code> or <code>idle</code>. The implementer must confirm the supervisor's existing transcript tail check returns fast on a multi-megabyte VS Code transcript, and skip it for this runtime if not.</td></tr>
+<tr><td><code>broken no_own_measurement</code></td><td>The child never registered after it started.</td><td>Same check. Registration is done by the bind hook, after the driver's start, so the timestamps line up.</td></tr>
+<tr><td><code>broken staged_invalid</code> (all legs)</td><td colspan="2">Unchanged. <code>leg=by</code> is what catches "another chat ran the launcher script"; <code>leg=lifetime</code> measures the driver's wall time.</td></tr>
+<tr><td><code>broken stall</code></td><td colspan="2">Unchanged (N sessions in a row with no real work). Different from the driver's <code>idle</code>, which is one session going silent.</td></tr>
+<tr><td>Start refusals</td><td colspan="2">Unchanged. <code>runtime_path_unsupported</code> no longer fires for <code>--emit</code> on this runtime.</td></tr>
+</table></div>
+
+<h3>4.6 How a stall is detected</h3>
+<ul>
+  <li><strong>Never started</strong> (VS Code closed, wrong window, hooks off, untrusted workspace, signed out, prompt not sent): no <code>bound.json</code> within the start timeout → <code>no_start</code>.</li>
+  <li><strong>Went silent</strong> (approval prompt, chat closed by the user, VS Code quit): nothing has touched the transcript or the markers for the idle timeout → <code>idle</code>. VS Code gives no "waiting for approval" signal that a script can read <span class="tag h">unproven · P6</span>, so silence is the detector. The supervisor's <code>broken</code> path already rings the terminal bell and calls <code>SESSION_LOOP_NOTIFY</code>.</li>
+  <li><strong>Interactive mode</strong> has no idle limit: a person is at the keyboard, as today.</li>
+  <li>A long tool run that writes nothing for 30 minutes would be misread as idle. The timeout is a knob for that reason. Slice 6 (optional, decision D2) adds tool-call hooks that double as a heartbeat and removes this blind spot.</li>
+</ul>
+
+<h3>4.7 What replaces process-id and lifetime checks</h3>
+<div class="tablewrap"><table>
+<tr><th>Existing mechanism</th><th>Here</th></tr>
+<tr><td>Supervisor waits on the child process</td><td>Waits on the driver, which is a real foreground process. Ctrl-C reaches it.</td></tr>
+<tr><td><code>session.pid</code> + start time prove the owner is alive</td><td>No pid is recorded for this runtime (already true today). Liveness is the transcript's age, the existing fallback in <code>session_owner_live</code>.</td></tr>
+<tr><td>Turn-end hook kills the session once it has staged</td><td>Nothing to kill. The driver simply stops waiting. If the old chat is still finishing its message when the next starts, the driver logs <code>stop=missing</code>.</td></tr>
+<tr><td>Watchdog alarm (<code>SESSION_LOOP_ALARM</code>) identifies the child by pid</td><td>It would page <code>unidentified</code> on every tick. The supervisor skips starting the alarm when the staged command is the driver; the driver's own timeouts cover the same ground.</td></tr>
+<tr><td><code>--min-lifetime</code></td><td>Unchanged; measured from driver start to driver exit.</td></tr>
+<tr><td>Supervisor killed</td><td>The driver checks each poll that the supervisor named in the record is still running; if not, it cleans up and exits. <strong>The chat itself cannot be stopped from outside</strong> and keeps running in VS Code. This is documented, not solved.</td></tr>
+</table></div>
+
+<h3>4.8 The existing Stop hook and the exit-2 question</h3>
+<p>The repo and the desk research disagree. <code>docs/context-budget.md</code> and the adapter table say VS Code <em>ignores</em> a JSON block and that "stderr + exit 2" blocks at STOP. The research reads the public docs as saying exit 2 is only a warning and blocking is JSON on stdout. Neither side is backed by a recorded live test of blocking. The design does not depend on the answer:</p>
+<ul>
+  <li><code>stop.json.blocked</code> is set by the dispatcher at the single place it decides to block, whatever the mechanism. If blocking works, the driver keeps waiting (rule c). If it silently does not, the agent's turn simply ends, and the session reads as <code>quit_plain</code>: safe, visible, and the chain closes.</li>
+  <li>Probe P3 settles the mechanism. If exit 2 does not block, the fix is one new turn-end action in the adapter table for the <code>copilot-vscode</code> row that prints the form P3 proved, with its own test (A28). That fix also repairs attended sessions, so it ships as its own slice.</li>
+</ul>
+
+<h3>4.9 Platform notes and known gaps</h3>
+<ul>
+  <li><strong>macOS, Linux desktop:</strong> the target. Needs <code>code</code> on PATH.</li>
+  <li><strong>WSL:</strong> the expected setup is a VS Code window opened on the WSL folder (Remote – WSL), so hooks run inside WSL where bash and jq are. Inside WSL, <code>code</code> is a thin forwarder that supports only some options; whether it forwards the <code>chat</code> subcommand is unknown <span class="tag h">unproven · P11</span>. If it does not, WSL is a documented gap, with <code>IDE_SESSION_CODE</code> as the hook for a workaround.</li>
+  <li><strong>VS Code on the Copilot CLI harness:</strong> some builds run agent mode on the Copilot CLI engine; hooks then arrive with camelCase fields and the <code>copilot</code> adapter row acts instead of the <code>copilot-vscode</code> row. The marker calls sit in the shared dispatcher, so both rows write markers. Whether a prompt-sent event needs wiring in <code>.github/hooks/context-budget.json</code> depends on P9.</li>
+  <li><strong>Portable shell:</strong> whole-second <code>sleep</code>; <code>stat -f%m || stat -c%Y</code> as elsewhere; no <code>sed -i</code>; tmp-then-rename for writes.</li>
+</ul>
+
+<!-- ============================================================ 5 -->
+<h2 id="setup">5. Setup the user must do</h2>
+<div class="tablewrap"><table>
+<tr><th>Step</th><th>Why</th><th>Risk</th></tr>
+<tr><td><code>code</code> on PATH (macOS: run "Shell Command: Install 'code' command in PATH" once)</td><td>The driver starts chats through it.</td><td>None.</td></tr>
+<tr><td>Open this workspace folder in VS Code and <strong>trust</strong> it; keep that window open while a chain runs</td><td>Hooks do not load in an untrusted (Restricted Mode) window. Chats must land in this window.</td><td>Trusting a workspace lets its hooks and tasks run. Already required for attended Copilot sessions here.</td></tr>
+<tr><td>Hooks enabled: <code>chat.useHooks: true</code> is already committed in <code>.vscode/settings.json</code>; <code>.github/hooks/</code> is a default hook location</td><td>The markers come from hooks.</td><td>An organisation policy can disable hooks. Then this route does not work, and the driver reports <code>no_start</code>.</td></tr>
+<tr><td>Copilot signed in, agent mode available, the model you want selected</td><td><code>code chat</code> uses the current sign-in and model.</td><td>A signed-out Copilot stalls as <code>no_start</code>.</td></tr>
+<tr><td>Decide how approval prompts are handled (decision D2)</td><td>An unanswered approval prompt stalls the chain until the idle timeout.</td><td>See below.</td></tr>
+<tr><td>Do not type in the supervised chat during a hands-off chain; keep the machine awake</td><td>A second prompt starts a second turn the driver does not expect.</td><td>Low: a misread ends the chain, it does not corrupt the record.</td></tr>
+</table></div>
+<h3>Approval prompts: the options and the safe default</h3>
+<div class="tablewrap"><table>
+<tr><th>Option</th><th>Scope</th><th>Risk</th></tr>
+<tr><td><strong>Default (recommended): change nothing.</strong> Keep the existing per-script terminal rules that <code>scripts/setup-vscode-rules.py</code> offers.</td><td>Named workspace scripts only, in User settings.</td><td>Lowest. A session that needs any other command stalls and the chain stops with <code>idle</code>. Good for a first run and for interactive mode.</td></tr>
+<tr><td><strong>Session-scoped approval by hook</strong> (decision D2, slice 6): opt in per work item with <code>IDE_SESSION_APPROVE=all</code>.</td><td>Only the one chat the supervisor started, only in this workspace, only while the chain runs.</td><td>That chat runs any command without asking. Same class of risk as running a command-line assistant unattended. <span class="tag h">unproven · P7</span></td></tr>
+<tr><td><code>chat.tools.global.autoApprove</code> or Autopilot in User settings</td><td><strong>Every workspace, every chat, all the time.</strong></td><td>Highest. A chat in any repo, including one reading untrusted content, can run anything. This design never sets it and does not ask for it.</td></tr>
+</table></div>
+
+<!-- ============================================================ 6 -->
+<h2 id="probes">6. Phase 0: live probes before any build</h2>
+<p>Run on the user's machine with VS Code open on this workspace, in a throwaway work item. Use a temporary, uncommitted hook file <code>.github/hooks/zz-ide-probe.json</code> whose script appends each event's name and raw stdin payload to a file outside the workspace (for example <code>$TMPDIR/ide-probe/events.jsonl</code>) and exits 0. Record the VS Code and Copilot Chat versions and each result in <code>feasibility.md</code>. A probe "passes" only when the expected result is seen, not inferred.</p>
+<div class="tablewrap"><table>
+<tr><th class="n">#</th><th>Probe (exact)</th><th>Expected</th><th>If it fails, the design changes to</th></tr>
+<tr><td class="n">P1</td><td>From the workspace root: <code>code chat -m agent "Reply with the single word PONG. Use no tools."; echo rc=$?</code>. Repeat (b) with <code>-r</code>, (c) with another workspace's window focused, (d) with VS Code fully quit.</td><td>rc=0 within about 2 s. A <em>new</em> chat appears in <em>this workspace's</em> window, the prompt is already sent, PONG comes back. Note which of (a)/(b) lands in the right window in case (c), and what (d) does.</td><td>Not sent automatically: hands-off start is impossible by this route; go to decision D3 or ship interactive-only where the person presses Enter in VS Code. Wrong window: use the form that works, document "keep this window focused", rely on <code>no_start</code>. (d) does not start VS Code: documented precondition.</td></tr>
+<tr><td class="n">P2</td><td>With the probe hook wired for <code>SessionStart</code>, <code>UserPromptSubmit</code>, <code>Stop</code>: rerun P1(a) with the prompt ending <code>[ide-session:probe:123]</code>.</td><td>All three fire once. <code>UserPromptSubmit</code> payload has <code>session_id</code>, <code>transcript_path</code>, and <code>prompt</code> containing the tag. <code>Stop</code> has the same <code>session_id</code>.</td><td>No <code>prompt</code> field: bind at <code>SessionStart</code> instead (first chat to start while an unclaimed, fresh <code>expect.json</code> exists), and confirm at Stop by searching the transcript file for the nonce; a miss is exit 12. No Stop event at all for <code>code chat</code> sessions: hook route is dead; go to D3.</td></tr>
+<tr><td class="n">P3</td><td>Probe Stop hook, three variants, prompt "Say ONE": (a) stderr "now say TWO" + exit 2; (b) stdout <code>{"decision":"block","reason":"now say TWO"}</code> exit 0; (c) stdout <code>{"hookSpecificOutput":{"hookEventName":"Stop","decision":"block","reason":"now say TWO"}}</code> exit 0.</td><td>Per the repo's docs: (a) makes the agent continue and say TWO, and a second Stop arrives with <code>stop_hook_active: true</code>. Record which variants block.</td><td>(a) does not block: the committed Stop hook is broken for attended sessions too. Add slice 7: a turn-end action for the <code>copilot-vscode</code> row emitting the variant that worked. None block: record it; a session past STOP ends as <code>quit_plain</code>.</td></tr>
+<tr><td class="n">P4</td><td>Prompt: "Run <code>echo one</code>, then <code>echo two</code>, then reply DONE." (approve by hand). Count Stop events.</td><td>Exactly one Stop, after DONE. None per tool call.</td><td>More than one: the driver must not treat the first Stop as final. Require the transcript to be quiet for <code>SETTLE</code> seconds after a Stop before rule e applies.</td></tr>
+<tr><td class="n">P5</td><td>Wire <code>SessionEnd</code> and <code>sessionEnd</code>. Then: finish a chat; start a new chat over it; delete the chat; close the window.</td><td>Unknown. The design does not rely on it.</td><td>If it exists with a <code>reason</code>: add an optional <code>end.json</code> marker; <code>complete</code>/<code>user_exit</code> with nothing staged → exit 0 (<code>quit_plain</code>); <code>error</code>/<code>abort</code>/<code>timeout</code> → new exit 14 <code>session_error</code>. If it does not: user-closed chats are caught by <code>idle</code> only.</td></tr>
+<tr><td class="n">P6</td><td>With no auto-approve, add <code>PreToolUse</code> to the probe hook. Prompt: "Run <code>date</code> in the terminal." Leave the approval prompt open 3 minutes. Watch the events file and the transcript's modification time.</td><td><code>PreToolUse</code> fires before the prompt appears; then no events and no transcript writes; no Stop.</td><td>Transcript keeps changing while waiting: idle cannot use transcript age; use hook events only (make slice 6's heartbeat part of the core). <code>PreToolUse</code> fires only after approval: no approval-specific signal; idle timeout remains the only detector.</td></tr>
+<tr><td class="n">P7</td><td>Same prompt; the probe <code>PreToolUse</code> prints <code>{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow"}}</code>.</td><td>The command runs with no approval prompt.</td><td>Session-scoped approval (D2 option B) is not possible. Unattended runs then need the user's own User settings, or stay interactive.</td></tr>
+<tr><td class="n">P8</td><td>In a <code>code chat</code>-started session bound to a scratch work item, have the agent run <code>echo "$VSCODE_TARGET_SESSION_LOG"</code> and <code>scripts/launch-next-session.sh &lt;scratch&gt; --check</code>.</td><td>The variable's basename (minus <code>.jsonl</code>) equals the hook payload's <code>session_id</code>. The check prints <code>check ok … path=exec</code> or the supervised refusal telling it to use <code>--emit</code>, never <code>owner_live</code> or <code>not_owner</code>.</td><td>The launcher cannot tell it is the owner. Add one identity fallback to the launcher's <code>me_identity</code>: when <code>work/&lt;item&gt;/.ide-session/bound.json</code> exists and names the record's current owner, use its <code>session_id</code>.</td></tr>
+<tr><td class="n">P9</td><td>From P2's payloads, read <code>transcript_path</code>.</td><td>Either <code>…/GitHub.copilot-chat/transcripts/&lt;id&gt;.jsonl</code> (local harness) or <code>…/session-state/&lt;id&gt;/events.jsonl</code> (Copilot CLI harness).</td><td>CLI harness: do slice 5 (wire the prompt-sent event for the <code>copilot</code> row, camelCase fields) before slice 2's live test.</td></tr>
+<tr><td class="n">P10</td><td>Probe hook also records <code>pwd</code>, <code>PATH</code>, and <code>command -v jq</code>.</td><td>jq is found; the working directory is the workspace root or resolvable from the script path.</td><td>jq not on the hook's PATH: document the PATH fix in setup; the dispatcher already reports <code>jq_missing</code>.</td></tr>
+<tr><td class="n">P11</td><td>WSL shell, workspace opened with Remote – WSL: repeat P1(a) and P2.</td><td>Unknown.</td><td>Document WSL as unsupported for this runtime, with the exact error, and the attended flow as the alternative.</td></tr>
+<tr><td class="n">P12</td><td>Linux desktop: repeat P1(a) and P2.</td><td>Same as macOS.</td><td>Document the gap.</td></tr>
+<tr><td class="n">P13</td><td>Start chat A with a slow prompt ("run <code>sleep 60</code> then reply A"), then <code>code chat</code> B at once.</td><td>A keeps running in the background and its Stop still fires with A's <code>session_id</code>.</td><td>A is cancelled by B: raise the default <code>SETTLE</code> and document that a successor's start can cut off the predecessor's last words. Never affects the record.</td></tr>
+</table></div>
+<p><strong>Gate:</strong> P1, P2, and P8 (or their stated fallbacks) must hold before slice 1. P3 and P4 before slice 3. P7 before slice 6.</p>
+
+<!-- ============================================================ 7 -->
+<h2 id="tests">7. Test specification</h2>
+
+<h3>7a. Automated fixture tests (no real VS Code)</h3>
+<p>New file <code>scripts/tests/test-session-loop-vscode.sh</code>, in the style of <code>test-session-loop.sh</code>: a throwaway git workspace, the real <code>session-loop.sh</code>, <code>launch-next-session.sh</code>, <code>context-budget.sh</code>, <code>session-lib.sh</code>, the real hook dispatcher, adapter table and shims copied in; the same <code>ok/bad/assert_eq/assert_contains/rec/run/verdicts/broken</code> helpers; every case pins exit code, code on the line, and record fields, never prose.</p>
+<p><strong>The fake <code>code</code>.</strong> A shim at <code>$TMP/bin/code</code> on PATH. It appends its arguments to <code>$TMP/code-calls.log</code>, then forks a background "fake VS Code" and exits 0 at once. The fake plays a chat with id <code>vs-&lt;seq&gt;</code> by piping JSON payloads into the <em>real</em> hook shim (<code>scripts/hooks/context-budget-copilot-vscode-hook.sh UserPromptSubmit|Stop</code>), with <code>transcript_path</code> = <code>$TMP/vs/GitHub.copilot-chat/transcripts/vs-&lt;seq&gt;.jsonl</code> and the prompt it was given. When a behaviour stages, it writes the launcher file and ledger block and runs the <em>real</em> <code>launch-next-session.sh testproj --emit</code> with <code>VSCODE_TARGET_SESSION_LOG</code> naming its own chat. So the tests are a contract between driver, hooks, launcher and supervisor, not between a stub and itself. Behaviour is chosen by <code>FAKE_CODE</code>. Timeouts in tests: <code>IDE_SESSION_POLL=1 IDE_SESSION_START_TIMEOUT=3 IDE_SESSION_IDLE_TIMEOUT=3 IDE_SESSION_SETTLE=2</code>. The seed record is the existing one (seq 8, predecessor #7 rolled over) with <code>staged.command</code> set to the driver command for #8, unless stated.</p>
+<div class="tablewrap"><table>
+<tr><th class="n">#</th><th>Setup</th><th>Action</th><th>Exact expected outcome</th></tr>
+<tr><td class="n">A1</td><td>Record with <code>staged: null</code>, no owner.</td><td><code>run --runtime copilot-vscode --max-sessions 1</code>, <code>FAKE_CODE=quit</code></td><td>The bootstrap is not refused. The #8 snapshot of the launcher's <code>cmd:</code> line equals <code>TF_SESSION_PROJECT=testproj TF_SESSION_SEQ=&lt;n&gt; scripts/vscode-chat-session.sh testproj &lt;n&gt; </code> + the shell-quoted canonical prompt. Exit 0. (Replaces <code>test-launch-next-session.sh</code> R2 and <code>test-emit-mode.sh</code> E4d, which flip from "refused" to this.)</td></tr>
+<tr><td class="n">A2</td><td>Owner is a copilot-vscode session; no supervisor.</td><td><code>launch-next-session.sh testproj --runtime copilot-vscode --dry-run</code></td><td>Exit 0; <code>cmd:</code> line contains <code>code chat -r -m agent</code> and not <code>vscode-chat-session.sh</code> (attended path unchanged).</td></tr>
+<tr><td class="n">A3</td><td>Seed. <code>FAKE_CODE=stage</code>.</td><td><code>run --max-sessions 2</code></td><td>Exit 0. <code>verdicts</code> = <code>staged seq=8 staged seq=9 cap seq=10</code>. <code>.seq</code> = 10; <code>.staged.successor</code> = 10; <code>.staged.by</code> = <code>vs-9</code>; <code>.chain.used</code> = 2; <code>.chain.supervisor</code> = null; <code>.chain.closed</code> = null. <code>code-calls.log</code> has exactly 2 lines, each containing <code>chat -m agent</code> and an <code>[ide-session:testproj:…]</code> tag, and the two nonces differ. No <code>expect.json</code>, <code>bound.json</code>, <code>stop.json</code> remain.</td></tr>
+<tr><td class="n">A4</td><td>As A3; the fake copies the record at its Stop for #8.</td><td>(same run)</td><td>In that copy: <code>.launch.predecessor.session_id</code> = <code>vs-8</code>, <code>.launch.predecessor.disposition</code> = <code>rolled_over</code>. In a copy taken just after bind: <code>.session.runtime</code> = <code>copilot-vscode</code>, <code>.session.seq</code> = 8, <code>.session.session_id</code> = <code>vs-8</code>, <code>.session | has("pid")</code> = false.</td></tr>
+<tr><td class="n">A5</td><td>Seed. <code>FAKE_CODE=quit</code> (bind, Stop, stage nothing).</td><td><code>run --max-sessions 3</code></td><td>Exit 0. <code>verdicts</code> = <code>quit_plain seq=8</code>. <code>.seq</code> = 8; <code>.chain.closed.reason</code> = <code>quit_plain</code>; <code>.chain.closed.by_seq</code> = 8; <code>.chain.used</code> = 1. Output contains <code>ide-session: ended reason=turn_end seq=8</code>.</td></tr>
+<tr><td class="n">A6</td><td>Seed. <code>FAKE_CODE=stop-door</code> (bind, set <code>.session.ended.door="stop"</code>, Stop).</td><td><code>run --max-sessions 3</code></td><td>Exit 0. <code>verdicts</code> = <code>quit_stop seq=8</code>. Output contains <code>ended reason=stop_door</code>.</td></tr>
+<tr><td class="n">A7</td><td>Seed. <code>IDE_SESSION_CODE=/nonexistent/code</code>.</td><td><code>run --max-sessions 2</code></td><td>Exit 1. <code>broken</code> = <code>rc_nonzero</code>; output contains <code>rc=10</code> and <code>ide-session: failed reason=code_missing seq=8</code>. <code>.seq</code> = 8; <code>.staged</code> = null; <code>.chain.used</code> = 1; no <code>expect.json</code>.</td></tr>
+<tr><td class="n">A8</td><td>Seed. <code>FAKE_CODE=cli-fail</code> (shim exits 1, no fake VS Code).</td><td><code>run</code></td><td>Exit 1; <code>rc_nonzero</code>; <code>rc=11</code>; <code>failed reason=start_failed</code>.</td></tr>
+<tr><td class="n">A9</td><td>Seed. <code>FAKE_CODE=no-submit</code> (shim exits 0, fires no hook: VS Code not running, hooks off, untrusted, or prompt not sent).</td><td><code>run</code></td><td>Exit 1; <code>rc_nonzero</code>; <code>rc=12</code>; <code>failed reason=no_start</code>. Wall time ≥ 3 s. <code>.session</code> = null.</td></tr>
+<tr><td class="n">A10</td><td>Seed. <code>FAKE_CODE=stall</code> (bind, then silence: an approval prompt, or the user closed the chat).</td><td><code>run</code></td><td>Exit 1; <code>rc_nonzero</code>; <code>rc=13</code>; <code>failed reason=idle</code>. <code>.session.seq</code> = 8 (it did register); <code>.staged</code> = null; the notify log contains <code>rc_nonzero</code>.</td></tr>
+<tr><td class="n">A11</td><td>Seed. <code>FAKE_CODE=blocked-then-stage</code>: bind; a Stop whose transcript is past the STOP threshold (tiny <code>CONTEXT_DUMB_ZONE_TOKENS</code>); wait 2 s; stage; Stop.</td><td><code>run --max-sessions 1</code></td><td><code>verdicts</code> starts <code>staged seq=8</code> (not <code>quit_plain</code>). A copy of <code>stop.json</code> taken after the first Stop has <code>.blocked</code> = true, <code>.n</code> = 1.</td></tr>
+<tr><td class="n">A12</td><td>Seed. <code>FAKE_CODE=foreign-then-stage</code>: before the real chat binds, a chat <code>other-1</code> sends a prompt with no tag and then stops; then the real chat stages and stops.</td><td><code>run --max-sessions 1</code></td><td><code>verdicts</code> starts <code>staged seq=8</code>. <code>bound.json</code> (copied before cleanup) names <code>vs-8</code>. After <code>other-1</code>'s Stop, no <code>stop.json</code> existed. Wall time shows the driver did not exit at <code>other-1</code>'s Stop.</td></tr>
+<tr><td class="n">A13</td><td>Seed, plus leftover <code>.ide-session/bound.json</code> and <code>stop.json</code> carrying nonce <code>old</code> and chat <code>vs-old</code>. <code>FAKE_CODE=stage</code> with a 2 s delay before its Stop.</td><td><code>run --max-sessions 1</code></td><td><code>verdicts</code> starts <code>staged seq=8</code>; <code>.staged.by</code> = <code>vs-8</code>; wall time ≥ 2 s (the stale stop marker did not end the session).</td></tr>
+<tr><td class="n">A14</td><td>Seed. <code>FAKE_CODE=wrong-nonce</code> (prompt tag carries a different nonce).</td><td><code>run</code></td><td>Exit 1; <code>rc=12</code>; no <code>bound.json</code> was ever created; <code>.session</code> = null.</td></tr>
+<tr><td class="n">A15</td><td>Seed. <code>FAKE_CODE=two-claims</code>: chats <code>vs-8</code> then <code>dup-8</code> both send the correct tag; <code>dup-8</code> stops first; then <code>vs-8</code> stages and stops.</td><td><code>run --max-sessions 1</code></td><td><code>bound.json.session_id</code> = <code>vs-8</code>; <code>.session.session_id</code> at bind = <code>vs-8</code>; <code>verdicts</code> starts <code>staged seq=8</code>.</td></tr>
+<tr><td class="n">A16</td><td>Seed. <code>FAKE_CODE=staged-by-other</code>: bind as <code>vs-8</code>, then edit the record as the existing stub's <code>bump 1 rolled_over intruder</code> does, then Stop.</td><td><code>run</code></td><td>Exit 1. <code>broken</code> = <code>staged_invalid leg=by</code>.</td></tr>
+<tr><td class="n">A17</td><td>Seed. <code>FAKE_CODE=stage-no-stop</code> (stages, never fires Stop).</td><td><code>run --max-sessions 1</code></td><td><code>verdicts</code> starts <code>staged seq=8</code>; output contains <code>ended reason=staged seq=8 stop=missing</code>; driver wall time ≥ 2 s.</td></tr>
+<tr><td class="n">A18</td><td><code>seed sid-7 interactive</code>. <code>FAKE_CODE=two-turns</code>: bind; Stop with nothing staged; 2 s; stage; Stop.</td><td><code>run --max-sessions 2</code></td><td><code>verdicts</code> = <code>staged seq=8</code> (the first Stop did not end the session), then the existing "no tty for the interactive pause" ending; exit 0.</td></tr>
+<tr><td class="n">A19</td><td>Seed. <code>FAKE_CODE=stall</code>, <code>IDE_SESSION_IDLE_TIMEOUT=60</code>. Supervisor in the background.</td><td>After bind, <code>kill -TERM</code> the supervisor.</td><td>Supervisor exit status 143. Within 3 s no <code>vscode-chat-session.sh</code> process for this fixture remains; <code>.ide-session/</code> holds no marker files; <code>.chain.supervisor</code> = null.</td></tr>
+<tr><td class="n">A20</td><td>Seed. <code>SESSION_LOOP_ALARM=1</code>. <code>FAKE_CODE=stage</code> with a 3 s delay.</td><td><code>run --max-sessions 1</code></td><td>Notify log contains no <code>page=unidentified</code>; <code>verdicts</code> starts <code>staged seq=8</code>.</td></tr>
+<tr><td class="n">A21</td><td>No <code>.ide-session/</code> anywhere.</td><td>Pipe a <code>UserPromptSubmit</code> payload (with a well-formed tag) and a <code>Stop</code> payload into the real VS Code hook shim.</td><td>Exit 0, empty stdout, for both; no <code>.ide-session</code> directory created under any <code>work/*</code>.</td></tr>
+<tr><td class="n">A22</td><td><code>expect.json</code> + <code>bound.json</code> for <code>vs-8</code>; transcript past STOP.</td><td>Pipe a <code>Stop</code> payload for <code>vs-8</code> into the shim.</td><td>Exit status and stderr are byte-identical to the same call with no <code>.ide-session/</code> (today: exit 2 with the STOP message); stdout empty; <code>stop.json</code> has <code>blocked: true</code>.</td></tr>
+<tr><td class="n">A23</td><td><code>expect.json</code> for #8. Payloads in the Copilot CLI harness shape (camelCase, <code>session-state/&lt;id&gt;/events.jsonl</code>), with <code>.github/hooks/context-budget.json</code> present.</td><td>Pipe prompt-sent and stop events through both the <code>copilot</code> shim and the VS Code shim, as VS Code would.</td><td><code>bound.json</code> is created once; <code>stop.json.n</code> = 1 (one row wrote it, the other stood down).</td></tr>
+<tr><td class="n">A24</td><td><code>expect.json</code> for #8.</td><td>Prompt-sent payload with tag <code>[ide-session:../../etc:abc]</code>.</td><td>Exit 0; nothing written outside <code>work/testproj/.ide-session/</code>; no <code>bound.json</code>.</td></tr>
+<tr><td class="n">A25</td><td>—</td><td>Run <code>test-session-loop.sh</code>, <code>test-session-loop-notify.sh</code>, <code>test-launch-next-session.sh</code>, <code>test-emit-mode.sh</code>, <code>test-turn-end-exit.sh</code>, <code>test-vendor-budget-hooks.sh</code>, <code>test-context-budget-registry.sh</code>, locally and in Linux Docker (<code>test-linux-suites.sh</code>).</td><td>All pass. The only edited expectations are R2 and E4d (A1).</td></tr>
+<tr><td class="n">A26</td><td>Slice 6. <code>bound.json</code> for <code>vs-8</code>; work item's env has <code>IDE_SESSION_APPROVE=all</code>.</td><td>Pipe a <code>PreToolUse</code> payload for <code>vs-8</code>, then one for <code>other-1</code>.</td><td><code>vs-8</code>: stdout is the allow JSON that P7 proved. <code>other-1</code>: empty stdout. With the knob unset: empty stdout for both.</td></tr>
+<tr><td class="n">A27</td><td>Slice 6. <code>FAKE_CODE=busy</code>: bind, then a tool-call hook every 2 s for 8 s, then stage, Stop. Idle timeout 3 s.</td><td><code>run --max-sessions 1</code></td><td><code>verdicts</code> starts <code>staged seq=8</code> (the heartbeat held off <code>idle</code>).</td></tr>
+<tr><td class="n">A28</td><td>Slice 7, only if P3 shows exit 2 does not block. Transcript past STOP.</td><td>Pipe a <code>Stop</code> payload into the VS Code shim.</td><td>Output is exactly the blocking form P3 proved (stream, JSON shape and exit status pinned in the test).</td></tr>
+</table></div>
+
+<h3>7b. Manual and live acceptance tests</h3>
+<p>Run on a real VS Code with a scratch work item (for example <code>work/ide-chain-probe</code>) whose launcher file tells the agent exactly what to do. Record VS Code version, platform, and each outcome in the work item's ledger.</p>
+<div class="tablewrap"><table>
+<tr><th class="n">#</th><th>Setup</th><th>Action</th><th>Exact expected outcome</th></tr>
+<tr><td class="n">L1</td><td>Launcher file: "Reply DONE and stop."</td><td><code>scripts/session-loop.sh &lt;item&gt; --runtime copilot-vscode --max-sessions 1 --min-lifetime 0</code></td><td>A new chat opens in this workspace's window with the prompt sent. Terminal: <code>ide-session: bound seq=N …</code>, then <code>session-loop: verdict=quit_plain seq=N</code>. Exit 0. <code>chain.closed.reason</code> = <code>quit_plain</code>. <code>.ide-session/</code> empty.</td></tr>
+<tr><td class="n">L2</td><td><strong>The acceptance test: two chained sessions, no hand-carried rollover.</strong> Launcher file: "Append one line to <code>notes.md</code>, rewrite <code>next-session.md</code> with these same instructions, add your block to <code>handoff.md</code>, then run <code>scripts/launch-next-session.sh &lt;item&gt; --emit</code> as your last action." Approvals per decision D2.</td><td><code>scripts/session-loop.sh &lt;item&gt; --runtime copilot-vscode --max-sessions 2 --min-lifetime 0</code>, then hands off the keyboard.</td><td>Two separate chats appear in VS Code's chat history, one after the other, with no typing. Terminal: <code>verdict=staged seq=N</code>, <code>verdict=staged seq=N+1</code>, <code>verdict=cap seq=N+2</code>. Exit 0. Record: <code>seq</code> = N+2, <code>chain.used</code> = 2, <code>staged.successor</code> = N+2, <code>chain.supervisor</code> = null. <code>notes.md</code> has two new lines.</td></tr>
+<tr><td class="n">L3</td><td>As L2 but the launcher file ends through the stop door (<code>checkpoint</code>).</td><td>Same command.</td><td><code>verdict=quit_stop seq=N</code>; exit 0; chain closed.</td></tr>
+<tr><td class="n">L4</td><td>No auto-approve of any kind. Launcher file asks for a terminal command not on the allow list. <code>IDE_SESSION_IDLE_TIMEOUT=120</code>.</td><td>Start the chain; do not answer the approval prompt.</td><td>After about 120 s: <code>ide-session: failed reason=idle seq=N</code>, <code>session-loop: broken reason=rc_nonzero seq=N rc=13</code>; exit 1; bell and notify fire. Never a <code>staged</code> verdict.</td></tr>
+<tr><td class="n">L5</td><td>VS Code fully quit.</td><td>Start the chain.</td><td>Either VS Code starts and L1's outcome follows (record this), or <code>broken reason=rc_nonzero rc=12</code> within the start timeout. With <code>code</code> removed from PATH: <code>rc=10</code> at once.</td></tr>
+<tr><td class="n">L6</td><td>L2's setup, long-running first session.</td><td>While it runs, start a new chat over it by hand, or delete the chat.</td><td><code>rc=13</code> after the idle timeout (or <code>quit_plain</code> if P5 found a session-end event). Never <code>staged</code>.</td></tr>
+<tr><td class="n">L7</td><td>L2's setup.</td><td>During session N, hold an unrelated chat in the same window and let it finish.</td><td>The chain is unaffected: same lines as L2.</td></tr>
+<tr><td class="n">L8</td><td>Launcher file stages with <code>--emit --loop-mode interactive</code>.</td><td>Start the chain.</td><td>After <code>verdict=staged seq=N mode=interactive</code> the terminal prints <code>Press Enter to start #N+1</code> and waits. Enter opens the next chat.</td></tr>
+<tr><td class="n">L9</td><td>L2's setup.</td><td>Ctrl-C in the terminal mid-session.</td><td>Supervisor exits 130; <code>.ide-session/</code> empty; <code>chain.supervisor</code> = null. The chat keeps running in VS Code (expected, documented).</td></tr>
+<tr><td class="n">L10</td><td>Linux desktop; WSL.</td><td>Repeat L2.</td><td>Linux: as L2. WSL: as L2, or the gap from P11 is written into <code>docs/context-budget.md</code>.</td></tr>
+</table></div>
+
+<!-- ============================================================ 8 -->
+<h2 id="decisions">8. Open decisions for the user</h2>
+<p>Each is written so that answering <strong>"yes"</strong> accepts the recommendation.</p>
+
+<div class="card decision">
+<h3><span class="tag d">Decision D1</span> What "supervised" means here</h3>
+<ul>
+  <li><strong>A. Fully unattended.</strong> Hands-off is the default, as for the command-line runtimes. The existing interactive mode ("press Enter to start the next session") stays available per rollover, at no extra cost, because the supervisor already has it.</li>
+  <li><strong>B. Semi-attended only.</strong> Always pause for Enter between sessions. Simpler promise, but it is the fallback the README names for "not feasible", and it drops overnight chains.</li>
+</ul>
+<div class="rec"><strong>Recommendation: A.</strong> Build for fully unattended, with the Enter pause as the built-in fallback and as the mode for the first live runs. Yes?</div>
+</div>
+
+<div class="card decision">
+<h3><span class="tag d">Decision D2</span> May auto-approve be required?</h3>
+<ul>
+  <li><strong>A. No approval help at all.</strong> Any prompt stalls the chain until the idle timeout. Honest, but most real sessions (a <code>git commit</code> is enough) will stall.</li>
+  <li><strong>B. Session-scoped approval by hook.</strong> Off by default. A work item opts in with <code>IDE_SESSION_APPROVE=all</code>; the workspace's tool-call hook then answers "allow" only for the one chat the supervisor started. No User setting is touched. Depends on probe P7.</li>
+  <li><strong>C. Require a global User setting</strong> (<code>chat.tools.global.autoApprove</code> or Autopilot). Works today, but applies to every workspace and every chat.</li>
+</ul>
+<div class="rec"><strong>Recommendation: B, and never C.</strong> The design does not require or set any global auto-approve. Unattended runs get approval scoped to the supervised chat, opt-in per work item; if P7 fails, unattended runs are limited to what the user's own settings already allow, and that limit is documented. Yes?</div>
+</div>
+
+<div class="card decision">
+<h3><span class="tag d">Decision D3</span> Is a fallback VS Code extension acceptable?</h3>
+<ul>
+  <li><strong>A. Hooks only.</strong> If a Phase 0 probe shows the hook route cannot work (the prompt is not sent automatically, or no stop event fires), stop and bring back the evidence and the semi-attended alternative.</li>
+  <li><strong>B. Pre-approve a small local extension</strong> that calls the internal <code>workbench.action.chat.open</code> with <code>blockOnResponse</code>. More direct, but it is an internal API that can change without notice, it must be installed per machine and per editor variant, and it is one more thing for every downloader of this template to trust.</li>
+</ul>
+<div class="rec"><strong>Recommendation: A.</strong> No extension in this work item. Revisit only with probe evidence that hooks cannot do the job. Yes?</div>
+</div>
+
+<div class="card decision">
+<h3><span class="tag d">Decision D4</span> A machine tag on the end of the canonical prompt</h3>
+<p>The launcher's prompt wording is declared load-bearing and verbatim (TADR-0003). The driver appends <code>[ide-session:&lt;item&gt;:&lt;nonce&gt;]</code> after it, for this runtime only; the launcher's string is unchanged.</p>
+<div class="rec"><strong>Recommendation: accept the appended tag.</strong> It is what stops a stale or foreign chat being mistaken for the current session. Yes?</div>
+</div>
+
+<div class="card decision">
+<h3><span class="tag d">Decision D5</span> If probe P3 shows the committed Stop hook does not block</h3>
+<p>That would be an existing defect in attended VS Code sessions, outside this item's stated scope but found by it.</p>
+<div class="rec"><strong>Recommendation: fix it here as its own slice (slice 7)</strong>, with its own test and a backlog card, because the supervised path's "keep waiting while blocked" rule rests on it. Yes?</div>
+</div>
+
+<!-- ============================================================ 9 -->
+<h2 id="slices">9. Implementation slices</h2>
+<p>Each slice is a thin end-to-end path, built test-first. Tests named are from section 7.</p>
+<div class="tablewrap"><table>
+<tr><th class="n">Slice</th><th>What it delivers</th><th>Tests it makes pass</th></tr>
+<tr><td class="n">0</td><td>Phase 0 probes. Results and versions written to <code>feasibility.md</code>; decisions D1–D5 recorded in <code>decisions.md</code>. No product code.</td><td>P1–P13 recorded; gate in section 6 met.</td></tr>
+<tr><td class="n">1</td><td>One session that starts, binds, and ends without staging: the driver; <code>ide_session_bind</code> / <code>ide_session_stop</code> and their call sites; <code>UserPromptSubmit</code> wiring; <code>.gitignore</code>; the test file and fake <code>code</code>.</td><td>A5, A7, A8, A9, A14, A21, A24. Live: L1.</td></tr>
+<tr><td class="n">2</td><td>A chain: the launcher script emits the driver under <code>--emit</code>; hook-side registration with the session number.</td><td>A1, A2, A3, A4, A16, A25. Live: <strong>L2</strong>.</td></tr>
+<tr><td class="n">3</td><td>Robust endings: blocked stop, foreign and stale markers, double claim, staged-without-stop, idle.</td><td>A10, A11, A12, A13, A15, A17, A22. Live: L4, L6, L7.</td></tr>
+<tr><td class="n">4</td><td>Modes and lifetime: stop door, interactive mode, supervisor death, watchdog guard.</td><td>A6, A18, A19, A20. Live: L3, L8, L9, L5.</td></tr>
+<tr><td class="n">5</td><td>Only if P9 shows the Copilot CLI harness: prompt-sent wiring for the <code>copilot</code> row.</td><td>A23.</td></tr>
+<tr><td class="n">6</td><td>Only if D2 = B and P7 passes: tool-call hooks for session-scoped approval and heartbeat; <code>IDE_SESSION_APPROVE</code>.</td><td>A26, A27. Live: L2 with no global auto-approve.</td></tr>
+<tr><td class="n">7</td><td>Only if P3 shows exit 2 does not block and D5 = yes: new turn-end action for the VS Code row.</td><td>A28; <code>test-vendor-budget-hooks.sh</code> updated.</td></tr>
+<tr><td class="n">8</td><td>Docs and platforms: support matrix and gate-table row in <code>docs/context-budget.md</code>, setup notes, adapter-table comment, template backlog card; Linux Docker run; Linux and WSL live runs or documented gaps.</td><td>A25 in Docker. Live: L10.</td></tr>
+</table></div>
+
+</main>
+</body>
+</html>
