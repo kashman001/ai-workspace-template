@@ -20,7 +20,7 @@ mkdir -p "$MAIN/scripts/lib" "$MAIN/scripts/hooks" "$MAIN/.github/hooks" "$MAIN/
 cp "$SRC_ROOT/scripts/session-loop.sh" "$SRC_ROOT/scripts/launch-next-session.sh" \
    "$SRC_ROOT/scripts/context-budget.sh" "$MAIN/scripts/"
 [ -f "$SRC_ROOT/scripts/vscode-chat-session.sh" ] && cp "$SRC_ROOT/scripts/vscode-chat-session.sh" "$MAIN/scripts/"
-cp "$SRC_ROOT/scripts/lib/session-lib.sh" "$MAIN/scripts/lib/"
+cp "$SRC_ROOT/scripts/lib/session-lib.sh" "$SRC_ROOT/scripts/lib/copilot-rules.sh" "$MAIN/scripts/lib/"
 cp "$SRC_ROOT"/scripts/hooks/context-budget-* "$SRC_ROOT"/scripts/hooks/ide-session-* "$MAIN/scripts/hooks/" 2>/dev/null
 cp "$SRC_ROOT"/.github/hooks/*.json "$MAIN/.github/hooks/"
 chmod +x "$MAIN/scripts/"*.sh "$MAIN/scripts/hooks/"*.sh
@@ -276,5 +276,47 @@ fire userPromptSubmitted UserPromptSubmit "$(p_prompt vs-8 "go [ide-session:../.
 assert_eq "A24a: exit 0 both"                   "$(tr '\n' ' ' < "$TMP/fire.rc")" "0 0 "
 [ ! -f "$D/bound.json" ] && [ ! -e "$MAIN/.ide-session" ] && [ ! -e "$TMP/.ide-session" ] \
   && ok "A24b: nothing written" || bad "A24b: a traversal tag wrote a marker"
+
+echo "A1: the supervisor's bootstrap stages the driver for copilot-vscode (no longer refused)"
+reset; jq '.staged = null' "$REC" > "$REC.t" && mv "$REC.t" "$REC"
+run --runtime copilot-vscode --max-sessions 1
+assert_eq "A1a: exit 0, the bootstrapped #9 ran and quit" "$RC $(verdicts)" "0 quit_plain seq=9"
+assert_contains "A1b: the staged command is the driver, prompt verbatim" "$OUT" "cmd: $(driver_cmd 9)"
+
+echo "A2: attended copilot-vscode (no --emit) still opens the chat directly"
+reset
+jq --arg af "$STATE/vs-8/events.jsonl" '.staged = null | .session = {seq: 8, runtime: "copilot-cli", session_id: "vs-8", artifact: $af,
+  registered_at: "2026-09-18T00:00:00Z", launcher_hash: "x", user: "t", ended: null}' "$REC" > "$REC.t" && mv "$REC.t" "$REC"
+printf '# Session Handoff — session 8\n' > "$W/handoff.md"
+as_chat() { env -u CLAUDE_CODE_SESSION_ID COPILOT_AGENT_SESSION_ID=vs-8 "$LN" testproj --skip-freshness "$@" 2>&1; }
+out="$(as_chat --runtime copilot-vscode --dry-run)"
+assert_contains "A2a: code chat argv"                 "$out" "code chat -r -m agent"
+assert_not_contains "A2b: not the driver"             "$out" "vscode-chat-session.sh"
+out="$(as_chat --dry-run)"
+assert_contains "A2c: an unbound Copilot owner stays a CLI session" "$out" "runtime=copilot-cli"
+mkdir -p "$D"; jq -cn '{schema:1, nonce:"n", session_id:"vs-8", transcript:"x", bound_at:"x"}' > "$D/bound.json"
+out="$(as_chat --dry-run)"
+assert_contains "A2d: a chat the driver bound is a VS Code chat: its successor is one too" "$out" "runtime=copilot-vscode"
+
+echo "A3/A4: a chain of two VS Code chats, each staging through the real launcher"
+reset; FAKE_CODE=stage
+run --max-sessions 2
+assert_eq "A3a: exit 0"                           "$RC" "0"
+assert_eq "A3b: verdicts"                         "$(verdicts)" "staged seq=8 staged seq=9 cap seq=10"
+assert_eq "A3c: record"                           "$(rec '"\(.seq) \(.staged.successor) \(.staged.by) \(.chain.used) \(.chain.supervisor) \(.chain.closed)"')" "10 10 vs-9 2 null null"
+assert_eq "A3d: #10 is staged as the driver"      "$(rec .staged.command)" "$(driver_cmd 10)"
+assert_eq "A3e: code called twice"                "$(wc -l < "$TMP/code-calls.log" | tr -d ' ')" "2"
+n1="$(sed -n '1s/.*\[ide-session:testproj:\([^]]*\)\].*/\1/p' "$TMP/code-calls.log")"
+n2="$(sed -n '2s/.*\[ide-session:testproj:\([^]]*\)\].*/\1/p' "$TMP/code-calls.log")"
+[ -n "$n1" ] && [ -n "$n2" ] && [ "$n1" != "$n2" ] && ok "A3f: each chat carried its own nonce" || bad "A3f: nonces [$n1] [$n2]"
+no_markers && ok "A3g: no marker file remains" || bad "A3g: markers left: $(ls "$D")"
+assert_eq "A4a: at #8's stop the launcher had recorded it rolled over" \
+  "$(jq -r '"\(.launch.predecessor.session_id) \(.launch.predecessor.disposition)"' "$TMP/stop-8.json")" "vs-8 rolled_over"
+assert_eq "A4b: just after bind the chat owned #8, with no pid" \
+  "$(jq -r '"\(.session.runtime) \(.session.seq) \(.session.session_id) \(.session | has("pid"))"' "$TMP/bind-8.json")" "copilot-cli 8 vs-8 false"
+
+echo "A16: another chat staged (staged.by is not the bound chat) — broken staged_invalid leg=by"
+reset; FAKE_CODE=staged-by-other run
+assert_eq "A16: exit 1, staged_invalid leg=by"    "$RC $(broken)" "1 staged_invalid leg=by"
 
 echo; echo "passed=$PASS failed=$FAIL"; [ "$FAIL" -eq 0 ]

@@ -181,8 +181,6 @@ echo "R: runtime_path_unsupported"
 reset
 out=$(as_me --runtime bogus --dry-run 2>&1); rc=$?
 assert_refused "R1 (unknown runtime)" "$rc" "$out" runtime_path_unsupported
-out=$(as_me --runtime copilot-vscode --emit 2>&1); rc=$?
-assert_refused "R2 (--emit x copilot-vscode)" "$rc" "$out" runtime_path_unsupported
 out=$(as_me --runtime codex --clear 2>&1); rc=$?
 assert_refused "R3 (--clear off claude)" "$rc" "$out" runtime_path_unsupported
 out=$(as_me --clear 2>&1); rc=$?   # the owner's block records no pid
@@ -191,6 +189,10 @@ assert_eq "R5: none of them wrote" "$(rec .seq)" "8"
 out=$(as_me --runtime copilot-vscode --dry-run 2>&1); rc=$?
 assert_eq       "R6a: copilot-vscode dry-run is legal" "$rc" "0"
 assert_contains "R6b: code chat argv"                  "$out" "code chat -r -m agent"
+reset
+out=$(as_me --runtime copilot-vscode --emit 2>&1); rc=$?
+assert_eq       "R2a: --emit x copilot-vscode stages (ide-supervised-sessions)" "$rc" "0"
+assert_contains "R2b: the staged command is the session driver" "$(rec .staged.command)" "scripts/vscode-chat-session.sh testproj 9 "
 
 echo "V: supervised_stage_only"
 mk_sup() {  # $1 = pid: a chain.supervisor block naming it, merged into the record (created if absent)

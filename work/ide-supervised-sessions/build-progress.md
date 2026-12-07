@@ -25,3 +25,15 @@ Branch base: local main 744ccf7 (the worktree HEAD 0c9f55a lacked the design fil
 - Note: the bind registers `--runtime <row's measure-as>`; on the agent host that is
   copilot-cli (resolve_session coerces a session-state transcript anyway), so the owner
   key is copilot-cli-<sid> — the same key me_identity derives from COPILOT_AGENT_SESSION_ID.
+
+## Slice 2 — a chain: the launcher stages the driver
+- launch-next-session.sh: the `--emit` refusal for copilot-vscode is gone; under --emit the
+  command is `scripts/vscode-chat-session.sh <item> <n> <prompt>`, attended stays `code chat
+  -r -m agent`. Runtime from the owner: a copilot/copilot-cli owner whose session id is the
+  one in work/<item>/.ide-session/bound.json is a VS Code chat → copilot-vscode.
+- Tests added: A1, A2 (a–d), A3, A4, A16. Flipped: test-launch-next-session R2 (now R2a/b,
+  stages the driver), test-emit-mode E4d/E4e.
+- Suites: test-session-loop-vscode 62/0 (10 red first); test-launch-next-session 197/0;
+  test-emit-mode 50/0.
+- A4b deviates from design.html: `.session.runtime` is copilot-cli, not copilot-vscode
+  (Tier-2 note in decisions.md).

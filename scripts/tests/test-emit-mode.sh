@@ -54,8 +54,8 @@ reset() {
 }
 
 echo "E1: --emit produces the same command --dry-run prints, for the five attached runtimes"
-# copilot-vscode is absent by contract: --emit with a detached-by-nature runtime
-# is refused (E4d-f). Its --dry-run remains legal.
+# copilot-vscode is absent by design: its --emit stages the session driver
+# while --dry-run (attended) prints `code chat` (E4d-e).
 for rt in claude codex gemini opencode copilot; do
   reset
   dry="$(as_me --runtime "$rt" --dry-run 2>/dev/null | sed -n 's/^cmd: //p')"
@@ -103,11 +103,13 @@ out="$(as_me --emit "work/testproj/.next-command" 2>&1)"; rc=$?
 assert_eq       "E4a: --emit takes no path (a path is an unexpected argument)" "$rc" "3"
 out="$(as_me --emit --dry-run 2>&1)"; rc=$?
 assert_eq       "E4b: --emit with --dry-run is a usage error" "$rc" "3"
-out="$(as_me --runtime copilot-vscode --emit 2>&1)"; rc=$?
-assert_eq "E4d: --emit x copilot-vscode is refused"  "$rc" "4"
-assert_eq "E4e: reason runtime_path_unsupported"     "$(reason_of "$out")" "runtime_path_unsupported"
 assert_same "E4f: refusals write nothing"            "$TMP/rec.before" "$REC"
 assert_eq "E4g: nothing staged" "$(rec .staged)" "null"
+out="$(as_me --runtime copilot-vscode --emit 2>&1)"; rc=$?
+assert_eq "E4d: --emit x copilot-vscode stages (no longer refused)" "$rc" "0"
+case "$(rec .staged.command)" in "TF_SESSION_PROJECT=testproj TF_SESSION_SEQ=8 scripts/vscode-chat-session.sh testproj 8 "*)
+  ok "E4e: the staged command is the session driver, env pair first" ;;
+  *) bad "E4e: staged command [$(rec .staged.command)]" ;; esac
 
 echo "E5: the emitted line is directly evaluable, env pair first"
 reset
