@@ -382,7 +382,7 @@ runs the launcher. The launcher checks both files itself; a failed gate is
 | --- | --- |
 | `schema_mismatch` | the record is unreadable or not schema 1 |
 | `chain_closed` | `chain.closed` is set — a session ended this chain on purpose; `session-loop.sh <p> --reopen` (starts the supervisor) or `--reopen-only` (reopens and exits, for an unsupervised rollover) |
-| `runtime_path_unsupported` | `--emit` on copilot-vscode (detached by nature); `--clear` off claude, or on an owner with no pid |
+| `runtime_path_unsupported` | an unknown runtime; `--clear` off claude, or on an owner with no pid. (`--emit` on copilot-vscode is no longer refused: it stages the session driver, see "VS Code chats in a chain" below) |
 | `supervised_stage_only` | a plain launch or `--clear` while a supervisor is live — stage with `--emit` instead |
 | `no_supervisor` | `--emit` from a session the supervisor started (`TF_SESSION_LOOP=1`) but none is live |
 | `owner_live` | another session owns the item and its process is alive — roll over from it, or `register --takeover` |
@@ -596,6 +596,89 @@ set 0) in the work item's `context-budget.env`. Backlog L96.
 `.interactive` overrides it, and the launcher refuses if both exist.
 Interactive waits for **Enter** between sessions (a keypress, not a countdown)
 and disables the stall guard.
+
+### VS Code chats in a chain (`--runtime copilot-vscode`)
+
+`code chat` returns at once, so under `--emit` the launcher stages a **session
+driver** instead, and the supervisor waits on it like any child:
+
+```sh
+TF_SESSION_PROJECT=<p> TF_SESSION_SEQ=<n> scripts/vscode-chat-session.sh <p> <n> '<the canonical prompt>'
+```
+
+The driver runs `code chat -r -m agent "<prompt> [ide-session:<p>:<nonce>]"`
+from the workspace root (routing follows that cwd, not window focus), then
+waits. The workspace hooks tie the chat to the session through marker files in
+`work/<p>/.ide-session/` (git-ignored; `scripts/hooks/ide-session-hook-lib.sh`):
+the prompt-sent hook (`userPromptSubmitted`) claims `bound.json` and registers
+the chat as session `<n>` (the number comes from the driver's `expect.json`,
+never from env: a running VS Code keeps its start-time env); every stop writes
+`stop.json`. Chats run on the Copilot CLI agent host, so the CLI-format config
+(`.github/hooks/context-budget.json`, the `copilot` row) does this; VS Code
+also fires `context-budget-vscode.json` for the same chat, and that row stands
+down. The chat registers as `copilot-cli-<id>`; the launcher stages its
+successor as a VS Code chat because `bound.json` names it. Attended (no
+`--emit`), the command stays `code chat -r -m agent "<prompt>"`.
+
+Hands-off, one prompt is one turn: the end of the chat's turn ends the
+session. The driver's line names how (`ide-session: ended reason=<code>` or
+`failed reason=<code>`, on stderr and in `.session-loop.log`); a failure exits
+non-zero and the supervisor reports `broken reason=rc_nonzero rc=<code>`:
+
+| Driver code | Exit | Means |
+| --- | --- | --- |
+| `staged` | 0 | the chat staged its successor and stopped (`stop=missing`: no stop came within `IDE_SESSION_SETTLE`) |
+| `stop_door` | 0 | the session closed through the stop door → `quit_stop` |
+| `turn_end` | 0 | hands-off turn ended with nothing staged → `quit_plain` (the chat stays open in VS Code) |
+| `chat_deleted` | 0 | the user deleted the chat (its `~/.copilot/session-state/<id>/` vanished) → `quit_plain` |
+| `code_missing` | 10 | `code` is not on PATH (`IDE_SESSION_CODE` names another binary) |
+| `start_failed` | 11 | `code chat` exited non-zero |
+| `no_start` | 12 | no chat bound within `IDE_SESSION_START_TIMEOUT`: VS Code not open on this folder, workspace untrusted, hooks off, or signed out |
+| `idle` | 13 | hands-off and nothing touched the transcript or markers for `IDE_SESSION_IDLE_TIMEOUT`; `approval=pending` when a `permission.requested` has no answer |
+| `supervisor_gone` | 143 | the supervisor was killed; the chat itself keeps running in VS Code |
+
+A stop the context-budget hook blocks (STOP) keeps the driver waiting; in
+interactive mode a stop does too, and there is no idle limit. The supervisor
+skips its watchdog for the driver and runs it in the background, so a TERM to
+the supervisor is handled at once.
+
+Knobs (whole seconds; precedence: explicit env > `work/<p>/context-budget.env` >
+global `context-budget.env` > default): `IDE_SESSION_START_TIMEOUT` (120),
+`IDE_SESSION_IDLE_TIMEOUT` (1800, 0 = off), `IDE_SESSION_SETTLE` (60),
+`IDE_SESSION_POLL` (2), `IDE_SESSION_CODE` (`code`). Each also has a driver flag.
+
+**Approvals (opt-in, per work item).** An unanswered tool approval stalls the
+chat until `idle`. With `IDE_SESSION_APPROVE=all` in `work/<p>/context-budget.env`,
+the `preToolUse` hook in `.github/hooks/ide-session.json`
+(`scripts/hooks/ide-session-pretool-hook.sh`) answers `allow` for the bound chat
+only — that chat then runs any tool without asking, the same class of risk as an
+unattended CLI session. Other chats are untouched, and no VS Code User setting is
+changed. The same hook touches `bound.json` on every tool call, so a busy chat is
+never read as idle.
+
+**Setup.** `code` on PATH (macOS: "Shell Command: Install 'code' command in
+PATH"); this folder open and trusted in a **local** VS Code window, left open;
+chat hooks enabled (`chat.useHooks`, committed in `.vscode/settings.json`);
+Copilot signed in. **Start VS Code from the Dock or the OS launcher before
+starting the chain.** If VS Code is not running, `code chat` starts it, and a
+VS Code started from an agent's shell hands that shell's env to every chat — a
+session identity and the chain's `TF_SESSION_*` (live probe P8). The driver
+scrubs those variables (`CLAUDE_CODE_*`, `CODEX_*`, `COPILOT_AGENT_SESSION_ID`,
+`TF_SESSION_*`, …) from its `code chat` call, but a VS Code someone else
+cold-started from such a shell keeps them. Do not type in the supervised chat
+during a hands-off chain. Try a chain interactive first:
+`scripts/session-loop.sh <p> --runtime copilot-vscode --max-sessions 2` with
+`touch work/<p>/.interactive`.
+
+Where it runs (`work/ide-supervised-sessions/feasibility.md`): **macOS, local
+window — supported**, every mechanism probed live on VS Code 1.149 (P1–P14);
+the chained acceptance run (L1/L2) is the user's to record. **Linux desktop,
+local window — untested.** **Remote windows — unsupported** (WSL, Dev
+Container, SSH; P11/P12): the agent host runs on the remote side, the remote
+`code` CLI has no `chat` subcommand (it exits 0 and starts nothing), and
+workspace `.github/hooks` do not run in remote chats. **`code serve-web`** (the
+browser IDE, `docs/runbooks/remote-ide.md`) counts as a remote window:
+unsupported, unverified (probe P15 pending). No workaround is built.
 
 **A supervisor change takes effect one invocation late.** `bash` runs the
 script text it already holds, so an edit to `session-loop.sh` first applies to
@@ -923,7 +1006,10 @@ settings cover every folder, so a same-named script in another repo is approved 
 (live check s17: pasted there, the same chain ran with no prompt; those User settings also held
 plain "always allow" entries for `scripts/plan.sh` and `printf`, so which rule matched is unproven);
 answering "always allow" once per command saves the same kind of rule there; for both, the logout shape is not
-captured (a logout reads as a plain quit, and reopening is one command); gemini, copilot-vscode and
+captured (a logout reads as a plain quit, and reopening is one command); copilot-vscode —
+supervised on macOS in a local VS Code window (the session driver, "VS Code chats in a chain"
+above; probes P1–P14 live, chained acceptance L1/L2 pending), Linux desktop untested, remote
+windows (WSL, Dev Container, SSH, `code serve-web`) unsupported; gemini and
 antigravity (`.agents/hooks.json`, no turn-end hook) — attended only. Codex
 covers the CLI and the VS Code extension; Copilot covers the CLI and VS Code
 agent mode. Of the committed hook configs, codex `SessionStart` and agy `PreInvocation`

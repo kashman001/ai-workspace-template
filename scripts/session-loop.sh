@@ -7,7 +7,9 @@
 #          nothing is staged, exports the successor's number, records the child
 #          in `chain`, runs it in the foreground, and reads the verdict from what
 #          the launcher wrote at the bump (`launch.predecessor`, `staged.by`)
-#          plus `seq` before and after. It never talks to a model.
+#          plus `seq` before and after. It never talks to a model. A VS Code
+#          chat (--runtime copilot-vscode) runs through its session driver,
+#          scripts/vscode-chat-session.sh, which stays in the foreground for it.
 # Usage:   session-loop.sh <project> [--runtime <rt>] [--plan <slug>]
 #            [--max-sessions <N>] [--min-lifetime <secs>] [--stall-limit <N>]
 #            [--reset-cap] [--reopen] [--reopen-only] [--relaunch-override]

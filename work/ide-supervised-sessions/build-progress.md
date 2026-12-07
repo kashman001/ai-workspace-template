@@ -75,3 +75,17 @@ Branch base: local main 744ccf7 (the worktree HEAD 0c9f55a lacked the design fil
   (the only fixture that changed). Docs: context-budget.md adapter row, explainer step 6.
   Backlog: M57 added as Resolved in the archive; scorecard 10/178/5/0/6; change-log row.
 - Suites: test-vendor-budget-hooks 183/0; test-session-loop-vscode 106/0; test-doc-consistency 17/0.
+
+## Slice 8 (repo side) — docs, support matrix, backlog
+- docs/context-budget.md: gate-table row (`runtime_path_unsupported` no longer covers
+  copilot-vscode --emit); new "VS Code chats in a chain" section (driver, codes, knobs,
+  approval opt-in, setup incl. Dock start); support matrix per coordinator (macOS local
+  window supported; Linux desktop untested; WSL/Dev Container/SSH unsupported per P11/P12;
+  `code serve-web` unsupported/unverified, P15 pending). session-loop.sh header line.
+- Backlog: Open L131 (live acceptance pending), change-log row, scorecard 11/178/5/0/6.
+- Test portability: A19 uses `ps -eo args=` (POSIX), not `ps -axo`.
+- Final local run (all parallel): session-loop-vscode 106/0 (78 s), session-loop 176/0,
+  session-loop-notify 11/0, launch-next-session 197/0, emit-mode 50/0, vendor-budget-hooks
+  183/0, context-budget-registry 337/0, turn-end-exit 5/0, doc-consistency 17/0,
+  check-workspace-structure 30/0, copilot-allow-hook 25/0.
+- Not run (not mine): Docker Linux suites, live L1–L10, WSL/Linux probes.

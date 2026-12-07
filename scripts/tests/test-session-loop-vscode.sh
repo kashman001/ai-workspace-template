@@ -400,7 +400,7 @@ t0=$(date +%s); kill -TERM "$sup"; wait "$sup"; RC=$?
 assert_eq "A19b: supervisor exit 143"             "$RC" "143"
 [ $(( $(date +%s) - t0 )) -le 3 ] && ok "A19f: at once, not after the driver's idle timeout" || bad "A19f: took $(( $(date +%s) - t0 ))s"
 sleep 3
-assert_eq "A19c: no driver remains"               "$(ps -axo command= | grep -c '[v]scode-chat-session.sh testproj' | tr -d ' ')" "0"
+assert_eq "A19c: no driver remains"               "$(ps -eo args= | grep -c '[v]scode-chat-session.sh testproj' | tr -d ' ')" "0"
 no_markers && ok "A19d: no marker file remains" || bad "A19d: markers left: $(ls "$D")"
 assert_eq "A19e: chain.supervisor cleared"        "$(rec .chain.supervisor)" "null"
 

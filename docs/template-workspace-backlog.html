@@ -75,7 +75,7 @@
 <main class="wrap">
 
   <div class="scorecards">
-    <div class="sc"><div class="num">10</div><div class="lab">Open</div></div>
+    <div class="sc"><div class="num">11</div><div class="lab">Open</div></div>
     <div class="sc green"><div class="num">178</div><div class="lab">Resolved</div></div>
     <div class="sc blue"><div class="num">5</div><div class="lab">Decided</div></div>
     <div class="sc"><div class="num">0</div><div class="lab">Won't fix</div></div>
@@ -228,6 +228,14 @@
     <p><span class="k">Evidence</span> &mdash; 2026-12-07, Sourcery review of PR #83; not yet reproduced. (1) <code>cmd_sync</code> reportedly ignores a failed <code>marker_splice</code> write and prints <code>synced</code> with exit 0. (2) It writes the snapshot <code>load_nodes</code> read, so a node changed by another session in between is overwritten with old progress.</p>
     <p><span class="k">Impact</span> &mdash; <code>checkpoint</code> and <code>session-rollover</code> treat a clean <code>sync</code> as a fresh launcher Position block; the next session can see outdated progress.</p>
     <p><span class="k">Fix</span> &mdash; Reproduce (1) with an unwritable launcher and make <code>cmd_sync</code> exit nonzero; for (2) decide whether plan writes need the advisory lock the session registry uses. <code>checkpoint</code> now requires <code>sync</code> to exit 0.</p>
+  </div>
+
+  <div class="find low">
+    <h3><span class="id">L131</span> Supervised VS Code chains (<code>--runtime copilot-vscode</code>) are fixture-tested, not yet run live
+      <span class="sev low">Low</span><span class="status open">Open</span><span class="area">scripts/vscode-chat-session.sh</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-12-07, <code>work/ide-supervised-sessions</code> build (branch <code>deliver/main-s02</code>): the session driver, the bind/stop markers, the launcher's staged driver command, the supervisor's driver guard and the opt-in approval hook ship with <code>scripts/tests/test-session-loop-vscode.sh</code> (fake <code>code</code>, agent-host payloads). Every mechanism was probed live on macOS, VS Code 1.149 (feasibility.md P1&ndash;P14), but no chained run (design.html L1/L2) has been recorded. Not probed: how Copilot combines two <code>preToolUse</code> answers (<code>workspace-scripts.json</code> and <code>ide-session.json</code>); Ctrl-C mid-session (L9).</p>
+    <p><span class="k">Impact</span> &mdash; A first real chain may meet a gap the fixtures cannot show. Remote windows (WSL, Dev Container, SSH, <code>code serve-web</code>) are documented unsupported (P11/P12; P15 pending); a Linux desktop local window is untested.</p>
+    <p><span class="k">Fix</span> &mdash; Run L1, then L2 (interactive first) with <code>scripts/session-loop.sh &lt;scratch-item&gt; --runtime copilot-vscode</code> on a Dock-started VS Code; record the version and outcomes in <code>work/ide-supervised-sessions</code>; resolve this card or file what breaks.</p>
   </div>
 
   <!-- ========================= DECISIONS ========================= -->
@@ -427,6 +435,7 @@
       <tr><td>2026-12-06</td><td>Added <strong>M56</strong> (consolidate-into-a-home-repo skill) and resolved <strong>L128</strong> (per-step exit conditions): Done-when lines added to <code>onboard-repo</code>, <code>checkpoint</code> and <code>doc-review</code>; the other multi-step skills are covered by a Verification section or are vendored. Registry gains a Read-first field and missing-clone, worktree and scale rules. Home Repo video/article review (written 2026-11-28 as M53/L106; renumbered on merge because those IDs were taken). Scorecard now 8/177/5/0/6.</td></tr>
       <tr><td>2026-12-07</td><td>Added <strong>L129</strong> (<code>onboard-repo.sh</code> falls back to the workspace root for a missing repo) and <strong>L130</strong> (<code>plan.sh sync</code> can report success with stale state). PR #81 review follow-up: <code>checkpoint</code> Done-when lines tightened (drift sweep, plan sync and launcher re-read, close skip reasons, continuation instruction). Scorecard now 10/177/5/0/6.</td></tr>
       <tr><td>2026-12-07</td><td>Added and resolved <strong>M57</strong> (the <code>copilot-vscode</code> Stop hook blocked with stderr + exit 2, which VS Code 1.149 ignores; it now prints the JSON block, P3 of <code>work/ide-supervised-sessions</code>). Scorecard now 10/178/5/0/6.</td></tr>
+      <tr><td>2026-12-07</td><td>Feature (<code>work/ide-supervised-sessions</code>, branch <code>deliver/main-s02</code>): supervised chains of VS Code Copilot chats &mdash; <code>scripts/vscode-chat-session.sh</code> (session driver), <code>scripts/hooks/ide-session-hook-lib.sh</code> + prompt-sent wiring, <code>.github/hooks/ide-session.json</code> (opt-in approval + heartbeat), the launcher stages the driver under <code>--emit</code>, the supervisor skips its watchdog for it; documented in <code>docs/context-budget.md</code> ("VS Code chats in a chain"). Added <strong>L131</strong> (live acceptance pending). Scorecard now 11/178/5/0/6.</td></tr>
     </tbody>
   </table>
 
