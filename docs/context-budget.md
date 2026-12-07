@@ -678,7 +678,8 @@ Container, SSH; P11/P12): the agent host runs on the remote side, the remote
 `code` CLI has no `chat` subcommand (it exits 0 and starts nothing), and
 workspace `.github/hooks` do not run in remote chats. **`code serve-web`** (the
 browser IDE, `docs/runbooks/remote-ide.md`) counts as a remote window:
-unsupported, unverified (probe P15 pending). No workaround is built.
+unsupported, verified the same way (P15: no `code chat`, hooks do not run, even
+though the server is macOS). No workaround is built.
 
 **A supervisor change takes effect one invocation late.** `bash` runs the
 script text it already holds, so an edit to `session-loop.sh` first applies to
