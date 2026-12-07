@@ -6,6 +6,26 @@ Read the TOP block only; older blocks are in handoff-archive.md. Forward
 Convention: docs/work-directory-conventions.md.
 -->
 
+# Session Handoff — 3 (2026-12-06)
+
+**Summary.** With the user, runbook §9 line 8 passed (Rex quit on the host: iPad VS Code kept
+working, Rex sessions intact, this session survived the quit and restart). Line 12 was first marked
+pass, then corrected to not run: `pmset -g log` showed only DarkWake, because the server runs under
+`caffeinate -s` (by design) and an old `caffeinate -msu` shell was also holding the host awake.
+Lines 11, 15, 16 not run (user's choice). CI green on `5038543`; the user merged PR #80
+(`b51cd83`). Local `main` merged `origin/main` (`f404a90`, README add/add conflict taken from the
+PR side). Backlog L127 updated, still Open.
+
+**Current state.** v1 on `main`. Open: §9 lines 11, 12 (closed-lid test), 15, 16; a real Linux host.
+Local `main` is ahead of `origin/main` (mirror commits + this checkpoint); pushing is the user's call.
+
+Learnings:
+- To test host sleep, close the lid; Apple menu Sleep does not sleep a host running the server on power.
+
+Suggested skills: none needed (hand checklist + runbook edits).
+Inbox: none closed.
+
+
 # Session Handoff — 2 (2026-12-06)
 
 **Summary.** PR #80 CI was red (test-copilot-wrapper V1: no auto-approve rules for the two new

@@ -11,46 +11,37 @@ OpenCode) — all read `CONTEXT.md` via their entrypoint.
 
 ## Mission
 
-Finish the hand checklist in `docs/runbooks/remote-ide.md` §9 and get PR #80 merged (by the user).
-Position: lines 1–7, 9, 10, 13, 14 pass; **line 8 is in progress**; 11, 12, 15, 16 not run.
+Close the leftover hand checklist lines in `docs/runbooks/remote-ide.md` §9, then close the work
+item. v1 is merged (PR #80). Position: lines 1–10, 13, 14 pass; 11, 12, 15, 16 not run.
 
 ## >>> START HERE <<<
 
 1. `scripts/context-budget.sh register --project remote-ide-access`
 2. `scripts/inbox.sh list --project remote-ide-access`: handle every pending entry first. A pending
-   `steer` overrides START HERE; change your work (and the next launcher) to match.
-3. Work in the worktree `.claude/worktrees/agent-aeb7dd78cd479801f` (branch `remote-ide-access-v1`).
-   The main checkout stays on `main`. Push with `git push origin HEAD:remote-ide-access-v1`.
-   Never merge, never push `main`.
-4. **Line 8.** The previous session rolled over just before the user quit the Rex app on the MacBook
-   (host). Ask the user, verbatim: *"Did the iPad's VS Code tab keep working (terminal `pwd`, typing)
-   while Rex was quit on the MacBook? After reopening Rex on the MacBook, were its sessions intact?"*
-   This session starting at all is itself evidence the supervisor survived (or was restarted — ask
-   which). Record pass/fail with what was seen in runbook §9 line 8, commit, push.
-5. Ask the user about lines 11 (70 min offline), 12 (sleep/wake), 16 (after reboot): run now or mark
-   "not run". Line 15 (`down --purge`) unpairs every device — only if the user asks; then re-run
-   `up --accept-license` and pair again.
-6. `gh pr checks 80` — fix anything red. Then update README `**Status:**` and tell the user PR #80 is
-   ready to merge; after merge they put `rcode` on PATH from the main checkout (runbook §3).
+   `steer` overrides START HERE.
+3. Work on a branch from `main` (the worktree and `remote-ide-access-v1` are merged; remove the
+   worktree if it is still there). Never push `main`.
+4. Ask the user which of lines 11, 12, 15, 16 to run now. **Line 12 needs a closed lid** (no
+   external display attached): Apple menu Sleep only reaches DarkWake on power because the server
+   runs under `caffeinate -s`. Confirm with `pmset -g log | grep -E ' (Sleep|Wake) '`. Closing the
+   lid also pauses this session. Line 15 unpairs every device; afterwards re-run
+   `up --accept-license` and pair again. Line 16 needs a host reboot (ends the session; roll over first).
+5. Record each line with what was seen, update backlog card L127, open a PR. When the user says
+   the rest can stay "not run", close the work item (README status, board).
 
-With nobody there: do step 6's check only, then stop with steps 4–5 open.
+With nobody there: stop; every remaining step needs the user and the devices.
 
 ## Constraints already decided (do not re-litigate)
 
 - HTTPS through `tailscale serve --https=443` is the only route (findings.md).
 - `rcode` uses `rex open` inside a Rex terminal; elsewhere prints and copies. No `code` shim.
-- First `up` needs `--accept-license`. Never `tailscale serve reset`, funnel, or `code tunnel`.
-  The token stays outside the workspace and out of chat (copy with `| pbcopy`).
+- Never `tailscale serve reset`, funnel, or `code tunnel`. The token stays outside the workspace
+  and out of chat (copy with `scripts/remote-ide.sh url --with-token | pbcopy`).
 - Agents may run `rcode` unasked, never `remote-ide.sh` (decisions.md).
-
-## Do NOT reload
-
-- The CI fix (`fce05fc`) — done, green.
-- Getting the pairing link to another device: `scripts/remote-ide.sh url --with-token | pbcopy`
-  (worktree path until merge); Universal Clipboard can deliver a stale item — send a note instead.
+- A real Linux host is unverified (L127); not in scope unless the user brings one.
 
 ## Read these first, in order
 
 1. `work/remote-ide-access/README.md`
-2. `work/remote-ide-access/decisions.md`
-3. `work/remote-ide-access/handoff.md` (top block)
+2. `work/remote-ide-access/handoff.md` (top block)
+3. `docs/runbooks/remote-ide.md` §9
