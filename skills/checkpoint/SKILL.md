@@ -109,7 +109,8 @@ Do these in order, concisely (reference artifacts by path — do NOT duplicate p
    leaves it stale.
    *Done when:* `git status --short` is clean, or each exception is named in the hand-off, and the hand-off
    records the branch, any open merge, and live deployment versions if the project deploys. If a plan
-   is open, `scripts/plan.sh sync` ran; if the project has a persistent launcher, you re-read it.
+   is open, `scripts/plan.sh sync` exited 0; if the project has a persistent launcher, you re-read it and
+   confirmed or corrected its "TOP block = session N" annotation.
 
 4. **Leave through the stop door** — only when this session registered on a work item
    (`register --project <item>`, or a launch bound it). Skip it for an unbound session.
@@ -123,7 +124,8 @@ Do these in order, concisely (reference artifacts by path — do NOT duplicate p
    Without this step the supervisor logs the stop as `quit_plain`, and the next `register`
    treats the session as abandoned. See `docs/context-budget.md` → "Two doors out".
    *Done when:* `close` printed `close: ok … door=stop`; or the session is unbound; or `close` refused
-   `not_owner` and the hand-off says so. Any other refusal is fixed and rerun, not skipped.
+   `not_owner` with the work-item record still on disk (a missing record is not a reason to skip) and
+   the hand-off says so. Any other refusal is fixed and rerun, not skipped.
 
 5. **Emit a ready-to-paste catch-up prompt** (for the next session, after context is
    compacted/cleared) in a fenced block — it must name the hand-off doc path and tell the next
@@ -187,8 +189,8 @@ Each of these has cut a checkpoint short in this workspace.
   `maybe` condition checked and still unmet.
 - Branch state matches step 3's claim: `git status --short` is clean, or the exceptions
   are named in the hand-off doc.
-- Bound session: `scripts/context-budget.sh close` printed `close: ok … door=stop`, or the
-  hand-off says why it was skipped.
+- Bound session: `scripts/context-budget.sh close` printed `close: ok … door=stop`, or `close` refused
+  `not_owner` with the work-item record on disk and the hand-off says so. Any other refusal is fixed and rerun.
 
 ## Outputs
 - Reconciled backlog/issue tracker, project memory (+ `MEMORY.md`), and reference docs.

@@ -40,7 +40,7 @@ Do these in order, concisely (reference artifacts by path — don't duplicate co
    method/Language-stack/Build-test-run/etc.). For a local repo use `Host: local`, `Clone
    URL: n/a`.
    *Done when:* the entry has no `<…>` placeholders left, and its Location exists on disk. In a multi-repo workspace
-   it is not the workspace root (`.`): `onboard-repo.sh` falls back to `.` when the repo is missing, so clone it first.
+   it is not the workspace root (`.`): `onboard-repo.sh` falls back to `.` when the repo is missing, so clone it first. The Location is a git repo (`git -C <path> rev-parse` succeeds), not an empty directory.
 2. **Verify host auth.** Confirm access to the repo's host per `docs/runbooks/authentication.md`
    (e.g. `gh auth status`). Verify only — do not log in or write secrets. Local repos: skip.
    *Done when:* a host command succeeded against the repo's remote, or the repo is local and you skipped.
