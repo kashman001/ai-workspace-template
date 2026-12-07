@@ -224,3 +224,17 @@ Consequences for the build: the two rows double up on register and on the turn-e
 action. The copilot row's agentStop already emits the JSON block that works (P3). The
 build must decide which row owns a VS Code chat and make the other a no-op there, or
 make both idempotent, and pin that in a test.
+
+### P5 (s2): sessionEnd — fires on delete and on window close, not on turn end or replace (seen)
+Temporary log-only probe hook (CLI format, script outside the workspace, removed after).
+- Chat P5A finished its turn: **no** sessionEnd (an ended turn is not an ended session).
+- A new chat P5B started over P5A via `code chat -r`: **no** sessionEnd for P5A.
+- The user deleted P5A from the sessions list: `sessionEnd {sessionId:P5A, reason:"user_exit"}`
+  within seconds, **and `~/.copilot/session-state/<P5A sid>/` was removed entirely**
+  (events.jsonl gone).
+- The user closed the workspace window (app still running), with P5B open:
+  `sessionEnd {sessionId:P5B, reason:"user_exit"}`; P5B's folder and events.jsonl kept.
+Consequences: (1) `reason` is `user_exit` for both delete and close, so it cannot tell them
+apart; folder existence can. (2) The driver must treat a vanished events.jsonl as "the user
+deleted the chat" (a clean abort), not a crash. (3) sessionEnd is an optional extra
+end signal; the design does not need to depend on it.
