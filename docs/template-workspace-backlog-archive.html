@@ -1081,6 +1081,19 @@
       name resolves to on this machine.</p>
   </div>
 
+  <div class="find med resolved">
+    <h3><span class="id">M57</span> VS Code Stop hook blocks with stderr + exit 2, which VS Code 1.149 ignores
+      <span class="sev med">Medium</span><span class="status resolved">Resolved</span><span class="area">scripts/hooks/context-budget-adapters.conf</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-12-07, <code>work/ide-supervised-sessions/feasibility.md</code> P3 (VS Code 1.149, chat on the Copilot CLI agent host): a Stop hook printing the message on stderr with exit 2 did <strong>not</strong> block; stdout <code>{"decision":"block","reason":&hellip;}</code> with exit 0 did (the agent took another turn, the next stop carried <code>stop_hook_active:true</code>); a <code>hookSpecificOutput</code> block did not. The <code>copilot-vscode</code> row used <code>Stop:block-stderr</code>, and <code>docs/context-budget.md</code> said a JSON block is ignored by VS Code (true of 1.132 in 2026-08, no longer).</p>
+    <p><span class="k">Impact</span> &mdash; At STOP, a VS Code chat that runs the VS Code hook config (the CLI config absent, or a build where that row acts) is told to roll over but is not held: its turn just ends. A supervised chain then reads the session as a plain quit.</p>
+    <p><span class="k">Fix</span> &mdash; A turn-end action that prints the JSON block on stdout, exit 0, with no signal (the session's parent is VS Code).</p>
+    <p><span class="fix">Fixed:</span> 2026-12-07 (<code>work/ide-supervised-sessions</code> build, slice 7, branch <code>deliver/main-s02</code>). New action
+      <code>block</code> replaces <code>block-stderr</code> on the <code>copilot-vscode</code> row; <code>test-vendor-budget-hooks.sh</code> T11e&ndash;f4 pin
+      stream, JSON keys and exit status, and the <code>vscode-stop-stop</code> fixture follows. <code>docs/context-budget.md</code> and
+      <code>docs/context-budget-explainer.html</code> no longer claim exit 2 blocks. On the agent host the copilot row (agentStop, already the JSON
+      form) owns the chat and the VS Code row stands down, so day to day this repairs the VS Code-config-only case.</p>
+  </div>
+
   <h2>Low</h2>
 
   <div class="find low resolved">

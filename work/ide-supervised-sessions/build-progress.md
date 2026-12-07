@@ -56,3 +56,22 @@ Branch base: local main 744ccf7 (the worktree HEAD 0c9f55a lacked the design fil
 - Suites: test-session-loop-vscode 99/0; test-session-loop 176/0; test-session-loop-notify 11/0.
 - Ctrl-C: a background job ignores SIGINT, so INT ends the supervisor (130, EXIT trap clears
   chain.supervisor) and the driver follows within one poll — consistent with L9; live-unverified.
+
+## Slice 6 — session-scoped approval and heartbeat (D2)
+- Commit c977780. New `.github/hooks/ide-session.json` (preToolUse, all tools) →
+  `scripts/hooks/ide-session-pretool-hook.sh`: for the chat named by a bound.json only, touch
+  bound.json (heartbeat, read by the driver's idle rule) and, when work/<item>/context-budget.env
+  sets IDE_SESSION_APPROVE=all, print `{"permissionDecision":"allow",…}` (P7's form). Inherited
+  env does not count; User settings untouched.
+- Tests added: A26 (a–f), A27. Red with the hook absent (7 fails), green with it.
+- Suites: test-session-loop-vscode 106/0.
+- Open: how Copilot combines two preToolUse answers (workspace-scripts.json allow + ours
+  silent, or both allow) is not probed; both only ever say allow or nothing.
+
+## Slice 7 — the VS Code row's turn-end action (D5, P3)
+- Adapter action `block` (stdout `{decision:"block",reason}`, exit 0, no signal) replaces
+  `block-stderr` on the copilot-vscode row; `ide_blocked` now set only where a block prints.
+- Tests: test-vendor-budget-hooks T11e–f4 (A28; 5 red first), fixture vscode-stop-stop regenerated
+  (the only fixture that changed). Docs: context-budget.md adapter row, explainer step 6.
+  Backlog: M57 added as Resolved in the archive; scorecard 10/178/5/0/6; change-log row.
+- Suites: test-vendor-budget-hooks 183/0; test-session-loop-vscode 106/0; test-doc-consistency 17/0.

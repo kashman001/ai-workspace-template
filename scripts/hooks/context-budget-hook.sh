@@ -10,8 +10,8 @@
 #          session and speaks on escalation only; its turn-end hook runs the
 #          session-loop exit and, where the vendor supports it, blocks at STOP.
 # Contract: fail-open. Every early exit is silent (gemini: `{}`), rc 0; the only
-#          non-zero exits are the vendor-defined ones (exit 2 = stderr-exit2 /
-#          block-stderr). jq is required and its absence is reported as
+#          non-zero exits are the vendor-defined ones (exit 2 = stderr-exit2).
+#          jq is required and its absence is reported as
 #          `refused reason=jq_missing` on stderr BEFORE anything is read or parsed.
 set -u
 HOOK_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -102,7 +102,7 @@ if [ "$mode" = end ]; then
       # or a non-STOP status, and the exit must not depend on either.
       guard; [ -n "${TF_SESSION_LOOP_PROJECT:-}" ] \
         && budget_hook_exit "$rt" "$sid" "$TF_SESSION_LOOP_PROJECT" ;;
-    block-stderr) guard ;;
+    block) guard ;;
     decide)
       # opencode kills from inside its own plugin process, so it needs the
       # decision without the signal.
@@ -167,12 +167,11 @@ out=$(budget_hook_check "$measure_as" "$key" "$transcript")
 read -r status tokens threshold <<<"$out"
 if [ "$mode" = end ]; then
   [ "$status" = "STOP" ] || silent          # block only at STOP (the strong lever)
-  ide_blocked=true
   case "$action" in
-    sigterm+block)
+    sigterm+block|block)
+      ide_blocked=true
       jq -n --arg r "$(budget_hook_message STOP "$tokens" "$threshold")" \
         '{decision:"block",reason:$r}' ;;
-    block-stderr) budget_hook_message STOP "$tokens" "$threshold" >&2; exit 2 ;;
   esac
   exit 0
 fi

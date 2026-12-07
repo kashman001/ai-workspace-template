@@ -76,7 +76,7 @@
 
   <div class="scorecards">
     <div class="sc"><div class="num">10</div><div class="lab">Open</div></div>
-    <div class="sc green"><div class="num">177</div><div class="lab">Resolved</div></div>
+    <div class="sc green"><div class="num">178</div><div class="lab">Resolved</div></div>
     <div class="sc blue"><div class="num">5</div><div class="lab">Decided</div></div>
     <div class="sc"><div class="num">0</div><div class="lab">Won't fix</div></div>
     <div class="sc green"><div class="num">6</div><div class="lab">Strengths</div></div>
@@ -426,6 +426,7 @@
       <tr><td>2026-12-06</td><td>Feature: <strong>remote IDE access</strong> (<code>work/remote-ide-access</code>). <code>scripts/remote-ide.sh</code> (<code>up</code>/<code>down</code>/<code>status</code>/<code>url</code>/<code>open</code>/<code>doctor</code>/<code>logs</code>/<code>rotate-token</code>) runs one <code>code serve-web</code> per host on 127.0.0.1 with a connection token, owned by a launchd agent or <code>systemd --user</code> unit, published by <code>tailscale serve --https=443</code> (tailnet only; never funnel, reset or <code>code tunnel</code>). <code>scripts/rcode [folder]</code> delivers the folder&rsquo;s address: <code>rex open</code> in a Rex terminal, print and copy elsewhere. Docs: <code>docs/remote-ide.md</code>, <code>docs/runbooks/remote-ide.md</code>, indexes, structure tree, one <code>CONTEXT.md</code> line, <code>.gitattributes</code> rule for <code>scripts/rcode</code>. Tests: <code>scripts/tests/test-remote-ide.sh</code> (macOS + Linux container). Opened <strong>L127</strong> for the unrun hand checklist and the untested Linux host. Scorecard: Open 6&rarr;7.</td></tr>
       <tr><td>2026-12-06</td><td>Added <strong>M56</strong> (consolidate-into-a-home-repo skill) and resolved <strong>L128</strong> (per-step exit conditions): Done-when lines added to <code>onboard-repo</code>, <code>checkpoint</code> and <code>doc-review</code>; the other multi-step skills are covered by a Verification section or are vendored. Registry gains a Read-first field and missing-clone, worktree and scale rules. Home Repo video/article review (written 2026-11-28 as M53/L106; renumbered on merge because those IDs were taken). Scorecard now 8/177/5/0/6.</td></tr>
       <tr><td>2026-12-07</td><td>Added <strong>L129</strong> (<code>onboard-repo.sh</code> falls back to the workspace root for a missing repo) and <strong>L130</strong> (<code>plan.sh sync</code> can report success with stale state). PR #81 review follow-up: <code>checkpoint</code> Done-when lines tightened (drift sweep, plan sync and launcher re-read, close skip reasons, continuation instruction). Scorecard now 10/177/5/0/6.</td></tr>
+      <tr><td>2026-12-07</td><td>Added and resolved <strong>M57</strong> (the <code>copilot-vscode</code> Stop hook blocked with stderr + exit 2, which VS Code 1.149 ignores; it now prints the JSON block, P3 of <code>work/ide-supervised-sessions</code>). Scorecard now 10/178/5/0/6.</td></tr>
     </tbody>
   </table>
 
