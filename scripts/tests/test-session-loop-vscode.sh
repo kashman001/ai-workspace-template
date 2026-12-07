@@ -319,4 +319,65 @@ echo "A16: another chat staged (staged.by is not the bound chat) — broken stag
 reset; FAKE_CODE=staged-by-other run
 assert_eq "A16: exit 1, staged_invalid leg=by"    "$RC $(broken)" "1 staged_invalid leg=by"
 
+echo "A10: idle — the chat binds, then silence (an unanswered approval, or a closed chat)"
+reset; FAKE_CODE=stall run
+assert_eq "A10a: exit 1, rc_nonzero"              "$RC $(broken)" "1 rc_nonzero"
+assert_contains "A10b: rc=13"                     "$OUT" "rc=13"
+assert_contains "A10c: driver line"               "$OUT" "ide-session: failed reason=idle seq=8"
+assert_eq "A10d: it did register; nothing staged" "$(rec '"\(.session.seq) \(.staged)"')" "8 null"
+assert_contains "A10e: the notify hook was paged" "$(cat "$NOTED")" "rc_nonzero"
+reset; FAKE_CODE=stall
+( while [ ! -f "$STATE/vs-8/events.jsonl" ]; do sleep 0.2; done; sleep 0.5
+  printf '{"type":"permission.requested","data":{"fullCommandText":"mkdir x"}}\n' >> "$STATE/vs-8/events.jsonl" ) &
+run
+assert_contains "A10f: a pending approval is named as the cause" "$OUT" "approval=pending"
+
+STOPENV="CONTEXT_DUMB_ZONE_TOKENS=1000 CONTEXT_DUMB_ZONE_WARN_TOKENS=500"
+echo "A11: a blocked stop keeps the driver waiting; the chat's next turn stages"
+reset; FAKE_CODE=blocked-then-stage
+env $STOPENV IDE_SESSION_IDLE_TIMEOUT=30 "$SL" testproj --min-lifetime 0 --stall-limit 0 --max-sessions 1 >"$TMP/out" 2>&1 </dev/null; RC=$?; OUT="$(cat "$TMP/out")"
+assert_eq "A11a: verdicts start staged seq=8"      "$(verdicts | cut -d' ' -f1-2)" "staged seq=8"
+assert_eq "A11b: the first stop was marked blocked" "$(jq -r '"\(.blocked) \(.n)"' "$TMP/stop1.json")" "true 1"
+assert_contains "A11c: the hook printed the JSON block" "$(cat "$TMP/hook-out-8.log")" '"decision": "block"'
+
+echo "A12: a foreign chat (no tag) that stops first does not end the session"
+reset; FAKE_CODE=foreign-then-stage run --max-sessions 1
+assert_eq "A12a: verdicts start staged seq=8"      "$(verdicts | cut -d' ' -f1-2)" "staged seq=8"
+assert_eq "A12b: bound.json names vs-8"            "$(jq -r .session_id "$TMP/bound.json")" "vs-8"
+[ ! -f "$TMP/foreign-stop-seen" ] && ok "A12c: the foreign stop wrote no stop.json" || bad "A12c: a foreign chat wrote a stop marker"
+
+echo "A13: stale markers from a dead driver do not end the new session"
+reset; FAKE_CODE=stage; export FAKE_DELAY=2; mkdir -p "$D"
+jq -cn '{schema:1, nonce:"old", session_id:"vs-old", transcript:"x", bound_at:"x"}' > "$D/bound.json"
+jq -cn '{schema:1, nonce:"old", session_id:"vs-old", n:5, at:"x", blocked:false, stop_hook_active:false, stop_reason:null}' > "$D/stop.json"
+run --max-sessions 1
+assert_eq "A13a: verdicts start staged seq=8"      "$(verdicts | cut -d' ' -f1-2)" "staged seq=8"
+assert_eq "A13b: staged.by"                        "$(rec .launch.predecessor.session_id)" "vs-8"
+[ "$SECS" -ge 2 ] && ok "A13c: the stale stop marker did not end it early" || bad "A13c: ended after ${SECS}s"
+
+echo "A15: two chats claim the same nonce — the first wins"
+reset; FAKE_CODE=two-claims run --max-sessions 1
+assert_eq "A15a: bound.json names vs-8"            "$(jq -r .session_id "$TMP/bound.json")" "vs-8"
+assert_eq "A15b: the owner at bind is vs-8"        "$(jq -r .session.session_id "$TMP/bind-8.json")" "vs-8"
+assert_eq "A15c: verdicts start staged seq=8"      "$(verdicts | cut -d' ' -f1-2)" "staged seq=8"
+
+echo "A17: staged but no stop arrives — the settle window ends it"
+reset; FAKE_CODE=stage-no-stop run --max-sessions 1
+assert_eq "A17a: verdicts start staged seq=8"      "$(verdicts | cut -d' ' -f1-2)" "staged seq=8"
+assert_contains "A17b: stop=missing"               "$OUT" "ide-session: ended reason=staged seq=8 stop=missing"
+[ "$SECS" -ge 2 ] && ok "A17c: waited the settle window" || bad "A17c: ${SECS}s"
+
+echo "A22: the stop hook's own output is the same with and without a bound chat"
+reset; rm -rf "$D"; mkdir -p "$STATE/vs-8"
+printf '{"type":"assistant.usage","inputTokens":5000}\n' > "$STATE/vs-8/events.jsonl"
+env $STOPENV sh -c 'printf "%s" "$1" | "$2" agentStop' _ "$(p_stop vs-8)" "$MAIN/scripts/hooks/context-budget-copilot-hook.sh" >"$TMP/a22.plain" 2>&1; rc_plain=$?
+rm -f "$MAIN/.context-budget/"hook-*; mkdir -p "$D"
+jq -cn '{schema:1, nonce:"8-x", project:"testproj", seq:8}' > "$D/expect.json"
+jq -cn --arg t "$STATE/vs-8/events.jsonl" '{schema:1, nonce:"8-x", session_id:"vs-8", transcript:$t, bound_at:"x"}' > "$D/bound.json"
+env $STOPENV sh -c 'printf "%s" "$1" | "$2" agentStop' _ "$(p_stop vs-8)" "$MAIN/scripts/hooks/context-budget-copilot-hook.sh" >"$TMP/a22.bound" 2>&1; rc_bound=$?
+assert_eq "A22a: same exit status"                 "$rc_bound" "$rc_plain"
+cmp -s "$TMP/a22.plain" "$TMP/a22.bound" && ok "A22b: byte-identical output" || bad "A22b: output differs"
+assert_contains "A22c: (and it is the block)"      "$(cat "$TMP/a22.bound")" '"decision": "block"'
+assert_eq "A22d: stop.json blocked"                "$(jq -r '"\(.blocked) \(.n)"' "$D/stop.json")" "true 1"
+
 echo; echo "passed=$PASS failed=$FAIL"; [ "$FAIL" -eq 0 ]

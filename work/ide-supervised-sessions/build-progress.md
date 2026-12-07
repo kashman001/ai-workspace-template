@@ -37,3 +37,11 @@ Branch base: local main 744ccf7 (the worktree HEAD 0c9f55a lacked the design fil
   test-emit-mode 50/0.
 - A4b deviates from design.html: `.session.runtime` is copilot-cli, not copilot-vscode
   (Tier-2 note in decisions.md).
+
+## Slice 3 — robust endings
+- No product change needed: slice 1's driver already implements rules b–g. Tests added:
+  A10 (+A10f: a pending permission.requested is named `approval=pending` in the idle line),
+  A11, A12, A13, A15, A17, A22 (on the copilot shim — the row that acts on the agent host).
+- They passed on first run; a mutation (rule c disabled) turned A11 red, so the suite
+  does discriminate.
+- Suites: test-session-loop-vscode 87/0.
