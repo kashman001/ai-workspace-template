@@ -1,6 +1,6 @@
 # Remote IDE access — reach this host's VS Code from the iPad (Safari) over Tailscale HTTPS
 
-**Status:** Active — v1 built; hand checklist done (lines 11, 15, 16 not run by choice); PR #80 awaiting the user's merge
+**Status:** Active — v1 built; hand checklist done (lines 11, 12, 15, 16 not run); PR #80 awaiting the user's merge
 
 Created by: free session — the user wants to edit and run code on the host from the iPad.
 
