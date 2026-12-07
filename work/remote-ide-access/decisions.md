@@ -60,3 +60,10 @@ the workspace the script lives in (was `$HOME`). `rcode <folder>` picks any othe
 for everyone.
 **Rejected:** keeping `$HOME`; following the last `rcode` folder (each change needs a server restart, which
 drops every open terminal, or else an extra redirect service).
+
+## 2026-12-06 — agents may run `rcode` unasked, never `remote-ide.sh`
+**Decision:** `scripts/rcode` gets the usual Copilot auto-approve rule; `scripts/remote-ide.sh` joins
+`copilot_no_rule` (no VS Code rule, no CLI `--allow-tool`, no hook approval).
+**Why:** `up --accept-license` would accept the VS Code Server licence for the user (decision above), and
+`down --purge` unpairs every device. `rcode` only builds and delivers the address. Found by CI (PR #80).
+**Rejected:** a rule for both (an agent could accept the licence or purge unasked).

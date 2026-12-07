@@ -9,30 +9,45 @@ OpenCode) — all read `CONTEXT.md` via their entrypoint.
 > `handoff.md` (the append-only ledger). Convention:
 > docs/work-directory-conventions.md.
 
+## Mission
+
+Finish the hand checklist in `docs/runbooks/remote-ide.md` §9 and get PR #80 merged (by the user).
+Position: lines 1–7, 9, 10, 13, 14 pass; **line 8 is in progress**; 11, 12, 15, 16 not run.
+
 ## >>> START HERE <<<
 
 1. `scripts/context-budget.sh register --project remote-ide-access`
 2. `scripts/inbox.sh list --project remote-ide-access`: handle every pending entry first. A pending
    `steer` overrides START HERE; change your work (and the next launcher) to match.
-3. Work in the worktree `.claude/worktrees/agent-aeb7dd78cd479801f`, which tracks branch
-   `remote-ide-access-v1`. The main checkout stays on `main`; another session works there. Push with
-   `git push origin HEAD:remote-ide-access-v1`.
-4. PR #80: `gh pr view 80 --comments` and `gh pr checks 80`. Fix review comments and CI.
-   Never merge, and never push `main`.
-5. With the user on the iPad, finish the runbook §9 checklist: 14 (Settings Sync), 8 (quit the Rex
-   app on the host), 10 (5 min in another app), 13 (client Mac). Mark 11, 12 and 16 as not run unless
-   the user wants them. Line 15 (`down --purge`) unpairs the iPad: re-run `up --accept-license`,
-   then pair again. With nobody there: do step 4 only, then stop with step 5 open.
-6. After merge: the user puts `rcode` on PATH from the main checkout (runbook §3).
+3. Work in the worktree `.claude/worktrees/agent-aeb7dd78cd479801f` (branch `remote-ide-access-v1`).
+   The main checkout stays on `main`. Push with `git push origin HEAD:remote-ide-access-v1`.
+   Never merge, never push `main`.
+4. **Line 8.** The previous session rolled over just before the user quit the Rex app on the MacBook
+   (host). Ask the user, verbatim: *"Did the iPad's VS Code tab keep working (terminal `pwd`, typing)
+   while Rex was quit on the MacBook? After reopening Rex on the MacBook, were its sessions intact?"*
+   This session starting at all is itself evidence the supervisor survived (or was restarted — ask
+   which). Record pass/fail with what was seen in runbook §9 line 8, commit, push.
+5. Ask the user about lines 11 (70 min offline), 12 (sleep/wake), 16 (after reboot): run now or mark
+   "not run". Line 15 (`down --purge`) unpairs every device — only if the user asks; then re-run
+   `up --accept-license` and pair again.
+6. `gh pr checks 80` — fix anything red. Then update README `**Status:**` and tell the user PR #80 is
+   ready to merge; after merge they put `rcode` on PATH from the main checkout (runbook §3).
+
+With nobody there: do step 6's check only, then stop with steps 4–5 open.
 
 ## Constraints already decided (do not re-litigate)
 
-- HTTPS through `tailscale serve --https=443` is the only route; plain HTTP and
-  Rex forwarding fail (findings.md).
-- `rcode` uses `rex open` inside a Rex terminal; elsewhere it prints and copies.
-  No `code` shim. `rcode` lives in `scripts/` (decisions.md).
-- First `up` needs `--accept-license`. Never `tailscale serve reset`, never
-  funnel, never `code tunnel`. The token stays outside the workspace.
+- HTTPS through `tailscale serve --https=443` is the only route (findings.md).
+- `rcode` uses `rex open` inside a Rex terminal; elsewhere prints and copies. No `code` shim.
+- First `up` needs `--accept-license`. Never `tailscale serve reset`, funnel, or `code tunnel`.
+  The token stays outside the workspace and out of chat (copy with `| pbcopy`).
+- Agents may run `rcode` unasked, never `remote-ide.sh` (decisions.md).
+
+## Do NOT reload
+
+- The CI fix (`fce05fc`) — done, green.
+- Getting the pairing link to another device: `scripts/remote-ide.sh url --with-token | pbcopy`
+  (worktree path until merge); Universal Clipboard can deliver a stale item — send a note instead.
 
 ## Read these first, in order
 
