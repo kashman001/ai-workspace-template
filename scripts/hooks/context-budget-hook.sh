@@ -58,9 +58,11 @@ esac
 # Claude Code transcript (budget_hook_is_claude_transcript).
 [ "$rt" = claude ] && ! budget_hook_is_claude_transcript "$(printf '%s' "$input" | jq -r '.transcript_path // empty')" && silent
 # Copilot (CLI, and VS Code agent mode on the CLI runtime) fires both
-# .github/hooks/context-budget.json and the VS Code file for the same turn. The
-# CLI config (row `copilot`) owns it: a Copilot session-state transcript is
-# refused as `copilot-vscode` while the CLI config is installed.
+# .github/hooks/context-budget.json and the VS Code file for the same turn
+# (seen live, VS Code 1.149: copilot first; ide-supervised-sessions P14). The
+# CLI config (row `copilot`) owns it: a Copilot session-state transcript, or a
+# camelCase payload (no .session_id), is refused as `copilot-vscode` while the
+# CLI config is installed.
 [ "$rt" = copilot-vscode ] \
   && printf '%s' "$input" | jq -e '(.transcript_path // "") | test("/session-state/[^/]+/events\\.jsonl$")' >/dev/null 2>&1 \
   && [ -f "$WORKSPACE_ROOT/.github/hooks/context-budget.json" ] && silent
