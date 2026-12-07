@@ -599,6 +599,27 @@ and disables the stall guard.
 
 ### VS Code chats in a chain (`--runtime copilot-vscode`)
 
+**Quick start** (local VS Code window; macOS verified, a Linux desktop untested,
+remote windows unsupported, see the support matrix below):
+
+1. Quit VS Code and start it from the Dock (or the OS launcher), not from an agent
+   shell, so no session identity leaks into its chats. Open the workspace folder
+   in a local window and trust it; sign in to Copilot.
+2. Write the work item's `next-session.md` so each session ends by rewriting it
+   for its successor (the launcher refuses an unchanged one: `launcher_unchanged`),
+   and then runs `scripts/launch-next-session.sh <p> --emit` as its last action.
+3. Optional, for unattended runs: put `IDE_SESSION_APPROVE=all` in
+   `work/<p>/context-budget.env` (see "Approvals" below). Without it, the first
+   tool approval prompt stalls the chain until `idle`.
+4. From a normal terminal at the workspace root:
+   `scripts/session-loop.sh <p> --runtime copilot-vscode --max-sessions <N>`.
+   Add `touch work/<p>/.interactive` first to pause for Enter between sessions.
+
+Each session is a new chat in that window, sent the canonical prompt with no
+typing. The terminal shows `ide-session: bound seq=N`, `ended reason=staged`,
+`verdict=staged seq=N`, and `verdict=cap` when the budget is used. Ctrl-C stops
+the chain; a chat already running finishes in VS Code.
+
 `code chat` returns at once, so under `--emit` the launcher stages a **session
 driver** instead, and the supervisor waits on it like any child:
 
