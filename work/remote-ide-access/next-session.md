@@ -11,15 +11,19 @@ OpenCode) — all read `CONTEXT.md` via their entrypoint.
 
 ## >>> START HERE <<<
 
-v1 is built, live on the MacBook and in review as PR #80 (branch `remote-ide-access-v1`).
-The iPad is paired. Checklist lines 1–7 and 9 pass, and 14 is partial; the results are in
-`docs/runbooks/remote-ide.md` §9.
-
-1. `gh pr view 80` / checks: address review comments and CI. Never merge or push `main`.
-2. With the user on the iPad, finish the checklist: 14 (Settings Sync), 8 (quit the Rex app on
-   the host), 10 (5 min in another app), 13 (client Mac). Mark 11, 12 and 16 as not run unless the
-   user wants them. Line 15 runs `down --purge`: re-run `up --accept-license` and pair again after it.
-3. After merge, the user puts `rcode` on PATH from the main checkout (runbook §3).
+1. `scripts/context-budget.sh register --project remote-ide-access`
+2. `scripts/inbox.sh list --project remote-ide-access`: handle every pending entry first. A pending
+   `steer` overrides START HERE; change your work (and the next launcher) to match.
+3. Work in the worktree `.claude/worktrees/agent-aeb7dd78cd479801f`, which tracks branch
+   `remote-ide-access-v1`. The main checkout stays on `main`; another session works there. Push with
+   `git push origin HEAD:remote-ide-access-v1`.
+4. PR #80: `gh pr view 80 --comments` and `gh pr checks 80`. Fix review comments and CI.
+   Never merge, and never push `main`.
+5. With the user on the iPad, finish the runbook §9 checklist: 14 (Settings Sync), 8 (quit the Rex
+   app on the host), 10 (5 min in another app), 13 (client Mac). Mark 11, 12 and 16 as not run unless
+   the user wants them. Line 15 (`down --purge`) unpairs the iPad: re-run `up --accept-license`,
+   then pair again. With nobody there: do step 4 only, then stop with step 5 open.
+6. After merge: the user puts `rcode` on PATH from the main checkout (runbook §3).
 
 ## Constraints already decided (do not re-litigate)
 

@@ -6,7 +6,18 @@ Read the TOP block only; older blocks are in handoff-archive.md. Forward
 Convention: docs/work-directory-conventions.md.
 -->
 
-# Session Handoff — 2026-12-06 (session 1: design, iPad hand test, v1 build)
+# Session Handoff — 1 (2026-12-06)
+
+**Rollover update (parent session, at STOP):** v1 is in review as PR #80
+(https://github.com/kashman001/ai-workspace-template/pull/80, branch `remote-ide-access-v1`).
+- iPad checklist (`docs/runbooks/remote-ide.md` §9): lines 1–7 and 9 pass; 14 partial (Copilot Chat answers).
+- Added after the build: the default folder is now the workspace root (test-first; decisions.md).
+- Leftover hand-test servers were stopped. The service is running on the MacBook with the iPad paired.
+- The user's `~/.config/remote-ide/config.env` sets `REMOTE_IDE_DEFAULT_FOLDER` to the workspace.
+Suggested skills: `superpowers:receiving-code-review` for PR comments.
+Inbox: none closed.
+
+## Build session notes (session 1, earlier)
 
 Design written (design.html) and the go/no-go hand test passed on the iPad
 (findings.md); the user's choices are in decisions.md. The v1 build (plan
