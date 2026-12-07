@@ -94,3 +94,14 @@ Why: no me_identity rule and no exception to the "one registry name per Copilot
 session" rule (node 03); bound.json is the only signal either way.
 Rejected: a me_identity rule COPILOT_AGENT_SESSION_ID + bound.json → copilot-vscode-<sid>
 plus a register exception (two more special cases for the same outcome).
+
+## 2026-12-07 (s2) — Remote VS Code windows are documented as unsupported
+
+Decision: supervised copilot-vscode chains are supported in a local VS Code window
+(verified on macOS; a local Linux desktop window is untested). Remote windows (WSL,
+Dev Container, SSH) are documented as unsupported, citing feasibility.md P11/P12. No
+workaround is built.
+Why: probes showed the remote `code` CLI has no `chat` subcommand, and workspace hooks
+do not run in remote-window chats. The driver can neither start a chat nor observe one.
+Rejected: building a workaround (e.g. driving from the host side into a remote window);
+it is speculative and depends on behaviour not yet probed.

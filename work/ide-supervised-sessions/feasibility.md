@@ -224,3 +224,60 @@ Consequences for the build: the two rows double up on register and on the turn-e
 action. The copilot row's agentStop already emits the JSON block that works (P3). The
 build must decide which row owns a VS Code chat and make the other a no-op there, or
 make both idempotent, and pin that in a test.
+
+### P5 (s2): sessionEnd — fires on delete and on window close, not on turn end or replace (seen)
+Temporary log-only probe hook (CLI format, script outside the workspace, removed after).
+- Chat P5A finished its turn: **no** sessionEnd (an ended turn is not an ended session).
+- A new chat P5B started over P5A via `code chat -r`: **no** sessionEnd for P5A.
+- The user deleted P5A from the sessions list: `sessionEnd {sessionId:P5A, reason:"user_exit"}`
+  within seconds, **and `~/.copilot/session-state/<P5A sid>/` was removed entirely**
+  (events.jsonl gone).
+- The user closed the workspace window (app still running), with P5B open:
+  `sessionEnd {sessionId:P5B, reason:"user_exit"}`; P5B's folder and events.jsonl kept.
+Consequences: (1) `reason` is `user_exit` for both delete and close, so it cannot tell them
+apart; folder existence can. (2) The driver must treat a vanished events.jsonl as "the user
+deleted the chat" (a clean abort), not a crash. (3) sessionEnd is an optional extra
+end signal; the design does not need to depend on it.
+
+### P11/P12 (s2): Linux via Dev Container (proxy) — chats run in Linux, but hooks do not run and `code chat` is unavailable
+Setup: temporary uncommitted `.devcontainer/` (mcr.microsoft.com/devcontainers/base:ubuntu,
+linux/aarch64, jq installed), scratchpad bind-mounted at `/probe`; VS Code 1.149.0 opened from
+the Dock, "Reopen in Container". All temporary files removed afterwards. Label: **Linux via
+Dev Container (proxy)**. Real WSL and a Linux desktop remain unverified.
+- **The agent host runs inside Linux.** The `copilot-sdk-linux-arm64` harness runs in the
+  container; chat logs land in the container's `~/.copilot/session-state/<sid>/events.jsonl`
+  (`HOME=/home/vscode`), cwd `/workspaces/<repo>`. A chat's tool shell reports
+  `Linux aarch64` and its own `COPILOT_AGENT_SESSION_ID`. The log has the same event types as
+  on macOS, including permission.requested/completed and exactly one agentStop.
+- **`code chat` is unavailable from a remote terminal.** The container's remote CLI
+  (`…/bin/remote-cli/code`) has no `chat` subcommand: its `--help` shows only
+  `code [options] [paths...]`. `code chat -r -m agent "…"` exits 0, prints nothing, starts
+  no chat, and opens stray editor windows for the arguments as file names. WSL and
+  Remote-SSH use the same remote CLI, so **a driver running inside Linux/WSL cannot start a
+  chat this way**.
+- **Workspace hooks do NOT execute in container chats.** The harness logged
+  hook.start/hook.end (success:true) for sessionStart, userPromptSubmitted,
+  userPromptTransformed and agentStop, but neither the probe hook nor the two committed
+  shims (temporarily instrumented to log from the container or the Mac side, then
+  reverted) ran. Note: hook.start/end records appear even for event types no config
+  defines, so they don't prove a hook ran. On container open, VS Code started a chat by
+  itself using its built-in `migrate-customizations` skill, listing
+  `context-budget-vscode.json` as a "hook (workspace)" that "needs migration" for the
+  `agent-host-copilotcli` harness. The user skipped it, and the repo is unchanged. Why
+  the CLI-format `.github/hooks/*.json` don't run there was not settled (the remote
+  agent host may not load workspace hooks, or may need trust or a setting).
+- Probe script `/probe/p11-probe.sh` worked when run by hand in the container, so the
+  missing log lines are not a script or mount problem.
+Consequences: on a remote (WSL / Dev Container / SSH) window the supervised runtime has
+neither its start mechanism nor its hooks, so **copilot-vscode supervised chains are
+macOS/local-window only in VS Code 1.149**. A Linux *desktop* VS Code (local window, not
+remote) is untested and may behave like macOS. Document remote windows as unsupported,
+with these findings. Do not build a workaround.
+
+### P15 (pending, user to run when back): `code serve-web` on macOS (the remote IDE)
+Same architecture as the Dev Container (browser window, VS Code server runs the agent host
+and terminals), but the server runs on macOS. Plan: instrument both hook shims to log
+(as in P11/P12; revert after); the user opens the remote IDE in Safari on this Mac, sends
+one new chat from its Chat panel, then runs `code chat -r -m agent "… [ide-session:probe:p15]"`
+from its terminal. Record whether hooks run and whether `code chat` exists there. Until
+then, the docs treat serve-web as a remote window (unsupported, unverified).
