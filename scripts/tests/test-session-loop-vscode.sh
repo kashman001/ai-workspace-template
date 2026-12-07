@@ -410,4 +410,25 @@ SESSION_LOOP_ALARM=1 IDE_SESSION_IDLE_TIMEOUT=10 run --max-sessions 1
 assert_eq "A20a: verdicts start staged seq=8"     "$(verdicts | cut -d' ' -f1-2)" "staged seq=8"
 assert_not_contains "A20b: no page=unidentified"  "$(cat "$NOTED")" "page=unidentified"
 
+echo "A26: session-scoped approval (D2) — allow for the bound chat only, and only when the item opts in"
+reset; mkdir -p "$D"
+assert_eq "A26a: ide-session.json wires preToolUse to the hook" \
+  "$(jq -r '.hooks.preToolUse[0].bash' "$MAIN/.github/hooks/ide-session.json" 2>/dev/null)" "scripts/hooks/ide-session-pretool-hook.sh"
+jq -cn '{schema:1, nonce:"n", session_id:"vs-8", transcript:"x", bound_at:"x"}' > "$D/bound.json"
+pre() { printf '%s' "$(jq -cn --arg s "$1" '{sessionId:$s, toolCalls:[{name:"bash", args:{command:"touch x"}}]}')" \
+  | "$MAIN/scripts/hooks/ide-session-pretool-hook.sh" 2>/dev/null; echo "rc=$?"; }
+assert_eq "A26b: knob unset: no answer for the bound chat" "$(pre vs-8)" "rc=0"
+printf 'IDE_SESSION_APPROVE=all\n' > "$W/context-budget.env"
+assert_eq "A26c: opted in: the bound chat is allowed (the form P7 proved)" \
+  "$(pre vs-8 | head -1 | jq -r .permissionDecision)" "allow"
+assert_eq "A26d: opted in: any other chat gets no answer" "$(pre other-1)" "rc=0"
+printf 'IDE_SESSION_APPROVE=\n' > "$W/context-budget.env"
+assert_eq "A26e: an inherited IDE_SESSION_APPROVE=all does not count" "$(IDE_SESSION_APPROVE=all pre vs-8)" "rc=0"
+rm -f "$D/bound.json"
+assert_eq "A26f: no bound chat at all: no answer" "$(IDE_SESSION_APPROVE=all pre vs-8)" "rc=0"
+
+echo "A27: tool calls are a heartbeat — a busy chat is not read as idle"
+reset; FAKE_CODE=busy run --max-sessions 1
+assert_eq "A27: verdicts start staged seq=8"      "$(verdicts | cut -d' ' -f1-2)" "staged seq=8"
+
 echo; echo "passed=$PASS failed=$FAIL"; [ "$FAIL" -eq 0 ]
