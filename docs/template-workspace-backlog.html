@@ -75,7 +75,7 @@
 <main class="wrap">
 
   <div class="scorecards">
-    <div class="sc"><div class="num">8</div><div class="lab">Open</div></div>
+    <div class="sc"><div class="num">9</div><div class="lab">Open</div></div>
     <div class="sc green"><div class="num">177</div><div class="lab">Resolved</div></div>
     <div class="sc blue"><div class="num">5</div><div class="lab">Decided</div></div>
     <div class="sc"><div class="num">0</div><div class="lab">Won't fix</div></div>
@@ -212,6 +212,14 @@
     <p><span class="k">Evidence</span> &mdash; 2026-12-06, <code>work/remote-ide-access</code>: v1 built per <code>design.html</code> + <code>decisions.md</code>. <code>scripts/tests/test-remote-ide.sh</code> passes on macOS and in the Linux container (C.UTF-8, POSIX); on the first host <code>up --accept-license</code> runs the launchd agent and <code>doctor</code> passes all ten checks. The runbook&rsquo;s 16-line hand checklist (iPad Safari, <code>rcode</code> through Rex&rsquo;s &ldquo;Open in Safari&rdquo;, sleep, reboot) has not been run against the installed service; the Linux service is tested with stand-ins only.</p>
     <p><span class="k">Impact</span> &mdash; Day-to-day behaviour on the iPad (reconnects, extension installs, Copilot Chat) is unproven for the service build, and a Linux host may fail in ways the stand-ins cannot show.</p>
     <p><span class="k">Fix</span> &mdash; Run the checklist in <code>docs/runbooks/remote-ide.md</code> &sect;9 with the user and record each line; run <code>up</code> on a real Linux host before calling Linux supported.</p>
+  </div>
+
+  <div class="find low">
+    <h3><span class="id">L129</span> <code>onboard-repo.sh</code> records the workspace root as a missing repo&rsquo;s Location
+      <span class="sev low">Low</span><span class="status open">Open</span><span class="area">scripts/lib/repo-paths.sh, scripts/onboard-repo.sh</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-12-07, Sourcery review of PR #81. <code>resolve_repo_path</code> prints <code>.</code> as a last resort when the registry Location and <code>repos/&lt;name&gt;</code> are both absent. That is right for a single-repo workspace and wrong for a multi-repo one.</p>
+    <p><span class="k">Impact</span> &mdash; Onboarding a repo that is not cloned yet writes the workspace root into the registry as the repo&rsquo;s Location, and the context docs describe the template instead of the repo.</p>
+    <p><span class="k">Fix</span> &mdash; In a multi-repo workspace, make <code>onboard-repo.sh</code> refuse (or clone from the Clone URL) instead of falling back to <code>.</code>. Interim: <code>onboard-repo</code> step 1&rsquo;s Done-when says Location must not be <code>.</code> there.</p>
   </div>
 
   <!-- ========================= DECISIONS ========================= -->
@@ -409,6 +417,7 @@
       <tr><td>2026-12-06</td><td>Resolved <strong>L122&ndash;L125</strong> (user-requested, s22, <code>work/context-decay</code>): the Sourcery review of PR #78. L122 (High): the VS Code User-settings writer is no longer auto-approved anywhere (<code>copilot_no_rule</code>). L123: the writer keeps newer saves, symlinks, mode, encoding, and finds Windows-side settings under WSL. L124: required ignore rules must be in the committed <code>.gitignore</code>; tracked files under them fail the structure check; CRLF-safe. L125: <code>copilot.sh</code> in the guide tree.</td></tr>
       <tr><td>2026-12-06</td><td>Feature: <strong>remote IDE access</strong> (<code>work/remote-ide-access</code>). <code>scripts/remote-ide.sh</code> (<code>up</code>/<code>down</code>/<code>status</code>/<code>url</code>/<code>open</code>/<code>doctor</code>/<code>logs</code>/<code>rotate-token</code>) runs one <code>code serve-web</code> per host on 127.0.0.1 with a connection token, owned by a launchd agent or <code>systemd --user</code> unit, published by <code>tailscale serve --https=443</code> (tailnet only; never funnel, reset or <code>code tunnel</code>). <code>scripts/rcode [folder]</code> delivers the folder&rsquo;s address: <code>rex open</code> in a Rex terminal, print and copy elsewhere. Docs: <code>docs/remote-ide.md</code>, <code>docs/runbooks/remote-ide.md</code>, indexes, structure tree, one <code>CONTEXT.md</code> line, <code>.gitattributes</code> rule for <code>scripts/rcode</code>. Tests: <code>scripts/tests/test-remote-ide.sh</code> (macOS + Linux container). Opened <strong>L127</strong> for the unrun hand checklist and the untested Linux host. Scorecard: Open 6&rarr;7.</td></tr>
       <tr><td>2026-12-06</td><td>Added <strong>M56</strong> (consolidate-into-a-home-repo skill) and resolved <strong>L128</strong> (per-step exit conditions): Done-when lines added to <code>onboard-repo</code>, <code>checkpoint</code> and <code>doc-review</code>; the other multi-step skills are covered by a Verification section or are vendored. Registry gains a Read-first field and missing-clone, worktree and scale rules. Home Repo video/article review (written 2026-11-28 as M53/L106; renumbered on merge because those IDs were taken). Scorecard now 8/177/5/0/6.</td></tr>
+      <tr><td>2026-12-07</td><td>Added <strong>L129</strong> (<code>onboard-repo.sh</code> falls back to the workspace root for a missing repo). PR #81 review follow-up: <code>checkpoint</code> Done-when lines tightened (drift sweep, plan sync and launcher re-read, close skip reasons, continuation instruction). Scorecard now 9/177/5/0/6.</td></tr>
     </tbody>
   </table>
 
