@@ -181,7 +181,7 @@ Mark each line pass, fail or not run, with what was seen.
 | 7 | iPad, Rex terminal on the host: `rcode .` opens Rex's in-app browser on that folder; **Open in Safari** shows VS Code in Safari in the same folder. `rcode --print .` only prints. |pass (2026-12-06): no `tkn=` in the address; Safari opened the folder `rcode` ran in, already signed in. `--print` not run by hand. |
 | 8 | Host: quit the Rex app completely. The iPad's VS Code tab still works. Reopen Rex: sessions intact. | |
 | 9 | Host: quit desktop VS Code. The iPad's VS Code tab still works. |pass (2026-12-06): desktop VS Code quit from the Dock; the iPad's VS Code terminal still ran `pwd`. |
-| 10 | iPad: another app for five minutes, then back. Editor and terminal reconnect; the keyboard types. | |
+| 10 | iPad: another app for five minutes, then back. Editor and terminal reconnect; the keyboard types. |pass (2026-12-06): after 5+ min in another app, VS Code reconnected; the same terminal still showed `before`; typing worked in editor and terminal. |
 | 11 | iPad disconnected for 70 minutes: VS Code terminals are gone; a Rex or tmux session is not. | |
 | 12 | Host: sleep and wake; the iPad reconnects. | |
 | 13 | Client Mac: the same address in a browser works; Rex for Mac attaches to the host's sessions. | |
