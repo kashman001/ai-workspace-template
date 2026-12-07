@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# File: scripts/rcode
+# Purpose: `rcode [--rex|--print] [--qr] [folder]` — open a folder in this
+#          host's VS Code from another device. Thin front end for
+#          `scripts/remote-ide.sh open`; works through a symlink or a PATH entry.
+#          Runbook: docs/runbooks/remote-ide.md.
+set -u
+p="${BASH_SOURCE[0]}"
+while [ -L "$p" ]; do l="$(readlink "$p")"; case "$l" in /*) p="$l" ;; *) p="$(dirname "$p")/$l" ;; esac; done
+exec bash "$(cd "$(dirname "$p")" && pwd)/remote-ide.sh" open "$@"

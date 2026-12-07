@@ -11,9 +11,11 @@
 # list, scripts/hooks/copilot-allow-workspace-scripts.sh, and the reference
 # rules in .vscode/settings.json): copilot.sh would start a nested Copilot;
 # setup-vscode-rules.py writes approvals into VS Code USER settings, which
-# cover every folder (PR #78 review), so a person must approve each run.
+# cover every folder (PR #78 review), so a person must approve each run;
+# remote-ide.sh `up --accept-license` accepts a licence for the user and
+# `down --purge` unpairs every device (work/remote-ide-access/decisions.md).
 copilot_no_rule() {
-  case "$1" in copilot.sh|setup-vscode-rules.py) return 0 ;; esac
+  case "$1" in copilot.sh|setup-vscode-rules.py|remote-ide.sh) return 0 ;; esac
   return 1
 }
 

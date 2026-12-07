@@ -17,6 +17,7 @@ missing, then the agent follows the matching runbook to fix it on this OS.
 | [`dependencies.md`](dependencies.md) | Install required/recommended tools (git, gh, jq, hook wiring, node, uv, python3, yt-dlp, graphify) | `scripts/check-dependencies.sh` |
 | [`authentication.md`](authentication.md) | Authenticate to services (GitHub via `gh`) | `scripts/check-service-access.sh` |
 | [`adr-namespace-migration.md`](adr-namespace-migration.md) | Split an older instance's `docs/adr/` into the project's ADRs and the template's TADRs | — (by hand, during a template sync) |
+| [`remote-ide.md`](remote-ide.md) | Reach this host's VS Code from the iPad's Safari over Tailscale HTTPS (`rcode`); set up, use, undo, hand checklist | `scripts/remote-ide.sh doctor` |
 | [`glossary-migration.md`](glossary-migration.md) | Move an older project's `## Language` glossary from `CONTEXT.md` to `GLOSSARY.md` | — (runs `scripts/migrate-glossary.sh`) |
 
 ## How an agent should use these

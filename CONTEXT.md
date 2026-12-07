@@ -156,6 +156,8 @@ GitHub identities) is `docs/service-access.md` → "GitHub — repo-scoped acces
   low confidence → `scripts/jev.sh` (`skills/jev/SKILL.md`). Never for prose
   or extraction. No key (`scripts/jev.sh --check` exits 3) → do it the
   current way.
+- **Remote IDE (iPad).** This host's VS Code in Safari over Tailscale HTTPS,
+  opened with `scripts/rcode` → `docs/runbooks/remote-ide.md`.
 
 ## First-run Setup
 

@@ -6,7 +6,7 @@
 <title>Dev-AI Workspace Structure — ai-workspace-template guide</title>
 <link rel="stylesheet" href="kit/kit.css">
 <script src="kit/kit.js" defer></script>
-<!-- source-md-sha1: f98219d96baeb0cda6a6a4d5569c83e4556bce6c -->
+<!-- source-md-sha1: 676ad297e48807fbb8757ae6418aede8c4511bd9 -->
 </head>
 <body class="doc">
 <main>
@@ -750,6 +750,8 @@ their network access. Note in the registry which is canonical.</li>
 ├── diff-review.sh                 # Open a commit, range, or working tree as a directory diff (symlink-safe)
 ├── sync-vendored-skills.sh        # Refresh the vendored Matt Pocock skills from an upstream clone
 ├── migrate-glossary.sh            # Move an older project&#39;s CONTEXT.md glossary to GLOSSARY.md (on a branch)
+├── remote-ide.sh                  # This host&#39;s VS Code in another device&#39;s browser over Tailscale HTTPS (up/down/doctor/…)
+├── rcode                          # `rcode [folder]`: open a folder in that VS Code (front end for remote-ide.sh open)
 ├── hooks/                         # Per-runtime in-band WARN/STOP hooks
 │   └── context-budget-*-hook.sh   #   claude/codex/gemini/opencode/copilot(+vscode) + shared lib
 ├── mcp/                           # Workspace-local MCP servers

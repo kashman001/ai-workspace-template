@@ -58,6 +58,7 @@ want_scripts="$(printf '%s' "$want" | sort)"
   && ok "V1: one rule per executable script, no extras" \
   || bad "V1: rules out of sync with scripts/ — diff: $(diff <(printf '%s\n' "$want_scripts") <(printf '%s\n' "$got_scripts") | grep '^[<>]' | head -5 | tr '\n' ' ')"
 hasnt "V1b: no rule for the User-settings writer" "$rules" "setup-vscode-rules"
+hasnt "V1c: no rule for the remote IDE service script" "$rules" "remote-ide"
 has "V2a: printf allowed" "$rules" "printf"
 has "V2b: exit allowed"   "$rules" "exit"
 # The regexes are JS; perl agrees on this subset.
