@@ -53,22 +53,24 @@ Do these in order, concisely (reference artifacts by path — don't duplicate co
    directory map, modules & responsibilities, entrypoints, key flows. Use graphify queries
    (`graphify query/path/explain`, or the graphify MCP tools) when live; else a manual scan.
    Keep it high-level (not line-level) so it ages well.
-   *Done when:* every section of the template is filled or deleted, and each entrypoint named exists in the repo.
+   *Done when:* every template section has real content or is deleted, no `<…>` placeholder text remains, and each entrypoint named exists in the repo.
 5. **Derive `design.md`.** Fill architecture overview, components & boundaries, data flow,
    key decisions/trade-offs, known constraints. This holds the "why" graphify can't recover —
    keep graphify-derivable facts in code-structure.md, not here.
-   *Done when:* every section of the template is filled or deleted, and each decision records its reason.
+   *Done when:* every template section has real content or is deleted, no `<…>` placeholder text remains, and each decision records its reason.
 6. **Derive `api.md`.** Detect the repo type (service / library / CLI), fill the matching
    section(s), and delete the inapplicable ones.
    *Done when:* only the sections for the detected repo type remain, each filled.
 7. **Wire discoverability.** Confirm the registry entry's "Covered by context docs" points at
    the folder; add the repo to `docs/repo-context/README.md`'s index; note it under
    `CONTEXT.md` → Covered Repos.
-   *Done when:* a grep for the repo name finds it in the registry entry, `docs/repo-context/README.md`, and `CONTEXT.md`.
+   *Done when:* the registry entry's "Covered by context docs" names the folder, and `docs/repo-context/README.md` and
+   `CONTEXT.md` each list the repo as a line you added or confirmed this run.
 8. **Flag for human review.** `design.md` and `api.md` are *your reading* of the code, not
    mechanically extracted — tell the user to review the three docs in the commit/PR diff
    before trusting them.
-   *Done when:* your final message names the three docs and says graphify is live or fallback.
+   *Done when:* your final message names the three docs, says graphify is live or fallback, and asks the user to
+   review `design.md` and `api.md` before trusting them.
 
 To refresh later: `scripts/onboard-repo.sh <repo-name> --refresh` (re-stamps provenance +
 runs `graphify update .`), then re-derive any docs whose content has drifted.

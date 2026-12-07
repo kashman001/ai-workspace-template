@@ -91,7 +91,8 @@ Do these in order, concisely (reference artifacts by path — do NOT duplicate p
    `# Session Handoff` text, which is the comment's own example — and if you are
    redoing an earlier write, delete the stale block rather than prepending again.
    Then run `scripts/check-ledger.py work/<project-name>`; it must exit 0.
-   *Done when:* the hand-off is on disk and, for a ledger block, `check-ledger.py` exited 0.
+   *Done when:* the hand-off is on disk, has summary, state, open questions and suggested skills, and, for a
+   ledger block, `check-ledger.py` exited 0.
 
 3. **Confirm repo/branch state** is clean and recorded: current branch, working tree clean,
    merged branches tidied or noted. If the project deploys, record the live deployment versions.
@@ -105,7 +106,8 @@ Do these in order, concisely (reference artifacts by path — do NOT duplicate p
    re-read it before emitting the catch-up prompt and check that any "TOP block =
    session N" annotation still names the current session — a surgical edit easily
    leaves it stale.
-   *Done when:* `git status --short` is clean, or each exception is named in the hand-off.
+   *Done when:* `git status --short` is clean, or each exception is named in the hand-off, and the hand-off
+   records the branch, any open merge, and live deployment versions if the project deploys.
 
 4. **Leave through the stop door** — only when this session registered on a work item
    (`register --project <item>`, or a launch bound it). Skip it for an unbound session.
