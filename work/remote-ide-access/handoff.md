@@ -6,6 +6,26 @@ Read the TOP block only; older blocks are in handoff-archive.md. Forward
 Convention: docs/work-directory-conventions.md.
 -->
 
+# Session Handoff — 2 (2026-12-06)
+
+**Summary.** PR #80 CI was red (test-copilot-wrapper V1: no auto-approve rules for the two new
+scripts). Fixed test-first in `fce05fc`: `rcode` gets a rule; `remote-ide.sh` joins
+`copilot_no_rule` (licence acceptance and purge need a person; decisions.md). CI green after.
+No review comments (Sourcery skipped: diff over its size limit). With the user: runbook §9 lines
+14 (Settings Sync, Accept Remote), 10 (5 min away) and 13 (Mac mini: pairing link, plain address,
+Rex attach) pass, each committed and pushed on `remote-ide-access-v1`.
+
+**Current state.** Rolled over just before line 8 (quit the Rex app on the host), because this
+session and the supervisor run inside Rex on the MacBook and may die with it. Open: line 8; lines
+11, 12, 15, 16 not run. PR #80 open, green, not merged.
+
+Learnings:
+- `scripts/remote-ide.sh` is not on `main` until PR #80 merges; from the main checkout use the
+  worktree path. Universal Clipboard delivered a stale item to the Mac mini; a note sent across worked.
+
+Suggested skills: none needed (hand checklist + runbook edits).
+Inbox: none closed.
+
 # Session Handoff — 1 (2026-12-06)
 
 **Rollover update (parent session, at STOP):** v1 is in review as PR #80
