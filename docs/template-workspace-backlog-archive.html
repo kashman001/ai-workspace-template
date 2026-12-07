@@ -2680,6 +2680,16 @@
   </div>
   </div>
 
+  <div class="find low resolved">
+    <h3><span class="id">L128</span> Most skills state no exit condition per step
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">skills/*/SKILL.md</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-11-28 grep audit of 52 skills for &ldquo;done when&rdquo; / &ldquo;success criteria&rdquo; / &ldquo;definition of done&rdquo;: 43 have none, including <code>onboard-repo</code>, <code>implement</code>, <code>to-spec</code>, <code>to-tickets</code>, <code>triage</code>, <code>checkpoint</code>. Crude: a skill may state one in other words.</p>
+    <p><span class="k">Impact</span> &mdash; An agent can&rsquo;t tell a finished step from an abandoned one; the home-repo setup prompt ends every step with a checkable &ldquo;Done when&hellip;&rdquo;.</p>
+    <p><span class="k">Fix</span> &mdash; Start with the multi-step workspace skills (<code>onboard-repo</code>, <code>to-spec</code>, <code>to-tickets</code>, <code>triage</code>, <code>checkpoint</code>); add the convention to <code>writing-for-agents</code>. Leave vendored skills alone (they re-sync from upstream).</p>
+    <p><span class="k">Update</span> &mdash; 2026-11-28: <code>onboard-repo</code> (8 steps) and <code>checkpoint</code> (5 steps; points at its Verification section) now carry a <em>Done when</em> line per step. <code>to-spec</code>, <code>to-tickets</code> and <code>triage</code> are vendored (bodies re-copied by <code>sync-vendored-skills.sh</code>), so they were wrongly listed above and stay as they are. The <code>writing-for-agents</code> item is dropped: that skill is vendored and already requires a completion criterion per step (&ldquo;Steps and completion criteria&rdquo;), so the gap is skills not following it, not a missing rule. Still open: decide whether the other workspace-owned multi-step skills need Done-when lines.</p>
+    <p><span class="k">Fixed:</span> 2026-11-28 &mdash; <code>onboard-repo</code> (8 steps), <code>checkpoint</code> (5) and <code>doc-review</code> (2 phases) now carry Done-when lines. Audit of the rest: <code>research-wave</code> and <code>plans</code> already had them; <code>session-rollover</code> and <code>create-work-item</code> meet the bar through a <code>## Verification</code> section; <code>to-spec</code>, <code>to-tickets</code>, <code>triage</code>, <code>wayfinder</code> and <code>writing-for-agents</code> are vendored and left alone (<code>writing-for-agents</code> already requires a completion criterion per step). The &ldquo;43 of 52&rdquo; figure overcounted: many were vendored or use a Verification section.</p>
+  </div>
+
   <h2>Decisions</h2>
 
   <div class="find dec resolved">

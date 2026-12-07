@@ -646,3 +646,24 @@ path and every later command fails with `command not found` (seen:
 `for id in ...; do path=$(gh api ...); ...` → `command not found: gh`). Use
 another name (`f`, `file`). Same tie for `cdpath`, `fpath`, `manpath`;
 `status` is read-only in zsh (assignment errors). Bash scripts (`#!/usr/bin/env bash`) are unaffected.
+
+## macOS `ssh` hangs at publickey: the system SSH agent is stuck — skip it with `IdentityAgent none`
+
+**Last confirmed:** 2026-12-07
+
+Symptom: `ssh host` (and `rex hosts add ssh://…`) sits on a blinking cursor right
+after the host-key prompt; `ssh -v` stops at `Next authentication method:
+publickey`; `ssh-add -l` itself hangs (`timeout 5 ssh-add -l` exits 124). The
+agent behind `$SSH_AUTH_SOCK` (`/var/run/com.apple.launchd.*/Listeners`) is
+stuck and `ssh` asks it before trying anything else. Rex cannot answer a
+password prompt, so key login is required.
+
+Rule: don't wait on the agent. Make a dedicated key (`ssh-keygen -t ed25519`,
+`ssh-copy-id`) and name it in `~/.ssh/config` with `IdentityFile` plus
+`IdentityAgent none` (global `AddKeysToAgent no` / `IdentitiesOnly yes` also
+worked); `ssh -v` then shows `Offering public key: … explicit`. Reach a host by a
+stable name (a Tailscale name, or a `Host` alias with `HostKeyAlias`) rather than
+`.local`, which resolved to an IPv6 link-local address. This bypasses the agent;
+it does not repair it, and `ssh-add -l` still hangs. Tools that ask the agent
+directly can still stall: try `launchctl kickstart -k gui/$(id -u)/com.openssh.ssh-agent`
+or log out and back in.

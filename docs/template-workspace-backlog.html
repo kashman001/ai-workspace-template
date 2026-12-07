@@ -69,14 +69,14 @@
   <p class="lede">An adversarial pass over the template as a reusable, public starting point — plus a tracked
   backlog of the issues it surfaced. This file is the source of truth for template-improvement work; keep it current
   (see <a href="#maintaining">Maintaining this backlog</a>).</p>
-  <p class="meta">Reviewed 2026-06-24 · re-reviewed 2026-06-25 · Last updated 2026-12-06 · scope: all tracked files · repo: kashman001/ai-workspace-template (public)</p>
+  <p class="meta">Reviewed 2026-06-24 · re-reviewed 2026-06-25 · Last updated 2026-12-07 · scope: all tracked files · repo: kashman001/ai-workspace-template (public)</p>
 </div></header>
 
 <main class="wrap">
 
   <div class="scorecards">
-    <div class="sc"><div class="num">7</div><div class="lab">Open</div></div>
-    <div class="sc green"><div class="num">176</div><div class="lab">Resolved</div></div>
+    <div class="sc"><div class="num">10</div><div class="lab">Open</div></div>
+    <div class="sc green"><div class="num">177</div><div class="lab">Resolved</div></div>
     <div class="sc blue"><div class="num">5</div><div class="lab">Decided</div></div>
     <div class="sc"><div class="num">0</div><div class="lab">Won't fix</div></div>
     <div class="sc green"><div class="num">6</div><div class="lab">Strengths</div></div>
@@ -139,6 +139,14 @@
 
   <!-- ========================= MEDIUM ========================= -->
   <h2>Medium</h2>
+
+  <div class="find med">
+    <h3><span class="id">M56</span> No guided consolidate-into-a-home-repo skill for adopters with existing repos
+      <span class="sev med">Medium</span><span class="status open">Open</span><span class="area">skills/ (new)</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-11-28, Matt Pocock&rsquo;s &ldquo;The Home Repo&rdquo; video and article (aihero.dev/the-home-repo-pattern). This template is already the end state of that pattern, but <code>onboard-repo</code> works one repo at a time and nothing migrates duplicated skills/steering files out of existing repos.</p>
+    <p><span class="k">Impact</span> &mdash; Adopters with 5&ndash;40 existing repos hand-roll the migration.</p>
+    <p><span class="k">Fix</span> &mdash; Design a skill, with <code>docs/stakes-to-ceremony.md</code> ceremony, borrowing: read-only until a plan table is approved; items sorted into shared / duplicate / repo-specific / installed; &ldquo;done when&rdquo; per step; removals on a new local branch per child repo, nothing pushed. Also settle what the prompt leaves open: &ldquo;newest&rdquo; by mtime or commit, a post-move check that skills still load, and the warning that merging removals breaks teammates not using the home repo.</p>
+  </div>
 
 
 
@@ -204,6 +212,22 @@
     <p><span class="k">Evidence</span> &mdash; 2026-12-06, <code>work/remote-ide-access</code>: v1 built per <code>design.html</code> + <code>decisions.md</code>. <code>scripts/tests/test-remote-ide.sh</code> passes on macOS and in the Linux container (C.UTF-8, POSIX); on the first host <code>up --accept-license</code> runs the launchd agent and <code>doctor</code> passes all ten checks. The runbook&rsquo;s 16-line hand checklist (iPad Safari, <code>rcode</code> through Rex&rsquo;s &ldquo;Open in Safari&rdquo;, sleep, reboot) has not been run against the installed service; the Linux service is tested with stand-ins only. <strong>Update 2026-12-06 (PR #80 merged):</strong> &sect;9 lines 1&ndash;10, 13, 14 pass on the MacBook host with iPad and Mac mini clients; 11, 12, 15, 16 not run. Line 12 needs a closed lid: Apple menu Sleep only reaches DarkWake on power because the server runs under <code>caffeinate -s</code>.</p>
     <p><span class="k">Impact</span> &mdash; Day-to-day behaviour on the iPad (reconnects, extension installs, Copilot Chat) is unproven for the service build, and a Linux host may fail in ways the stand-ins cannot show.</p>
     <p><span class="k">Fix</span> &mdash; Run the checklist in <code>docs/runbooks/remote-ide.md</code> &sect;9 with the user and record each line; run <code>up</code> on a real Linux host before calling Linux supported.</p>
+  </div>
+
+  <div class="find low">
+    <h3><span class="id">L129</span> <code>onboard-repo.sh</code> records the workspace root as a missing repo&rsquo;s Location
+      <span class="sev low">Low</span><span class="status open">Open</span><span class="area">scripts/lib/repo-paths.sh, scripts/onboard-repo.sh</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-12-07, Sourcery review of PR #81. <code>resolve_repo_path</code> prints <code>.</code> as a last resort when the registry Location and <code>repos/&lt;name&gt;</code> are both absent. That is right for a single-repo workspace and wrong for a multi-repo one.</p>
+    <p><span class="k">Impact</span> &mdash; Onboarding a repo that is not cloned yet writes the workspace root into the registry as the repo&rsquo;s Location, and the context docs describe the template instead of the repo.</p>
+    <p><span class="k">Fix</span> &mdash; In a multi-repo workspace, make <code>onboard-repo.sh</code> refuse (or clone from the Clone URL) instead of falling back to <code>.</code>. Interim: <code>onboard-repo</code> step 1&rsquo;s Done-when says Location must not be <code>.</code> there.</p>
+  </div>
+
+  <div class="find low">
+    <h3><span class="id">L130</span> <code>plan.sh sync</code> can report success with stale state
+      <span class="sev low">Low</span><span class="status open">Open</span><span class="area">scripts/plan.sh</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-12-07, Sourcery review of PR #83; not yet reproduced. (1) <code>cmd_sync</code> reportedly ignores a failed <code>marker_splice</code> write and prints <code>synced</code> with exit 0. (2) It writes the snapshot <code>load_nodes</code> read, so a node changed by another session in between is overwritten with old progress.</p>
+    <p><span class="k">Impact</span> &mdash; <code>checkpoint</code> and <code>session-rollover</code> treat a clean <code>sync</code> as a fresh launcher Position block; the next session can see outdated progress.</p>
+    <p><span class="k">Fix</span> &mdash; Reproduce (1) with an unwritable launcher and make <code>cmd_sync</code> exit nonzero; for (2) decide whether plan writes need the advisory lock the session registry uses. <code>checkpoint</code> now requires <code>sync</code> to exit 0.</p>
   </div>
 
   <!-- ========================= DECISIONS ========================= -->
@@ -400,6 +424,8 @@
       <tr><td>2026-12-06</td><td>Resolved <strong>L120</strong> (user-requested, s21, <code>work/context-decay</code>): new <code>.gitattributes</code> pins <code>*.sh</code>, <code>*.py</code>, <code>*.mjs</code> and <code>scripts/git-hooks/*</code> to LF; <code>check-workspace-structure.sh</code> fails on a tracked shebang file no rule covers. Test W7. Opened <strong>L121</strong> (real WSL testing; card only, CI cost is the user&rsquo;s call).</td></tr>
       <tr><td>2026-12-06</td><td>Resolved <strong>L122&ndash;L125</strong> (user-requested, s22, <code>work/context-decay</code>): the Sourcery review of PR #78. L122 (High): the VS Code User-settings writer is no longer auto-approved anywhere (<code>copilot_no_rule</code>). L123: the writer keeps newer saves, symlinks, mode, encoding, and finds Windows-side settings under WSL. L124: required ignore rules must be in the committed <code>.gitignore</code>; tracked files under them fail the structure check; CRLF-safe. L125: <code>copilot.sh</code> in the guide tree.</td></tr>
       <tr><td>2026-12-06</td><td>Feature: <strong>remote IDE access</strong> (<code>work/remote-ide-access</code>). <code>scripts/remote-ide.sh</code> (<code>up</code>/<code>down</code>/<code>status</code>/<code>url</code>/<code>open</code>/<code>doctor</code>/<code>logs</code>/<code>rotate-token</code>) runs one <code>code serve-web</code> per host on 127.0.0.1 with a connection token, owned by a launchd agent or <code>systemd --user</code> unit, published by <code>tailscale serve --https=443</code> (tailnet only; never funnel, reset or <code>code tunnel</code>). <code>scripts/rcode [folder]</code> delivers the folder&rsquo;s address: <code>rex open</code> in a Rex terminal, print and copy elsewhere. Docs: <code>docs/remote-ide.md</code>, <code>docs/runbooks/remote-ide.md</code>, indexes, structure tree, one <code>CONTEXT.md</code> line, <code>.gitattributes</code> rule for <code>scripts/rcode</code>. Tests: <code>scripts/tests/test-remote-ide.sh</code> (macOS + Linux container). Opened <strong>L127</strong> for the unrun hand checklist and the untested Linux host. Scorecard: Open 6&rarr;7.</td></tr>
+      <tr><td>2026-12-06</td><td>Added <strong>M56</strong> (consolidate-into-a-home-repo skill) and resolved <strong>L128</strong> (per-step exit conditions): Done-when lines added to <code>onboard-repo</code>, <code>checkpoint</code> and <code>doc-review</code>; the other multi-step skills are covered by a Verification section or are vendored. Registry gains a Read-first field and missing-clone, worktree and scale rules. Home Repo video/article review (written 2026-11-28 as M53/L106; renumbered on merge because those IDs were taken). Scorecard now 8/177/5/0/6.</td></tr>
+      <tr><td>2026-12-07</td><td>Added <strong>L129</strong> (<code>onboard-repo.sh</code> falls back to the workspace root for a missing repo) and <strong>L130</strong> (<code>plan.sh sync</code> can report success with stale state). PR #81 review follow-up: <code>checkpoint</code> Done-when lines tightened (drift sweep, plan sync and launcher re-read, close skip reasons, continuation instruction). Scorecard now 10/177/5/0/6.</td></tr>
     </tbody>
   </table>
 
