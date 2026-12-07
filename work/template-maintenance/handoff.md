@@ -6,6 +6,22 @@ next" belongs in next-session.md, NOT here.
 Convention: docs/work-directory-conventions.md.
 -->
 
+# Session Handoff — 30 (2026-12-06): Home Repo review delivered as PR #81
+
+**Summary.** Reviewed Matt Pocock's Home Repo video and article for this template. Delivered as PR #81 (`work/template-maintenance-home-repo`): registry rules (Read-first field, missing-clone, worktree, scale), Done-when lines on `onboard-repo`, `checkpoint` and `doc-review`, backlog cards M56 (open) and L128 (resolved, archived). Written locally as M53/L106; renumbered because upstream had taken those IDs.
+
+**Decisions.** Vendored skills (`to-spec`, `to-tickets`, `triage`, `wayfinder`, `writing-for-agents`) got no edits: `sync-vendored-skills.sh` would overwrite them. Local `main` was reset to `origin/main` (old tip on `backup/main-pre-reset-ceaadf6`).
+
+**Verification.** `run-checks.sh --fast` 40/1; the one failure is `check-dependencies.sh` (gitleaks, `core.hooksPath` missing on this Mac), not the diff. CI on #81 not yet seen.
+
+**Open questions.** Numbering: this session registered as 30, but `origin/main` already had a session 30 (2026-11-27). This block reuses 30 to satisfy the launcher; the duplicate heading needs a proper fix.
+
+**Learnings:** a local `main` left unpushed for days diverges; build the PR branch off `origin/main` and re-apply backlog edits by script, not cherry-pick.
+
+**Inbox.** none closed.
+
+**Suggested skills.** `checkpoint` if nothing is queued; `to-spec` or `grill-with-docs` for M56.
+
 # Session Handoff — 30 (2026-11-27): Matt Pocock skills refreshed; rollover/checkpoint unchanged
 
 **Summary.** User asked to refresh the Matt Pocock skills and check whether `session-rollover`/`checkpoint` (which inline three rules from upstream `handoff`) needed updating. `aba3dbf` re-synced the set `4ae2317` → `70c7fbb`: content changes only in `domain-modeling` GLOSSARY-FORMAT and `to-tickets` (Parent names the parent's title); backlog log row added. Upstream `handoff` and `claude-handoff` are unchanged since the old pin, and the inlined contract still matches, so neither workspace skill changed. Pushed `main` on request (`b864e37..aba3dbf`). Also gave the user a prompt to copy this Mac's ccstatusline setup to another Mac (no repo change).
