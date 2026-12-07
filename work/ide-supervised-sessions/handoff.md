@@ -1,6 +1,12 @@
 <!--
 PURPOSE: This is the LEDGER (provenance log). Append-only, newest block on
-TOP. Each "# Session Handoff — 2026-12-07 (session 1: scope, design, decisions, Phase 0 probes)
+TOP. Each "# Session Handoff" block records what happened in one session.
+Read the TOP block only; older blocks are in handoff-archive.md. Forward
+"what to do next" belongs in next-session.md, NOT here.
+Convention: docs/work-directory-conventions.md.
+-->
+
+# Session Handoff — 2026-12-07 (session 1: scope, design, decisions, Phase 0 probes)
 
 - Scope: Copilot Chat agent mode in VS Code only. A Fable subagent wrote design.html. The
   user settled D1–D5, Q6 and the env-leak guard one by one (decisions.md).
@@ -20,12 +26,6 @@ TOP. Each "# Session Handoff — 2026-12-07 (session 1: scope, design, decisions
 - The temporary probe hook was removed. The probe script lives in the s1 scratchpad (not
   durable). Its logic is described in feasibility.md P3/P7.
 - Rolled over at WARN (169K).
-
-# Session Handoff" block records what happened in one session.
-Read the TOP block only; older blocks are in handoff-archive.md. Forward
-"what to do next" belongs in next-session.md, NOT here.
-Convention: docs/work-directory-conventions.md.
--->
 
 # Session Handoff — 2026-12-06 (session 0: scaffolded from work/context-decay s23)
 
