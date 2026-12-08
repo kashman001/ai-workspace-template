@@ -13,7 +13,7 @@ cp "$SRC_ROOT/scripts/lib/copilot-rules.sh" "$TMP/scripts/lib/" 2>/dev/null || t
 HOOK="$TMP/scripts/hooks/copilot-allow-workspace-scripts.sh"
 printf '#!/bin/sh\n' > "$TMP/scripts/plan.sh"; chmod +x "$TMP/scripts/plan.sh"
 printf '#!/bin/sh\n' > "$TMP/scripts/notes.txt"                      # not executable
-for n in copilot.sh setup-vscode-rules.py remote-ide.sh; do                         # never pre-approved
+for n in copilot.sh setup-vscode-rules.py remote-ide.sh vscode-chat-session.sh; do                         # never pre-approved
   printf '#!/bin/sh\n' > "$TMP/scripts/$n"; chmod +x "$TMP/scripts/$n"
 done
 printf '#!/bin/sh\n' > "$TMP/scripts/lib/x.sh"; chmod +x "$TMP/scripts/lib/x.sh"
@@ -59,6 +59,7 @@ assert_eq "B14: other command"      "$(run 'git status')" silent
 assert_eq "B15: the Copilot wrapper" "$(run 'scripts/copilot.sh -p hi')" silent
 assert_eq "B16: the User-settings writer" "$(run 'scripts/setup-vscode-rules.py')" silent
 assert_eq "B17: the remote IDE service (licence, purge)" "$(run 'scripts/remote-ide.sh up --accept-license')" silent
+assert_eq "B18: the chat driver (would start an approving chat)" "$(run 'scripts/vscode-chat-session.sh --project x')" silent
 
 echo "C: never fails (a failing preToolUse hook denies the call)"
 out="$(printf 'not json' | "$HOOK" 2>/dev/null)"; rc=$?

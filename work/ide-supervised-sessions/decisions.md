@@ -82,6 +82,19 @@ session identity to every chat, and `me_identity` checks CLAUDE_CODE_SESSION_ID 
 Rejected: refusing to start when VS Code is closed (stricter, more friction); docs only;
 scrub only.
 
+## 2026-12-07 (build) — An agent-host VS Code chat keeps the copilot-cli identity
+
+Decision: a supervised VS Code chat registers and owns its session as
+copilot-cli-<sid> (the key me_identity already derives from COPILOT_AGENT_SESSION_ID,
+and the one resolve_session coerces any session-state transcript to). The launcher
+tells it is a VS Code chat only for the successor's runtime: an owner whose session
+id is named by work/<item>/.ide-session/bound.json gets the copilot-vscode command.
+So the record's `.session.runtime` reads copilot-cli, not copilot-vscode (design.html A4).
+Why: no me_identity rule and no exception to the "one registry name per Copilot
+session" rule (node 03); bound.json is the only signal either way.
+Rejected: a me_identity rule COPILOT_AGENT_SESSION_ID + bound.json → copilot-vscode-<sid>
+plus a register exception (two more special cases for the same outcome).
+
 ## 2026-12-07 (s2) — Remote VS Code windows are documented as unsupported
 
 Decision: supervised copilot-vscode chains are supported in a local VS Code window

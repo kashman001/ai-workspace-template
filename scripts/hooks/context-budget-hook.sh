@@ -10,8 +10,8 @@
 #          session and speaks on escalation only; its turn-end hook runs the
 #          session-loop exit and, where the vendor supports it, blocks at STOP.
 # Contract: fail-open. Every early exit is silent (gemini: `{}`), rc 0; the only
-#          non-zero exits are the vendor-defined ones (exit 2 = stderr-exit2 /
-#          block-stderr). jq is required and its absence is reported as
+#          non-zero exits are the vendor-defined ones (exit 2 = stderr-exit2).
+#          jq is required and its absence is reported as
 #          `refused reason=jq_missing` on stderr BEFORE anything is read or parsed.
 set -u
 HOOK_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -44,6 +44,10 @@ command -v jq >/dev/null 2>&1 || {
   silent
 }
 . "$HOOK_DIR/context-budget-hook-lib.sh"
+# Supervised VS Code chats (scripts/vscode-chat-session.sh). Fail-open: a copy
+# without the lib runs exactly as before.
+. "$HOOK_DIR/ide-session-hook-lib.sh" 2>/dev/null \
+  || { ide_session_bind() { :; }; ide_session_stop() { :; }; }
 
 # --- session id ---------------------------------------------------------------
 input=""
@@ -58,9 +62,11 @@ esac
 # Claude Code transcript (budget_hook_is_claude_transcript).
 [ "$rt" = claude ] && ! budget_hook_is_claude_transcript "$(printf '%s' "$input" | jq -r '.transcript_path // empty')" && silent
 # Copilot (CLI, and VS Code agent mode on the CLI runtime) fires both
-# .github/hooks/context-budget.json and the VS Code file for the same turn. The
-# CLI config (row `copilot`) owns it: a Copilot session-state transcript is
-# refused as `copilot-vscode` while the CLI config is installed.
+# .github/hooks/context-budget.json and the VS Code file for the same turn
+# (seen live, VS Code 1.149: copilot first; ide-supervised-sessions P14). The
+# CLI config (row `copilot`) owns it: a Copilot session-state transcript, or a
+# camelCase payload (no .session_id), is refused as `copilot-vscode` while the
+# CLI config is installed.
 [ "$rt" = copilot-vscode ] \
   && printf '%s' "$input" | jq -e '(.transcript_path // "") | test("/session-state/[^/]+/events\\.jsonl$")' >/dev/null 2>&1 \
   && [ -f "$WORKSPACE_ROOT/.github/hooks/context-budget.json" ] && silent
@@ -78,6 +84,15 @@ esac
 # send a second SIGTERM to a process already terminating (failure mode 9).
 guard() { [ "$(printf '%s' "$input" | jq -r '.stop_hook_active // false')" = "true" ] && silent; return 0; }
 if [ "$mode" = end ]; then
+  # A chat a vscode-chat-session.sh driver is waiting on: a stop marker on every
+  # way out of this path. A no-op unless a work item has a bound.json naming it.
+  ide_blocked=false
+  ide_stop() {
+    ide_session_stop "$sid" "$ide_blocked" \
+      "$(printf '%s' "$input" | jq -r 'if .stop_hook_active == true then "true" else "false" end' 2>/dev/null || echo false)" \
+      "$(printf '%s' "$input" | jq -r '.stopReason // .stop_reason // empty' 2>/dev/null)"
+  }
+  trap ide_stop EXIT
   case "$action" in
     sigterm)
       guard; [ -n "${TF_SESSION_LOOP_PROJECT:-}" ] || silent
@@ -87,7 +102,7 @@ if [ "$mode" = end ]; then
       # or a non-STOP status, and the exit must not depend on either.
       guard; [ -n "${TF_SESSION_LOOP_PROJECT:-}" ] \
         && budget_hook_exit "$rt" "$sid" "$TF_SESSION_LOOP_PROJECT" ;;
-    block-stderr) guard ;;
+    block) guard ;;
     decide)
       # opencode kills from inside its own plugin process, so it needs the
       # decision without the signal.
@@ -140,6 +155,9 @@ if [ "$register" = hook ]; then
     || "$WORKSPACE_ROOT/scripts/context-budget.sh" register \
          --runtime "$measure_as" --transcript "$transcript" >/dev/null 2>&1 || true
 fi
+# Prompt-sent: a prompt carrying a supervised chat's tag binds it to its session.
+ide_prompt=$(printf '%s' "$input" | jq -r '.prompt // empty' 2>/dev/null)
+[ -n "$ide_prompt" ] && ide_session_bind "$sid" "$ide_prompt" "$transcript" "$measure_as"
 [ "$mode" = register ] && silent
 [ "$tx_src" = - ] || [ -f "$transcript" ] || silent   # fresh session: nothing to measure yet
 
@@ -150,10 +168,10 @@ read -r status tokens threshold <<<"$out"
 if [ "$mode" = end ]; then
   [ "$status" = "STOP" ] || silent          # block only at STOP (the strong lever)
   case "$action" in
-    sigterm+block)
+    sigterm+block|block)
+      ide_blocked=true
       jq -n --arg r "$(budget_hook_message STOP "$tokens" "$threshold")" \
         '{decision:"block",reason:$r}' ;;
-    block-stderr) budget_hook_message STOP "$tokens" "$threshold" >&2; exit 2 ;;
   esac
   exit 0
 fi

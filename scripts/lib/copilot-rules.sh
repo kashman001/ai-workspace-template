@@ -13,9 +13,11 @@
 # setup-vscode-rules.py writes approvals into VS Code USER settings, which
 # cover every folder (PR #78 review), so a person must approve each run;
 # remote-ide.sh `up --accept-license` accepts a licence for the user and
-# `down --purge` unpairs every device (work/remote-ide-access/decisions.md).
+# `down --purge` unpairs every device (work/remote-ide-access/decisions.md);
+# vscode-chat-session.sh starts a chat that may run unprompted
+# (IDE_SESSION_APPROVE=all) and its start-up clears driver markers (PR #86).
 copilot_no_rule() {
-  case "$1" in copilot.sh|setup-vscode-rules.py|remote-ide.sh) return 0 ;; esac
+  case "$1" in copilot.sh|setup-vscode-rules.py|remote-ide.sh|vscode-chat-session.sh) return 0 ;; esac
   return 1
 }
 

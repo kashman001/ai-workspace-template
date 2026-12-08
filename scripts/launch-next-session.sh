@@ -176,6 +176,15 @@ FALLBACK_RUNTIME="${ROLLOVER_RUNTIME:-claude}"
 # ---- runtime: --runtime > the outgoing owner's runtime > ROLLOVER_RUNTIME ----
 if [ -z "$RUNTIME" ] && [ "$OWNER_JSON" != null ]; then
   RUNTIME="$(owner_q '.runtime // empty')"
+  # A VS Code chat on the Copilot CLI agent host registers as copilot-cli (one
+  # registry name per Copilot session). The one that tells it apart: the chat
+  # a session driver started, named by work/<item>/.ide-session/bound.json
+  # (scripts/vscode-chat-session.sh). Its successor is a VS Code chat too.
+  case "$RUNTIME" in copilot|copilot-cli)
+    [ -n "$(owner_q '.session_id // empty')" ] \
+      && [ "$(jq -r '.session_id // empty' "$WORKSPACE_ROOT/work/$PROJECT/.ide-session/bound.json" 2>/dev/null)" = "$(owner_q '.session_id')" ] \
+      && RUNTIME=copilot-vscode ;;
+  esac
 fi
 if [ -z "$RUNTIME" ]; then
   RUNTIME="$FALLBACK_RUNTIME"
@@ -186,11 +195,6 @@ case "$RUNTIME" in
   claude|codex|gemini|opencode|copilot|copilot-cli|copilot-vscode) : ;;
   *) refuse runtime_path_unsupported "runtime=$RUNTIME — unknown runtime" ;;
 esac
-# `code chat` is detached BY NATURE: a supervisor waiting on the emitted line in
-# the foreground would read its instant return as a deliberate quit.
-if [ -n "$EMIT" ] && [ "$RUNTIME" = "copilot-vscode" ]; then
-  refuse runtime_path_unsupported "runtime=copilot-vscode path=emit — 'code chat' is detached by nature; run the chain with an attached runtime"
-fi
 if [ "$CLEAR" -eq 1 ] && [ "$RUNTIME" != "claude" ]; then
   refuse runtime_path_unsupported "runtime=$RUNTIME path=clear — /clear is a Claude Code feature"
 fi
@@ -415,7 +419,12 @@ case "$RUNTIME" in
     # shellcheck source=lib/copilot-rules.sh
     . "$SCRIPT_ROOT/scripts/lib/copilot-rules.sh"; copilot_allow_rules "$SCRIPT_ROOT"
     CMD+=(copilot -i "$PROMPT" --allow-tool "${COPILOT_ALLOW[@]}") ;;
-  copilot-vscode) CMD+=(code chat -r -m agent "$PROMPT") ;;
+  # `code chat` returns at once; a supervisor waiting on it would read that as
+  # a quit. Staged (--emit), the command is the session driver, which stays in
+  # the foreground until the chat's session ends.
+  copilot-vscode)
+    if [ -n "$EMIT" ]; then CMD+=(scripts/vscode-chat-session.sh "$PROJECT" "$SEQ" "$PROMPT")
+    else CMD+=(code chat -r -m agent "$PROMPT"); fi ;;
 esac
 CMD_LINE="$(printf '%q ' "${CMD[@]}" | sed 's/ $//')"
 PATH_KIND="exec"; [ -n "$EMIT" ] && PATH_KIND="emit"; [ "$CLEAR" -eq 1 ] && PATH_KIND="clear"
