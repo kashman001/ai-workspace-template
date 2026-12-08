@@ -21,8 +21,8 @@ sid="$(jq -r '.sessionId // .session_id // empty' 2>/dev/null)" || exit 0
 [ -n "$sid" ] || exit 0
 d="$(ide_session_dir_of "$sid")" || exit 0
 touch "$d/bound.json" 2>/dev/null
-# Approve only while the driver that expects this chat is alive (a SIGKILLed
-# driver leaves bound.json behind).
+# Approve only while the driver that expects this chat is alive (a driver killed
+# outright leaves bound.json behind).
 nonce="$(jq -r '.nonce // empty' "$d/bound.json" 2>/dev/null)"
 [ -n "$nonce" ] && [ "$(jq -r '.nonce // empty' "$d/expect.json" 2>/dev/null)" = "$nonce" ] || exit 0
 pid="$(jq -r '.driver_pid // empty' "$d/expect.json" 2>/dev/null)"
