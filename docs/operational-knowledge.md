@@ -667,3 +667,18 @@ stable name (a Tailscale name, or a `Host` alias with `HostKeyAlias`) rather tha
 it does not repair it, and `ssh-add -l` still hangs. Tools that ask the agent
 directly can still stall: try `launchctl kickstart -k gui/$(id -u)/com.openssh.ssh-agent`
 or log out and back in.
+
+## macOS: a folder opened by a wrong-case path silently loses VS Code agent-host hooks
+
+**Last confirmed:** 2026-12-07
+
+Symptom: a Copilot chat in VS Code (seen in `code serve-web`) runs, but no
+`.github/hooks` command fires; the session log has `hook.start`/`hook.end`
+pairs 0–5 ms apart, and agenthost.log (Trace) says `BUG: customization … is
+outside discovered directories`. Cause: the folder was opened as
+`/Users/<you>/developer/…` while the disk says `Developer`. APFS accepts both
+paths, but VS Code's agent host compares them as case-sensitive strings and
+discards the hooks. Bash's built-in `pwd` and `pwd -P` keep the case you typed;
+only the external `pwd -P` (`env pwd -P`, `/bin/realpath`) returns the on-disk
+case. Rule: build any folder path handed to VS Code with `env pwd -P`
+(`scripts/remote-ide.sh` does). Evidence: `work/ide-supervised-sessions/feasibility.md` P16.

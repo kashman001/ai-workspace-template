@@ -287,6 +287,7 @@ remote IDE with `rcode` for this repo, in a browser on this Mac.
 Consequences: serve-web behaves like any remote window even though the server is macOS. So
 the missing hooks come from the remote/server architecture, not from Linux or the container.
 serve-web is unsupported for supervised chains (verified), per the s2 remote-windows decision.
+**Corrected by P16 (s4):** the hooks didn't run because P15 opened the folder by a lowercase path, not because of the remote architecture. With the exact-case path, serve-web runs them. `code chat` is still unavailable.
 
 ## Live acceptance (s2, 2026-12-07) — L2 interactive and hands-off: PASS
 
@@ -309,3 +310,102 @@ of `deliver/main-s02` (`~/Developer/experiments/ide-chain-live`, never pushed), 
   every tool call); one agentStop per turn; `.ide-session/` empty after each session; record
   `chain.supervisor = null`, `chain.closed = null`; notes.md has 4 lines.
 Not run live: L1 (subsumed by L2), L3–L9. L10 is covered by the remote-window decision (P11/P12/P15).
+
+### P16 (s3–s4): why workspace hooks don't run in remote windows — serve-web: path case (seen)
+Read-only: VS Code 1.149.0 shipped code (local app and serve-web server builds; their
+agentHostMain.js differ) and agent-host logs. No live probe yet.
+- **Hooks are gated by workspace trust in the agent host.** `discoverHooks` splits the
+  hook working directories into trusted and untrusted with `Vp(dir, workspaceTrust)` —
+  `isEqualOrParent(dir, parse(trustedUri))`. Hooks in untrusted folders are reported, not
+  run. Trust comes from the window as the agent-host setting `workspaceTrust`
+  `{enabled, trustedUris}`; trust disabled → every folder counts as trusted.
+  `hooksEnabled` (from `chat.useHooks`) defaults to true.
+- **H4 (trust URI mismatch) is refuted for serve-web**: its agenthost.log
+  (`~/.vscode-server/data/logs/20261206T201352/`) logs "Granting the runtime 'session'
+  trust for trusted working directory …" for every session, including P15's.
+- **Logs don't settle whether discovery ran remotely.** Both builds carry the same
+  discovery code (`discoverHooks` ×2, "Hook discovery" ×3). The local agent host's only
+  "Hook discovery" lines are errors (`Failed to resolve … Invalid working directory`), so
+  discovery seems to log only on failure; serve-web's silence proves nothing. A live probe
+  is needed (agent-host log level Trace, or instrumented shims as in P15).
+- P15's session used the path `/Users/kashif/developer/…` (lowercase d); earlier serve-web
+  sessions used `Developer`. Not yet ruled out as a factor (case-sensitive string compare).
+- Side finding: the agent host's protected-files list (no agent edit without approval)
+  includes `**/.github/hooks/**`, `.github/copilot/settings*.json`, `.vscode/*.json`,
+  `.claude/settings*.json`. A supervised opt-in kept in such a path would close the
+  s3 self-approval residual (review-findings.md item 3). **Refuted by P17 (s4): the list is
+  not enforced. Agent-host chats edit these paths with no prompt.**
+Next (live, serve-web on this Mac, needs the user): set the agent-host log level to Trace;
+open the repo by its exact-case path (`Developer`) and by the lowercase path; send a chat in
+each; compare agenthost.log and whether instrumented shims ran. Then try
+`security.workspace.trust.enabled: false` in serve-web settings as a control.
+
+**Live result (s4, serve-web on this Mac, agent-host log level Trace, the three hook shims
+instrumented to log, reverted after):**
+- **P16A — folder opened as `/Users/kashif/Developer/…` (exact case): hooks RAN.** Both
+  CLI-format shims (`context-budget-copilot-hook.sh` sessionStart/userPromptSubmitted/agentStop)
+  and the Claude-format `context-budget-copilot-vscode-hook.sh` (SessionStart/UserPromptSubmit/
+  Stop) logged; sessionStart hook.start→hook.end took about 1.1 s.
+- **P16B — the same folder opened as `/Users/kashif/developer/…` (lowercase d): no hook ran.**
+  Each hook.end landed 0–5 ms after hook.start. The session's own cwd was `Developer`; the hook
+  input cwd was `developer`. agenthost.log: `[SessionCustomizationDiscovery] BUG: customization
+  'file:///Users/kashif/developer/…/.claude/commands/ask-matt.md' … is outside discovered
+  directories`. Trust was granted for the lowercase path, so trust is not the cause.
+- **Cause (serve-web):** on macOS's case-insensitive filesystem, a folder opened by a path
+  whose case differs from the on-disk name makes the agent host's customization discovery
+  compare paths with different case. The workspace hooks are dropped without any error. P15 used the lowercase
+  path, which is why its hooks did not run. **serve-web runs workspace hooks when the folder
+  is opened by its exact-case path.** The trust-disabled control was not needed.
+- **Still open:** the Dev Container failure (P11/P12) used `/workspaces/<repo>` on a
+  case-sensitive Linux filesystem, so case does not explain it. Re-probe if remote
+  containers or WSL matter. `code chat` remains unavailable from any remote CLI (P11/P15), so a
+  serve-web chain still has no way to start a chat from a script.
+- **Fix shipped (s4):** `scripts/remote-ide.sh` now resolves folders with `env pwd -P`
+  (bash's built-in `pwd -P` keeps the typed case), so `rcode` sends the on-disk path.
+
+**Dev Container re-probe plan (s4, needs the user at desktop VS Code):**
+1. Recreate the temporary, uncommitted `.devcontainer/devcontainer.json` from P11
+   (`mcr.microsoft.com/devcontainers/base:ubuntu`, jq installed). Instrument the three hook
+   shims to append to `/workspaces/<repo>/.p16-shim.log` (the repo is bind-mounted, so the Mac
+   sees the file). Revert both afterwards.
+2. The user runs Reopen in Container, sets *Developer: Set Log Level → Agent Host → Trace*,
+   and sends `Reply with the single word P16C. Use no tools.` in a new agent-mode chat.
+3. Read inside the container (`docker exec`): `~/.copilot/session-state/<sid>/events.jsonl`
+   (hook.start→hook.end gap; hook input cwd vs session cwd) and
+   `~/.vscode-server/data/logs/<latest>/agenthost.log`. Grep for `outside discovered
+   directories`, `Hook discovery` and `Granting … trust`. Also check the shim log.
+4. Hypotheses to separate: (a) the same path-mismatch class of bug (for example a
+   `vscode-remote://` URI against a `file://` root, or the `/workspaces` mount path);
+   (b) workspace trust not passed into the container (`trustedUris` empty); (c) hook commands
+   can't run there (a relative `scripts/hooks/…` path from another cwd, or no bash/jq).
+   Control if (b): `security.workspace.trust.enabled: false` in the container's settings.
+
+**Dev Container live result (s4; P11's container reused; VS Code 1.149.0; shims instrumented,
+then reverted):**
+- **P16C (trust on):** no hook ran. All paths matched (`/workspaces/ai-workspace-template` for
+  the session cwd and the hook cwd), so it was not a case or path problem. The container's agenthost.log has **no**
+  `Granting the runtime 'session' trust …` line, a line every macOS session (local and
+  serve-web) logs. The code (`bU`/`Vp` in agentHostMain.js) grants trust only when the
+  working directory is inside one of the window's `workspaceTrust.trustedUris`. So the trusted
+  URIs the container window sends never contain `file:///workspaces/…`. The list itself is not
+  in the info-level log (the Trace setting did not take effect).
+- **P16D (`security.workspace.trust.enabled` unticked in User settings, then ticked again):**
+  the agent host logged the trust grant for `/workspaces/ai-workspace-template`, and every
+  shim ran inside Linux (sessionStart, userPromptSubmitted, agentStop, and the Claude-format trio).
+- **Cause (Dev Container):** the agent host's workspace-trust check doesn't match the
+  container folder, so it treats the folder as untrusted and skips workspace hooks.
+  Hypothesis (b) is confirmed; (a) and (c) are ruled out. WSL and Remote-SSH were not run
+  and may differ.
+- **Workaround seen:** turning workspace trust off (a global, user-level security
+  trade-off). Not tried: trusting the container folder explicitly through Manage
+  Workspace Trust.
+
+### P17 (s4): are agent-host "protected files" enforced? — No (seen)
+Local window, VS Code 1.149.0, a new Copilot CLI chat (permission mode `manual`, no driver
+bound, so no auto-approval from `ide-session.json`). The chat created
+`.github/hooks/p17-probe.txt` and edited the existing `.github/hooks/ide-session.json` with
+its `create`/`edit` tools. **Neither asked for approval.** The session log's only
+permission.requested was for one file read, and the preToolUse hooks returned no decision.
+Both changes were reverted. So the `sensitiveEditLocations` list (P16 side finding)
+does not stop agent-host file edits in this build. Moving the IDE_SESSION_APPROVE opt-in
+there would not close review-findings item 3. The terminal-write step was not run (moot).

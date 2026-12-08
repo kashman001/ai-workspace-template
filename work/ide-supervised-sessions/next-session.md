@@ -2,31 +2,32 @@
 
 > LAUNCHER: forward-only, replaced each rollover. History is in handoff.md.
 
-## >>> START HERE <<<
+## Mission
+Supervised chains of VS Code Copilot chats work in local macOS windows (shipped, PR #86).
+The remote-window investigation is finished (s4); nothing is blocked. Remaining work is the
+user's choice.
 
-PR #86 (branch `deliver/main-s02`, worktree `.claude/worktrees/agent-a1c6c755d1763b2ea`) is open,
-CI green, live L2 passed. Two reviews found real problems. Fix them before asking for merge.
+## First actions
+1. `scripts/context-budget.sh register --project ide-supervised-sessions`
+2. `scripts/inbox.sh list --project ide-supervised-sessions` — handle every pending entry
+   first; a pending `steer` overrides this launcher.
+3. Ask the user what's next. Open options:
+   - File the Dev Container workspace-trust bug upstream with VS Code (evidence: feasibility.md P16, "Dev Container live result").
+   - Try explicit trust of the container folder (Manage Workspace Trust) as a narrower workaround.
+   - Run the untested live checks: L3–L9, a Linux desktop local window, WSL, SSH.
+   - Close the work item (checkpoint) if none of these is wanted.
 
-1. `scripts/context-budget.sh register --project ide-supervised-sessions`; `scripts/inbox.sh list --project ide-supervised-sessions`.
-2. Read `work/ide-supervised-sessions/review-findings.md`. Fix items 1–4 test-first in the worktree
-   (each: failing test, then fix), then the nits worth doing (5–7). Merge `main` into the branch first.
-3. Run the warranted suites locally (test-session-loop-vscode, test-copilot-wrapper,
-   test-copilot-allow-hook, test-session-loop, test-launch-next-session, test-emit-mode,
-   test-vendor-budget-hooks, test-doc-consistency, check-workspace-structure). Push the branch
-   (the user approved pushing deliver/main-s02 and the PR); watch CI.
-4. Post a short PR comment summarising the review findings and fixes. Ask the user first: it is
-   outward-facing.
-5. Then ask the user about: the extension question (s2 recommendation: no extension now; if
-   remote support matters, first find why hooks don't run remotely); cleanup of
-   ~/Developer/experiments/ide-chain-live (scratch clone), the stopped Dev Container, and the worktree.
+## Read these, in order
+1. work/ide-supervised-sessions/decisions.md — s4 notes (last four)
+2. work/ide-supervised-sessions/feasibility.md — P16, P17 (only if a choice needs them)
 
-## Constraints (do not re-litigate)
-- Scope: VS Code Copilot Chat agent mode, local window. Remote windows (WSL, Dev Container,
-  SSH, serve-web) documented unsupported (decisions.md s2).
-- D1–D5 and the env-leak guard as in decisions.md. Never push `main`, merge PRs, or delete branches.
-- Run only warranted suites locally; CI runs the full set.
+## Do NOT reload
+- Why remote hooks failed: settled in s4 (serve-web: the folder path's letter case, fixed in
+  `rcode`; Dev Container: the agent host doesn't trust `/workspaces`). Remote stays
+  unsupported, because `code chat` is not available from a remote terminal.
+- IDE_SESSION_APPROVE location: stays in context-budget.env (P17: the agent host's
+  "protected files" don't prompt); documented as not a security boundary.
 
-## Read first
-1. work/ide-supervised-sessions/review-findings.md
-2. work/ide-supervised-sessions/decisions.md
-3. work/ide-supervised-sessions/handoff.md (top block)
+## State snapshot
+- main: local ahead of origin; pushing main is the user's call.
+- Probe container, .devcontainer, and shim instrumentation all removed.
