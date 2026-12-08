@@ -141,11 +141,13 @@ play() {
                open_chat "$sid" "$prompt"; printf '{"type":"assistant.usage","inputTokens":5000}\n' >> "$S/$sid/events.jsonl"
                stop "$sid"; snap "$D/stop.json" "stop1.json"; sleep 2; stage; stop "$sid" true ;;
     foreign-then-stage)
+               open_chat "$sid" "$prompt"; snap "$D/bound.json" "bound.json"
                open_chat other-1 "Explain this file."; stop other-1; [ -f "$D/stop.json" ] && touch "$FAKE_DIR/foreign-stop-seen"
-               sleep 1; open_chat "$sid" "$prompt"; snap "$D/bound.json" "bound.json"; stage; stop "$sid" ;;
+               sleep 1; stage; stop "$sid" ;;
     two-claims)
                open_chat "$sid" "$prompt"; snap "$W/session-state.json" "bind-$seq.json"; open_chat "dup-$seq" "$prompt"
-               stop "dup-$seq"; snap "$D/bound.json" "bound.json"; stage; stop "$sid" ;;
+               stop "dup-$seq"; [ -f "$D/stop.json" ] && touch "$FAKE_DIR/dup-stop-seen"
+               snap "$D/bound.json" "bound.json"; stage; stop "$sid" ;;
     staged-by-other)
                open_chat "$sid" "$prompt"
                edit '.seq += 1 | .launch.predecessor = {seq: (.seq - 1), session_id: $sid, registered_at: .session.registered_at, disposition: "rolled_over"}
@@ -178,7 +180,7 @@ reset() {
   pkill -f "$TMP/bin/code" 2>/dev/null
   rm -rf "$D" "$STATE"/* "$W/.session-loop.log" "$W/handoff.md" "$W/context-budget.env" "$W/.interactive" \
     "$TMP"/code-calls.log "$TMP"/code-env.log "$TMP"/hook-out-* "$TMP"/pretool-out-* "$TMP"/launcher-* \
-    "$TMP"/bind-* "$TMP"/stop-* "$TMP"/stop1.json "$TMP"/bound.json "$TMP"/bound-seen "$TMP"/foreign-stop-seen "$TMP"/fake.log \
+    "$TMP"/bind-* "$TMP"/stop-* "$TMP"/stop1.json "$TMP"/bound.json "$TMP"/bound-seen "$TMP"/foreign-stop-seen "$TMP"/dup-stop-seen "$TMP"/fake.log \
     "$MAIN/.context-budget/sessions/"* "$MAIN/.context-budget/"hook-*
   echo "# launcher" > "$W/next-session.md"
   seed; : > "$NOTED"
@@ -270,12 +272,13 @@ assert_eq "A23c: stop.json written once (n=1)"  "$(jq -r '"\(.n) \(.nonce) \(.se
 assert_eq "A23d: the hooks' own output is unchanged (silent)" "$(cat "$TMP/fire.out")" ""
 
 echo "A24: a tag naming a path outside work/ binds nothing"
-reset; mkdir -p "$D"; jq -cn '{schema:1, nonce:"abc", project:"testproj", seq:8}' > "$D/expect.json"
+reset; mkdir -p "$MAIN/.ide-session"    # what work/../.ide-session would name
+jq -cn '{schema:1, nonce:"abc", project:"..", seq:8}' > "$MAIN/.ide-session/expect.json"
 mkdir -p "$STATE/vs-8"; : > "$STATE/vs-8/events.jsonl"
-fire userPromptSubmitted UserPromptSubmit "$(p_prompt vs-8 "go [ide-session:../../etc:abc]")"
+fire userPromptSubmitted UserPromptSubmit "$(p_prompt vs-8 "go [ide-session:..:abc]")"
 assert_eq "A24a: exit 0 both"                   "$(tr '\n' ' ' < "$TMP/fire.rc")" "0 0 "
-[ ! -f "$D/bound.json" ] && [ ! -e "$MAIN/.ide-session" ] && [ ! -e "$TMP/.ide-session" ] \
-  && ok "A24b: nothing written" || bad "A24b: a traversal tag wrote a marker"
+[ ! -e "$MAIN/.ide-session/bound.json" ] && ok "A24b: nothing written" || bad "A24b: a traversal tag wrote a marker"
+rm -rf "$MAIN/.ide-session"
 
 echo "A1: the supervisor's bootstrap stages the driver for copilot-vscode (no longer refused)"
 reset; jq '.staged = null' "$REC" > "$REC.t" && mv "$REC.t" "$REC"
@@ -340,7 +343,7 @@ assert_eq "A11a: verdicts start staged seq=8"      "$(verdicts | cut -d' ' -f1-2
 assert_eq "A11b: the first stop was marked blocked" "$(jq -r '"\(.blocked) \(.n)"' "$TMP/stop1.json")" "true 1"
 assert_contains "A11c: the hook printed the JSON block" "$(cat "$TMP/hook-out-8.log")" '"decision": "block"'
 
-echo "A12: a foreign chat (no tag) that stops first does not end the session"
+echo "A12: a foreign chat (no tag) that stops while ours is bound does not end the session"
 reset; FAKE_CODE=foreign-then-stage run --max-sessions 1
 assert_eq "A12a: verdicts start staged seq=8"      "$(verdicts | cut -d' ' -f1-2)" "staged seq=8"
 assert_eq "A12b: bound.json names vs-8"            "$(jq -r .session_id "$TMP/bound.json")" "vs-8"
@@ -352,7 +355,7 @@ jq -cn '{schema:1, nonce:"old", session_id:"vs-old", transcript:"x", bound_at:"x
 jq -cn '{schema:1, nonce:"old", session_id:"vs-old", n:5, at:"x", blocked:false, stop_hook_active:false, stop_reason:null}' > "$D/stop.json"
 run --max-sessions 1
 assert_eq "A13a: verdicts start staged seq=8"      "$(verdicts | cut -d' ' -f1-2)" "staged seq=8"
-assert_eq "A13b: staged.by"                        "$(rec .launch.predecessor.session_id)" "vs-8"
+assert_eq "A13b: staged.by"                        "$(rec .staged.by)" "vs-8"
 [ "$SECS" -ge 2 ] && ok "A13c: the stale stop marker did not end it early" || bad "A13c: ended after ${SECS}s"
 
 echo "A15: two chats claim the same nonce — the first wins"
@@ -360,6 +363,7 @@ reset; FAKE_CODE=two-claims run --max-sessions 1
 assert_eq "A15a: bound.json names vs-8"            "$(jq -r .session_id "$TMP/bound.json")" "vs-8"
 assert_eq "A15b: the owner at bind is vs-8"        "$(jq -r .session.session_id "$TMP/bind-8.json")" "vs-8"
 assert_eq "A15c: verdicts start staged seq=8"      "$(verdicts | cut -d' ' -f1-2)" "staged seq=8"
+[ ! -f "$TMP/dup-stop-seen" ] && ok "A15d: the losing chat's stop wrote no stop.json" || bad "A15d: a chat that is not bound wrote a stop marker"
 
 echo "A17: staged but no stop arrives — the settle window ends it"
 reset; FAKE_CODE=stage-no-stop run --max-sessions 1

@@ -302,8 +302,11 @@ cleanup() {
 }
 trap cleanup EXIT
 # TERM/HUP: clean up, then die BY the signal — a killed chain is never a verdict.
-# INT is untrapped: Ctrl-C reaches the child and the alarm directly, and bash's
-# cooperative exit does the right thing in both directions.
+# INT is untrapped: Ctrl-C reaches a foreground child and the alarm directly,
+# and bash's cooperative exit does the right thing in both directions. The
+# copilot-vscode driver runs in the background, where bash ignores INT: Ctrl-C
+# ends this supervisor (cleanup clears chain.supervisor) and the driver sees it
+# gone at its next poll.
 on_signal() { cleanup; trap - "$1"; kill -s "$1" $$; }
 trap 'on_signal TERM' TERM
 trap 'on_signal HUP'  HUP
