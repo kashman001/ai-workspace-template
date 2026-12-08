@@ -19,6 +19,7 @@ set -euo pipefail
 REPRO_HOME="${REPRO_HOME:-$HOME/vscode-hooks-devcontainer-repro}"
 REPO="$REPRO_HOME/repo"
 LOG="$REPO/.hook-canary.log"
+MARKER=".hooks-devcontainer-repro"
 CODE=(code --user-data-dir "$REPRO_HOME/user-data" --extensions-dir "$REPRO_HOME/extensions")
 
 die() { echo "repro: $*" >&2; exit 1; }
@@ -30,8 +31,9 @@ container_id() {
 cmd_setup() {
   command -v code >/dev/null || die "the code CLI is not on PATH"
   docker info >/dev/null 2>&1 || die "Docker is not running"
-  [ -e "$REPO" ] && die "$REPO exists; run 'repro.sh clean' first"
+  [ -e "$REPRO_HOME" ] && die "$REPRO_HOME exists; run 'repro.sh clean' first, or set REPRO_HOME to a new path"
   mkdir -p "$REPO/.devcontainer" "$REPO/.github/hooks"
+  : > "$REPRO_HOME/$MARKER"   # clean deletes REPRO_HOME only when this marker is there
   cat > "$REPO/.devcontainer/devcontainer.json" <<'EOF'
 { "name": "hooks-trust-repro", "image": "mcr.microsoft.com/devcontainers/base:ubuntu" }
 EOF
@@ -92,8 +94,10 @@ cmd_check() {
   if [ -n "$cid" ]; then
     if grep -q '"security.workspace.trust.enabled": *false' "$REPRO_HOME/user-data/User/settings.json" 2>/dev/null; then
       echo "RESULT: workspace trust is OFF in the isolated instance — this is the control, not a test of a fix"
+    elif [ "$(grep ' Linux ' "$LOG" 2>/dev/null | awk '{print $1}' | sort -u | tr '\n' ' ')" = "agentStop sessionStart userPromptSubmitted " ]; then
+      echo "RESULT: all three hooks ran in the Dev Container — not reproduced (fixed?)"
     elif [ "$linux" -gt 0 ]; then
-      echo "RESULT: hooks ran in the Dev Container — not reproduced (fixed?)"
+      echo "RESULT: only some hooks ran in the Dev Container — inconclusive; clean, set up again, and send one chat"
     else
       echo "RESULT: no hook ran in the Dev Container — bug reproduced (if a chat was sent there)"
     fi
@@ -101,10 +105,16 @@ cmd_check() {
 }
 
 cmd_clean() {
+  if [ -e "$REPRO_HOME" ] && [ ! -f "$REPRO_HOME/$MARKER" ]; then
+    die "$REPRO_HOME was not made by 'repro.sh setup' (no $MARKER); not deleting it"
+  fi
+  local running ids cid
+  running="$(docker ps -q --filter "label=devcontainer.local_folder=$REPO")" || die "cannot list containers (is Docker running?)"
+  [ -z "$running" ] || die "the repro container is still running; close its VS Code window first"
   # -a: closing the VS Code window stops the container but does not remove it.
-  local cid
-  for cid in $(docker ps -aq --filter "label=devcontainer.local_folder=$REPO"); do
-    docker rm -f "$cid" >/dev/null && echo "clean: removed container $cid"
+  ids="$(docker ps -aq --filter "label=devcontainer.local_folder=$REPO")" || die "cannot list containers (is Docker running?)"
+  for cid in $ids; do
+    docker rm "$cid" >/dev/null && echo "clean: removed container $cid"
   done
   rm -rf "$REPRO_HOME" && echo "clean: removed $REPRO_HOME"
 }

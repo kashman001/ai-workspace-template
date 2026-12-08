@@ -2,7 +2,9 @@
 
 Status: FILED 2026-12-08 (s5, with the user's go-ahead) as
 https://github.com/microsoft/vscode/issues/352656. Results are from a run on 1.149.1.
-Everything below the line is the issue body as filed.
+Everything below the line is the issue body as filed. Its inline script is the filed copy;
+the current one is `repro.sh` next to this file (later fixes: `clean` removes stopped
+containers and refuses foreign folders; `check` wants all three hooks).
 
 Title: **Agent host: repository hooks never run in a trusted Dev Container window (trust from the remote resolver is not forwarded)**
 
