@@ -4,8 +4,9 @@
 #          vscode-chat-session.sh driver started and is waiting on (its id is in
 #          work/<item>/.ide-session/bound.json). Two jobs, for that chat only:
 #          - heartbeat: touch bound.json, so a long tool run is not read as idle;
-#          - approval (decision D2, opt-in): when work/<item>/context-budget.env
-#            sets IDE_SESSION_APPROVE=all, answer {"permissionDecision":"allow"}
+#          - approval (decision D2, opt-in): while the driver is alive and
+#            work/<item>/context-budget.env sets IDE_SESSION_APPROVE=all (read
+#            as text, never sourced), answer {"permissionDecision":"allow"}
 #            — proven live to skip the approval prompt (feasibility.md P7).
 #          Every other chat gets no answer, so Copilot asks as usual. VS Code
 #          User settings are never touched.
@@ -20,9 +21,21 @@ sid="$(jq -r '.sessionId // .session_id // empty' 2>/dev/null)" || exit 0
 [ -n "$sid" ] || exit 0
 d="$(ide_session_dir_of "$sid")" || exit 0
 touch "$d/bound.json" 2>/dev/null
+# Approve only while the driver that expects this chat is alive (a SIGKILLed
+# driver leaves bound.json behind).
+nonce="$(jq -r '.nonce // empty' "$d/bound.json" 2>/dev/null)"
+[ -n "$nonce" ] && [ "$(jq -r '.nonce // empty' "$d/expect.json" 2>/dev/null)" = "$nonce" ] || exit 0
+pid="$(jq -r '.driver_pid // empty' "$d/expect.json" 2>/dev/null)"
+case "$pid" in ''|*[!0-9]*) exit 0 ;; esac
+kill -0 "$pid" 2>/dev/null || exit 0
 env_file="${d%/.ide-session}/context-budget.env"
 [ -f "$env_file" ] || exit 0
-approve="$(unset IDE_SESSION_APPROVE; . "$env_file" >/dev/null 2>&1; printf '%s' "${IDE_SESSION_APPROVE:-}")"
+# Read the opt-in, never source the file: the chat can edit it, and sourcing
+# would run its code on every tool call, before any approval. The last
+# `[export ]IDE_SESSION_APPROVE=<value>` line wins; quotes are stripped.
+approve="$(sed -n 's/^[[:space:]]*\(export[[:space:]]\{1,\}\)\{0,1\}IDE_SESSION_APPROVE=//p' "$env_file" 2>/dev/null | tail -1)"
+approve="${approve%%[[:space:]]#*}"; approve="${approve%"${approve##*[![:space:]]}"}"
+case "$approve" in \"*\") approve="${approve#\"}"; approve="${approve%\"}" ;; \'*\') approve="${approve#\'}"; approve="${approve%\'}" ;; esac
 [ "$approve" = all ] \
   && echo '{"permissionDecision":"allow","permissionDecisionReason":"supervised ide-session chat (IDE_SESSION_APPROVE=all)"}'
 exit 0

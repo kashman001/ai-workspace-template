@@ -429,6 +429,7 @@ reset; mkdir -p "$D"
 assert_eq "A26a: ide-session.json wires preToolUse to the hook" \
   "$(jq -r '.hooks.preToolUse[0].bash' "$MAIN/.github/hooks/ide-session.json" 2>/dev/null)" "scripts/hooks/ide-session-pretool-hook.sh"
 jq -cn '{schema:1, nonce:"n", session_id:"vs-8", transcript:"x", bound_at:"x"}' > "$D/bound.json"
+jq -cn --argjson pid "$$" '{schema:1, nonce:"n", project:"testproj", seq:8, driver_pid:$pid}' > "$D/expect.json"
 pre() { printf '%s' "$(jq -cn --arg s "$1" '{sessionId:$s, toolCalls:[{name:"bash", args:{command:"touch x"}}]}')" \
   | "$MAIN/scripts/hooks/ide-session-pretool-hook.sh" 2>/dev/null; echo "rc=$?"; }
 assert_eq "A26b: knob unset: no answer for the bound chat" "$(pre vs-8)" "rc=0"
@@ -436,8 +437,22 @@ printf 'IDE_SESSION_APPROVE=all\n' > "$W/context-budget.env"
 assert_eq "A26c: opted in: the bound chat is allowed (the form P7 proved)" \
   "$(pre vs-8 | head -1 | jq -r .permissionDecision)" "allow"
 assert_eq "A26d: opted in: any other chat gets no answer" "$(pre other-1)" "rc=0"
-printf 'IDE_SESSION_APPROVE=\n' > "$W/context-budget.env"
+printf 'IDE_SESSION_SETTLE=5\n' > "$W/context-budget.env"
 assert_eq "A26e: an inherited IDE_SESSION_APPROVE=all does not count" "$(IDE_SESSION_APPROVE=all pre vs-8)" "rc=0"
+printf 'touch "%s/a26-ran"\nIDE_SESSION_APPROVE=all\n' "$TMP" > "$W/context-budget.env"
+pre vs-8 >/dev/null
+[ ! -e "$TMP/a26-ran" ] && ok "A26g: the env file is read, never run" || bad "A26g: the hook ran code from the env file"
+printf 'IDE_SESSION_APPROVE="$(echo all)"\n' > "$W/context-budget.env"
+assert_eq "A26h: only the literal value all counts" "$(pre vs-8)" "rc=0"
+printf 'IDE_SESSION_APPROVE=all\nIDE_SESSION_APPROVE=off\n' > "$W/context-budget.env"
+assert_eq "A26i: the last assignment wins, as when sourced" "$(pre vs-8)" "rc=0"
+printf 'export IDE_SESSION_APPROVE="all"\n' > "$W/context-budget.env"
+assert_eq "A26j: export and quotes are read" "$(pre vs-8 | head -1 | jq -r .permissionDecision)" "allow"
+dead="$(sh -c 'echo $$')"
+jq -cn --argjson pid "$dead" '{schema:1, nonce:"n", project:"testproj", seq:8, driver_pid:$pid}' > "$D/expect.json"
+assert_eq "A26k: the driver is gone (SIGKILL): no answer" "$(pre vs-8)" "rc=0"
+jq -cn --argjson pid "$$" '{schema:1, nonce:"other", project:"testproj", seq:8, driver_pid:$pid}' > "$D/expect.json"
+assert_eq "A26l: bound.json from another driver's nonce: no answer" "$(pre vs-8)" "rc=0"
 rm -f "$D/bound.json"
 assert_eq "A26f: no bound chat at all: no answer" "$(IDE_SESSION_APPROVE=all pre vs-8)" "rc=0"
 
