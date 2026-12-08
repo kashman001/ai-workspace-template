@@ -48,6 +48,7 @@
     "/^(\\.\\/)?scripts\\/setup\\.sh(\\s|$)/": true,
     "/^(\\.\\/)?scripts\\/statusline-context-budget\\.sh(\\s|$)/": true,
     "/^(\\.\\/)?scripts\\/sync-vendored-skills\\.sh(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/vscode-chat-session\\.sh(\\s|$)/": true,
     "printf": true,
     "exit": true
   },
