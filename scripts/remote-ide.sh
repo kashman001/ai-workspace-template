@@ -76,7 +76,9 @@ EOF
   KEEP_AWAKE="${REMOTE_IDE_KEEP_AWAKE:-ac}"
   DEFAULT_FOLDER="${REMOTE_IDE_DEFAULT_FOLDER:-}"
   # Unset: the workspace this script belongs to (<workspace>/scripts/remote-ide.sh).
-  [ -n "$DEFAULT_FOLDER" ] || DEFAULT_FOLDER="$(cd "$(dirname "$0")/.." && env pwd -P)"
+  if [ -z "$DEFAULT_FOLDER" ]; then DEFAULT_FOLDER="$(cd "$(dirname "$0")/.." && env pwd -P)"
+  elif [ -d "$DEFAULT_FOLDER" ]; then DEFAULT_FOLDER="$(cd "$DEFAULT_FOLDER" && env pwd -P)"  # on-disk spelling (P16)
+  fi
   TELEMETRY="${REMOTE_IDE_TELEMETRY:-off}"
   START_WAIT="${REMOTE_IDE_START_WAIT:-30}"
   case "$PORT$HTTPS_PORT" in *[!0-9]*) die "REMOTE_IDE_PORT and REMOTE_IDE_HTTPS_PORT must be numbers" 2 ;; esac

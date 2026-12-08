@@ -168,6 +168,10 @@ assert_absent "plist never --without-connection-token" "$P" "--without-connectio
 assert_absent "plist never holds the token value" "$P" "$T"
 assert_contains "plist Umask 077" "$P" "<integer>63</integer>"
 assert_contains "plist default folder is the workspace root when unset" "$P" "--default-folder '$SRC_ROOT'"
+ln -s "$TMP/home/proj" "$TMP/home/proj-dlink"
+EXTRA_ENV="REMOTE_IDE_DEFAULT_FOLDER=$TMP/home/proj-dlink" ride up
+assert_contains "configured default folder resolves to the real path (P16)" "$(cat "$PLIST")" "--default-folder '$TMP/home/proj'"
+ride up  # back to the default plist, so the idempotence checks below hold
 assert_contains "launchctl bootstrap ran" "$(cat "$ST/calls.log")" "launchctl bootstrap gui/"
 assert_contains "serve rule added on our port" "$(cat "$ST/calls.log")" "tailscale serve --bg --https=443 18000"
 assert_contains "up prints the address" "$OUT" "https://$HOSTNAME_TS/"

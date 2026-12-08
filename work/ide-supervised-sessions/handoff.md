@@ -6,6 +6,19 @@ Read the TOP block only; older blocks are in handoff-archive.md. Forward
 Convention: docs/work-directory-conventions.md.
 -->
 
+# Session Handoff — 4 (2026-12-08) (session 4: remote-hooks causes found, rcode fix, P17, PR #87)
+
+- P16 settled live. serve-web: hooks are skipped when the folder is opened by a wrong-case path
+  (`developer`). Fixed: `scripts/remote-ide.sh` resolves folders and the default folder with
+  `env pwd -P` (tests added). Dev Container: the agent host never trusts `/workspaces/<repo>`,
+  so hooks are skipped; turning trust off makes them run (VS Code bug, documented).
+- P17: the agent host's "protected files" are not enforced, so IDE_SESSION_APPROVE stays in
+  context-budget.env; docs say it is not a security boundary.
+- PR #87 (deliver/main-s04) open, CI green; Sourcery's 3 findings fixed on the branch.
+- Pre-existing, not from this PR: test-session-loop-vscode.sh A28a/b fail in local Linux
+  Docker on origin/main too (passes in GitHub CI); check-dependencies wants a repo-local
+  core.hooksPath (this Mac sets it globally).
+
 # Session Handoff — 3 (2026-12-07) (session 3: PR #86 review fixes, merge, cleanup, P16 desk research)
 
 - Fixed all PR #86 review findings on deliver/main-s02, test-first (review-findings.md has

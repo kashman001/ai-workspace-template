@@ -333,7 +333,8 @@ agentHostMain.js differ) and agent-host logs. No live probe yet.
 - Side finding: the agent host's protected-files list (no agent edit without approval)
   includes `**/.github/hooks/**`, `.github/copilot/settings*.json`, `.vscode/*.json`,
   `.claude/settings*.json`. A supervised opt-in kept in such a path would close the
-  s3 self-approval residual (review-findings.md item 3).
+  s3 self-approval residual (review-findings.md item 3). **Refuted by P17 (s4): the list is
+  not enforced. Agent-host chats edit these paths with no prompt.**
 Next (live, serve-web on this Mac, needs the user): set the agent-host log level to Trace;
 open the repo by its exact-case path (`Developer`) and by the lowercase path; send a chat in
 each; compare agenthost.log and whether instrumented shims ran. Then try
