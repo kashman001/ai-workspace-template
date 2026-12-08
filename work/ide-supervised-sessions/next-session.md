@@ -11,7 +11,10 @@ user's choice.
 1. `scripts/context-budget.sh register --project ide-supervised-sessions`
 2. `scripts/inbox.sh list --project ide-supervised-sessions` — handle every pending entry
    first; a pending `steer` overrides this launcher.
-3. Ask the user what's next. Open options:
+3. First reply: list these optional items to the user as a numbered list, in plain terms,
+   then wait for their pick (do not start any of them unasked):
+   - Add a template-backlog card for test-session-loop-vscode.sh A28a/b failing in local Linux
+     Docker (pre-existing on origin/main, passes in GitHub CI); see handoff.md top block.
    - File the Dev Container workspace-trust bug upstream with VS Code (evidence: feasibility.md P16, "Dev Container live result").
    - Try explicit trust of the container folder (Manage Workspace Trust) as a narrower workaround.
    - Run the untested live checks: L3–L9, a Linux desktop local window, WSL, SSH.
