@@ -404,6 +404,20 @@ assert_eq "A19c: no driver remains"               "$(ps -eo args= | grep -c '[v]
 no_markers && ok "A19d: no marker file remains" || bad "A19d: markers left: $(ls "$D")"
 assert_eq "A19e: chain.supervisor cleared"        "$(rec .chain.supervisor)" "null"
 
+echo "A28: a leftover driver (supervisor gone before bind) exits and leaves a newer driver's markers"
+reset; fsup="$(sleep 60 >/dev/null 2>&1 & echo $!)"   # not a job of this shell: no "Terminated" line
+jq --argjson p "$fsup" '.chain = {supervisor: {pid: $p}}' "$REC" > "$REC.t" && mv "$REC.t" "$REC"
+FAKE_CODE=no-submit IDE_SESSION_START_TIMEOUT=8 "$MAIN/scripts/vscode-chat-session.sh" testproj 8 "$(prompt_for 8)" >/dev/null 2>&1 &
+drv=$!
+i=0; while [ ! -f "$D/expect.json" ] && [ "$i" -lt 50 ]; do sleep 0.2; i=$((i + 1)); done
+jq -cn '{schema:1, nonce:"newer", project:"testproj", seq:8}' > "$D/expect.json"
+jq -cn '{schema:1, nonce:"newer", session_id:"vs-new", transcript:"x", bound_at:"x"}' > "$D/bound.json"
+t0=$(date +%s); kill "$fsup"; wait "$drv"; RC=$?
+assert_eq "A28a: the leftover driver exits 143 (supervisor_gone)" "$RC" "143"
+[ $(( $(date +%s) - t0 )) -le 3 ] && ok "A28b: at once, not at its start timeout" || bad "A28b: took $(( $(date +%s) - t0 ))s"
+assert_eq "A28c: the newer driver's markers remain" \
+  "$(jq -r .nonce "$D/expect.json" 2>/dev/null) $(jq -r .nonce "$D/bound.json" 2>/dev/null)" "newer newer"
+
 echo "A20: the watchdog is not started for the driver (it would page unidentified)"
 reset; FAKE_CODE=stage; export FAKE_DELAY=3
 SESSION_LOOP_ALARM=1 IDE_SESSION_IDLE_TIMEOUT=10 run --max-sessions 1

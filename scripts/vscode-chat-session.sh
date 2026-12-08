@@ -71,10 +71,20 @@ command -v jq >/dev/null 2>&1 || { echo "ide-session: failed reason=jq_missing s
 D="$S/.ide-session"; REC="$S/session-state.json"; LOGF="$S/.session-loop.log"
 say()  { printf 'ide-session: %s\n' "$*" >&2; printf '%s ide-session: %s\n' "$(date -u +%FT%TZ)" "$*" >> "$LOGF" 2>/dev/null; }
 fail() { say "failed reason=$1 seq=$SEQ — $3"; exit "$2"; }
-cleanup() { rm -f "$D/expect.json" "$D/bound.json" "$D/stop.json" "$D"/*.tmp.* 2>/dev/null; }
+# At start, every marker is a leftover (one supervisor per item; a driver whose
+# supervisor is gone exits within a second). At exit, remove only markers that
+# carry this driver's nonce: a newer driver may already own the directory.
+NONCE=""
+cleanup() {
+  local f
+  for f in "$D/expect.json" "$D/bound.json" "$D/stop.json"; do
+    [ -n "$NONCE" ] && [ "$(jq -r '.nonce // empty' "$f" 2>/dev/null)" = "$NONCE" ] && rm -f "$f"
+  done
+  rm -f "$D"/*.tmp.$$ 2>/dev/null
+}
 mtime() { stat -f%m "$1" 2>/dev/null || stat -c%Y "$1" 2>/dev/null; }
 mkdir -p "$D" || fail markers_unwritable 3 "cannot create $D"
-cleanup                    # leftovers are from a driver that died; one supervisor per item
+rm -f "$D/expect.json" "$D/bound.json" "$D/stop.json" "$D"/*.tmp.* 2>/dev/null
 trap cleanup EXIT
 trap 'exit 143' TERM; trap 'exit 129' HUP; trap 'exit 130' INT
 
@@ -83,6 +93,9 @@ command -v "$CODE" >/dev/null 2>&1 \
 NONCE="$SEQ-$(date +%s)-$$-$RANDOM"
 MODE="$(jq -r '.launch.mode // "handsoff"' "$REC" 2>/dev/null)"; [ -n "$MODE" ] || MODE=handsoff
 SUP="$(jq -r '.chain.supervisor.pid // empty' "$REC" 2>/dev/null)"
+# The supervisor that started us is gone (killed): nothing will read our verdict.
+sup_gone() { [ -n "$SUP" ] && { [ "$(jq -r '.chain.supervisor.pid // empty' "$REC" 2>/dev/null)" != "$SUP" ] || ! kill -0 "$SUP" 2>/dev/null; }; }
+gone() { say "failed reason=supervisor_gone seq=$SEQ — the supervisor (pid $SUP) ended${1:-}"; exit 143; }
 jq -cn --arg n "$NONCE" --arg p "$ITEM" --argjson s "$SEQ" --arg at "$(date -u +%FT%TZ)" --argjson pid "$$" \
   '{schema:1, nonce:$n, project:$p, seq:$s, started_at:$at, driver_pid:$pid}' > "$D/expect.json.tmp.$$" \
   && mv -f "$D/expect.json.tmp.$$" "$D/expect.json" || fail markers_unwritable 3 "cannot write $D/expect.json"
@@ -109,6 +122,7 @@ while :; do
     SID="$(jq -r '.session_id // empty' "$D/bound.json")"; TX="$(jq -r '.transcript // empty' "$D/bound.json")"
     break
   fi
+  sup_gone && gone
   [ $(( $(date +%s) - t0 )) -lt "$START_TIMEOUT" ] \
     || fail no_start 12 "no chat bound within ${START_TIMEOUT}s; is VS Code open on this folder (started from the Dock or OS launcher), the workspace trusted, chat hooks enabled and Copilot signed in?"
   sleep 1
@@ -122,11 +136,8 @@ while :; do
   now=$(date +%s)
   R="$(cat "$REC" 2>/dev/null)"
   rq() { printf '%s' "$R" | jq -r "$@" 2>/dev/null; }
-  # a. the supervisor that started us is gone (killed): nothing will read our verdict
-  if [ -n "$SUP" ] && { [ "$(rq '.chain.supervisor.pid // empty')" != "$SUP" ] || ! kill -0 "$SUP" 2>/dev/null; }; then
-    say "failed reason=supervisor_gone seq=$SEQ — the supervisor (pid $SUP) ended; the chat keeps running in VS Code"
-    exit 143
-  fi
+  # a. the supervisor that started us is gone
+  sup_gone && gone "; the chat keeps running in VS Code"
   newstop=""; M=""
   if [ -f "$D/stop.json" ]; then
     M="$(jq -c --arg n "$NONCE" --arg s "$SID" 'select(.nonce == $n and .session_id == $s)' "$D/stop.json" 2>/dev/null)"
