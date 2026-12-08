@@ -1,6 +1,17 @@
 <!--
 PURPOSE: This is the LEDGER (provenance log). Append-only, newest block on
-TOP. Each "# Session Handoff" block records what happened in one session.
+TOP. Each "# Session Handoff — 2026-12-07 (session 2: P14/P5/P11/P12/P15 probes, build, live L2, PR #86)
+
+- P14: both hook configs run in agent-host chats. P5: sessionEnd on delete/close; delete removes
+  the session-state dir. P11/P12 (Dev Container proxy) and P15 (serve-web): no `code chat`, no
+  hooks in remote windows → documented unsupported (user decision).
+- Opus subagent built slices 5,1,2,3,4,6,7,8 on deliver/main-s02; s2 verified the suites on disk.
+- Live L2 passed interactive and hands-off (VS Code 1.149.0, macOS): 4 chats, 0 approval prompts.
+  Backlog: L131 resolved, L132 filed (Enter prompt offered at the cap).
+- Quick start doc + PR guide added; PR #86 opened; CI fix (copilot rule) — which review finding 1
+  shows is itself a bypass. Two reviews → review-findings.md. Rolled over at STOP.
+
+# Session Handoff" block records what happened in one session.
 Read the TOP block only; older blocks are in handoff-archive.md. Forward
 "what to do next" belongs in next-session.md, NOT here.
 Convention: docs/work-directory-conventions.md.
