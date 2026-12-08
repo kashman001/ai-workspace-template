@@ -3,6 +3,10 @@
 Two independent reviewers (code/standards; spec), 2026-12-07. Sourcery skipped (review limit).
 CI green at 53de20e. Each item verified on the code by s2 unless marked.
 
+**s3: all fixed on deliver/main-s02 (1065274..828f060), pushed, CI green.** Items 1–3, 5, 7 test-first;
+4 and 6 docs/comments; 8 closed — CI run-checks runs the full tier on ubuntu-latest.
+Open residual (item 3): a bound chat can still write IDE_SESSION_APPROVE=all into the env file.
+
 ## Important
 1. **Auto-approve rule for the driver is a bypass** (verified). Commit 53de20e added
    `scripts/vscode-chat-session.sh` to `.vscode/settings.json` autoApprove; also allowed by

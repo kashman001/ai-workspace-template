@@ -92,3 +92,32 @@ Why: probes showed the remote `code` CLI has no `chat` subcommand, and workspace
 do not run in remote-window chats. The driver can neither start a chat nor observe one.
 Rejected: building a workaround (e.g. driving from the host side into a remote window);
 it is speculative and depends on behaviour not yet probed.
+
+## 2026-12-07 (s3) — The chat driver is never auto-approved
+
+Decision: `scripts/vscode-chat-session.sh` joins `copilot_no_rule`; its
+.vscode/settings.json rule (added in 53de20e to satisfy test V1) is removed.
+Why: a chat that may start a driver can start another chat that runs unprompted
+(IDE_SESSION_APPROVE=all), and the driver's start-up clears a running driver's markers.
+Rejected: keeping the rule so V1 passes unchanged.
+
+## 2026-12-07 (s3) — The supervisor runs the driver in the background
+
+Decision: session-loop.sh runs the copilot-vscode driver as `eval "$CMD" & wait`, beyond
+design §4.1's single foreground guard.
+Why: a foreground child defers the supervisor's TERM/HUP trap until it exits. In the
+background, bash ignores INT for the driver, so Ctrl-C ends the supervisor and the driver
+sees it gone at its next poll (probed s3).
+Rejected: a foreground driver (TERM to the supervisor waits for the driver's own timeout).
+
+## 2026-12-07 (s3) — The approval opt-in is read as text, not sourced
+
+Decision: ide-session-pretool-hook.sh parses IDE_SESSION_APPROVE from
+work/<item>/context-budget.env with sed (last assignment wins) and approves only while
+expect.json names the bound nonce and its driver_pid is alive. Driver exit cleanup removes
+only markers carrying its own nonce.
+Why: sourcing ran chat-editable code on every tool call before any approval; a killed
+driver left approval in force.
+Rejected: moving the opt-in elsewhere in the workspace. Every workspace file is
+agent-editable, so moving it does not stop a bound chat from opting itself in. That
+residual is open for the user.
