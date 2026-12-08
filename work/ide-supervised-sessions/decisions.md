@@ -134,3 +134,11 @@ driver left approval in force.
 Rejected: moving the opt-in elsewhere in the workspace. Every workspace file is
 agent-editable, so moving it does not stop a bound chat from opting itself in. That
 residual is open for the user.
+
+## 2026-12-07 (s3) — No VS Code extension for now; probe why remote hooks don't run
+
+Decision: no extension. Next, probe why workspace hooks don't run in remote-window chats
+(Dev Container first), to learn whether remote support needs an extension at all.
+Why: local chains work without one; an extension is a new component built on untested
+behaviour.
+Rejected: building the extension now (user, s3).

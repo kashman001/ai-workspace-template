@@ -309,3 +309,31 @@ of `deliver/main-s02` (`~/Developer/experiments/ide-chain-live`, never pushed), 
   every tool call); one agentStop per turn; `.ide-session/` empty after each session; record
   `chain.supervisor = null`, `chain.closed = null`; notes.md has 4 lines.
 Not run live: L1 (subsumed by L2), L3–L9. L10 is covered by the remote-window decision (P11/P12/P15).
+
+### P16 (s3): why workspace hooks don't run in remote windows — desk research (in progress)
+Read-only: VS Code 1.149.0 shipped code (local app and serve-web server builds; their
+agentHostMain.js differ) and agent-host logs. No live probe yet.
+- **Hooks are gated by workspace trust in the agent host.** `discoverHooks` splits the
+  hook working directories into trusted and untrusted with `Vp(dir, workspaceTrust)` —
+  `isEqualOrParent(dir, parse(trustedUri))`. Hooks in untrusted folders are reported, not
+  run. Trust comes from the window as the agent-host setting `workspaceTrust`
+  `{enabled, trustedUris}`; trust disabled → every folder counts as trusted.
+  `hooksEnabled` (from `chat.useHooks`) defaults to true.
+- **H4 (trust URI mismatch) is refuted for serve-web**: its agenthost.log
+  (`~/.vscode-server/data/logs/20261206T201352/`) logs "Granting the runtime 'session'
+  trust for trusted working directory …" for every session, including P15's.
+- **Logs don't settle whether discovery ran remotely.** Both builds carry the same
+  discovery code (`discoverHooks` ×2, "Hook discovery" ×3). The local agent host's only
+  "Hook discovery" lines are errors (`Failed to resolve … Invalid working directory`), so
+  discovery seems to log only on failure; serve-web's silence proves nothing. A live probe
+  is needed (agent-host log level Trace, or instrumented shims as in P15).
+- P15's session used the path `/Users/kashif/developer/…` (lowercase d); earlier serve-web
+  sessions used `Developer`. Not yet ruled out as a factor (case-sensitive string compare).
+- Side finding: the agent host's protected-files list (no agent edit without approval)
+  includes `**/.github/hooks/**`, `.github/copilot/settings*.json`, `.vscode/*.json`,
+  `.claude/settings*.json`. A supervised opt-in kept in such a path would close the
+  s3 self-approval residual (review-findings.md item 3).
+Next (live, serve-web on this Mac, needs the user): set the agent-host log level to Trace;
+open the repo by its exact-case path (`Developer`) and by the lowercase path; send a chat in
+each; compare agenthost.log and whether instrumented shims ran. Then try
+`security.workspace.trust.enabled: false` in serve-web settings as a control.
