@@ -378,3 +378,13 @@ instrumented to log, reverted after):**
    (b) workspace trust not passed into the container (`trustedUris` empty); (c) hook commands
    can't run there (a relative `scripts/hooks/…` path from another cwd, or no bash/jq).
    Control if (b): `security.workspace.trust.enabled: false` in the container's settings.
+
+### P17 (s4): are agent-host "protected files" enforced? — No (seen)
+Local window, VS Code 1.149.0, a new Copilot CLI chat (permission mode `manual`, no driver
+bound, so no auto-approval from `ide-session.json`). The chat created
+`.github/hooks/p17-probe.txt` and edited the existing `.github/hooks/ide-session.json` with
+its `create`/`edit` tools. **Neither asked for approval.** The session log's only
+permission.requested was for one file read, and the preToolUse hooks returned no decision.
+Both changes were reverted. So the `sensitiveEditLocations` list (P16 side finding)
+does not stop agent-host file edits in this build. Moving the IDE_SESSION_APPROVE opt-in
+there would not close review-findings item 3. The terminal-write step was not run (moot).

@@ -150,3 +150,12 @@ path. A wrong-case path (`developer`) makes the agent host's discovery drop them
 This refutes the P15 conclusion that remote/server architecture blocks hooks; Dev Container
 (P11/P12) is still unexplained. The fix or extension question is with the user.
 Rejected: running the trust-disabled control — the case result already settled it.
+
+## 2026-12-07 (s4) — The approval opt-in stays in context-budget.env
+
+Decision: do not move IDE_SESSION_APPROVE to `.github/hooks/`; the self-approval residual
+(review-findings item 3) stays open and is documented. The opt-in is a convenience switch,
+not a security boundary.
+Why: P17 — agent-host chats edit `.github/hooks/**` without any approval prompt in VS Code
+1.149, so the move would add churn and close nothing.
+Rejected: moving the opt-in to a "protected" path (refuted live).
