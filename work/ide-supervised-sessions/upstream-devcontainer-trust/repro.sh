@@ -101,8 +101,11 @@ cmd_check() {
 }
 
 cmd_clean() {
-  local cid; cid="$(container_id)"
-  [ -n "$cid" ] && docker rm -f "$cid" >/dev/null && echo "clean: removed container $cid"
+  # -a: closing the VS Code window stops the container but does not remove it.
+  local cid
+  for cid in $(docker ps -aq --filter "label=devcontainer.local_folder=$REPO"); do
+    docker rm -f "$cid" >/dev/null && echo "clean: removed container $cid"
+  done
   rm -rf "$REPRO_HOME" && echo "clean: removed $REPRO_HOME"
 }
 
