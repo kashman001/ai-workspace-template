@@ -287,6 +287,7 @@ remote IDE with `rcode` for this repo, in a browser on this Mac.
 Consequences: serve-web behaves like any remote window even though the server is macOS. So
 the missing hooks come from the remote/server architecture, not from Linux or the container.
 serve-web is unsupported for supervised chains (verified), per the s2 remote-windows decision.
+**Corrected by P16 (s4):** the hooks didn't run because P15 opened the folder by a lowercase path, not because of the remote architecture. With the exact-case path, serve-web runs them. `code chat` is still unavailable.
 
 ## Live acceptance (s2, 2026-12-07) — L2 interactive and hands-off: PASS
 
@@ -310,7 +311,7 @@ of `deliver/main-s02` (`~/Developer/experiments/ide-chain-live`, never pushed), 
   `chain.supervisor = null`, `chain.closed = null`; notes.md has 4 lines.
 Not run live: L1 (subsumed by L2), L3–L9. L10 is covered by the remote-window decision (P11/P12/P15).
 
-### P16 (s3): why workspace hooks don't run in remote windows — desk research (in progress)
+### P16 (s3–s4): why workspace hooks don't run in remote windows — serve-web: path case (seen)
 Read-only: VS Code 1.149.0 shipped code (local app and serve-web server builds; their
 agentHostMain.js differ) and agent-host logs. No live probe yet.
 - **Hooks are gated by workspace trust in the agent host.** `discoverHooks` splits the
@@ -337,3 +338,24 @@ Next (live, serve-web on this Mac, needs the user): set the agent-host log level
 open the repo by its exact-case path (`Developer`) and by the lowercase path; send a chat in
 each; compare agenthost.log and whether instrumented shims ran. Then try
 `security.workspace.trust.enabled: false` in serve-web settings as a control.
+
+**Live result (s4, serve-web on this Mac, agent-host log level Trace, the three hook shims
+instrumented to log, reverted after):**
+- **P16A — folder opened as `/Users/kashif/Developer/…` (exact case): hooks RAN.** Both
+  CLI-format shims (`context-budget-copilot-hook.sh` sessionStart/userPromptSubmitted/agentStop)
+  and the Claude-format `context-budget-copilot-vscode-hook.sh` (SessionStart/UserPromptSubmit/
+  Stop) logged; sessionStart hook.start→hook.end took about 1.1 s.
+- **P16B — the same folder opened as `/Users/kashif/developer/…` (lowercase d): no hook ran.**
+  Each hook.end landed 0–5 ms after hook.start. The session's own cwd was `Developer`; the hook
+  input cwd was `developer`. agenthost.log: `[SessionCustomizationDiscovery] BUG: customization
+  'file:///Users/kashif/developer/…/.claude/commands/ask-matt.md' … is outside discovered
+  directories`. Trust was granted for the lowercase path, so trust is not the cause.
+- **Cause (serve-web):** on macOS's case-insensitive filesystem, a folder opened by a path
+  whose case differs from the on-disk name makes the agent host's customization discovery
+  compare paths with different case. The workspace hooks are dropped without any error. P15 used the lowercase
+  path, which is why its hooks did not run. **serve-web runs workspace hooks when the folder
+  is opened by its exact-case path.** The trust-disabled control was not needed.
+- **Still open:** the Dev Container failure (P11/P12) used `/workspaces/<repo>` on a
+  case-sensitive Linux filesystem, so case does not explain it. Re-probe if remote
+  containers or WSL matter. `code chat` remains unavailable from any remote CLI (P11/P15), so a
+  serve-web chain still has no way to start a chat from a script.

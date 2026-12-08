@@ -142,3 +142,11 @@ Decision: no extension. Next, probe why workspace hooks don't run in remote-wind
 Why: local chains work without one; an extension is a new component built on untested
 behaviour.
 Rejected: building the extension now (user, s3).
+
+## 2026-12-07 (s4) — serve-web hooks: the cause is the folder path's case, not the remote architecture
+
+Finding (P16): serve-web runs workspace hooks when the folder is opened by its exact-case
+path. A wrong-case path (`developer`) makes the agent host's discovery drop them without an error.
+This refutes the P15 conclusion that remote/server architecture blocks hooks; Dev Container
+(P11/P12) is still unexplained. The fix or extension question is with the user.
+Rejected: running the trust-disabled control — the case result already settled it.
