@@ -11,7 +11,7 @@
 #          Design: work/remote-ide-access/design.html ("Test plan");
 #          decisions: work/remote-ide-access/decisions.md.
 set -u
-SRC_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+SRC_ROOT="$(cd "$(dirname "$0")/../.." && env pwd -P)"
 RIDE="$SRC_ROOT/scripts/remote-ide.sh"
 RCODE="$SRC_ROOT/scripts/rcode"
 TMP="$(mktemp -d)"; TMP="$(cd "$TMP" && pwd -P)"
@@ -199,6 +199,13 @@ mkdir -p "$TMP/home/a b&c#d?e/ünï"
 ride url "$TMP/home/a b&c#d?e/ünï"
 assert_eq "folder percent-encoded" "$OUT" "https://$HOSTNAME_TS/?folder=$TMP/home/a%20b%26c%23d%3Fe/%C3%BCn%C3%AF"
 ride url "$TMP/home/nope"; assert_eq "url on a missing folder exits 2" "$RC" 2
+# The agent host drops workspace hooks when the folder path differs from the
+# on-disk one (P16), so the address carries the physical path.
+ln -s "$TMP/home/proj" "$TMP/home/proj-link"
+ride url "$TMP/home/proj-link"; assert_eq "symlinked folder resolves to the real path" "$OUT" "https://$HOSTNAME_TS/?folder=$TMP/home/proj"
+if [ -d "$TMP/home/PROJ" ]; then  # case-insensitive filesystem (macOS default)
+  ride url "$TMP/home/PROJ"; assert_eq "wrong-case folder resolves to the on-disk case" "$OUT" "https://$HOSTNAME_TS/?folder=$TMP/home/proj"
+fi
 
 echo "== status"
 ride status; assert_eq "status exits 0" "$RC" 0

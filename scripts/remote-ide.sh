@@ -76,7 +76,7 @@ EOF
   KEEP_AWAKE="${REMOTE_IDE_KEEP_AWAKE:-ac}"
   DEFAULT_FOLDER="${REMOTE_IDE_DEFAULT_FOLDER:-}"
   # Unset: the workspace this script belongs to (<workspace>/scripts/remote-ide.sh).
-  [ -n "$DEFAULT_FOLDER" ] || DEFAULT_FOLDER="$(cd "$(dirname "$0")/.." && pwd -P)"
+  [ -n "$DEFAULT_FOLDER" ] || DEFAULT_FOLDER="$(cd "$(dirname "$0")/.." && env pwd -P)"
   TELEMETRY="${REMOTE_IDE_TELEMETRY:-off}"
   START_WAIT="${REMOTE_IDE_START_WAIT:-30}"
   case "$PORT$HTTPS_PORT" in *[!0-9]*) die "REMOTE_IDE_PORT and REMOTE_IDE_HTTPS_PORT must be numbers" 2 ;; esac
@@ -120,7 +120,7 @@ urlenc() {  # percent-encode every byte except unreserved characters and '/'
 
 abs_dir() {  # abs_dir <folder>: absolute path of an existing folder, else exit 2
   [ -d "$1" ] || die "no such folder: $1" 2
-  (cd "$1" && pwd)
+  (cd "$1" && env pwd -P)  # external pwd: physical path in on-disk case (bash's builtin keeps typed case); the agent host needs it to run hooks (P16)
 }
 
 resolve_link() {  # follow symlinks to the real file (portable readlink -f)
