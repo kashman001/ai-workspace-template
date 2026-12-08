@@ -8,6 +8,13 @@
         "timeoutSec": 30
       }
     ],
+    "userPromptSubmitted": [
+      {
+        "type": "command",
+        "bash": "scripts/hooks/context-budget-copilot-hook.sh userPromptSubmitted",
+        "timeoutSec": 30
+      }
+    ],
     "agentStop": [
       {
         "type": "command",

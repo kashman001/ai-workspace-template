@@ -1,39 +1,32 @@
 # Catchup prompt — ide-supervised-sessions (paste into a new agent session)
 
-We're resuming ide-supervised-sessions. Works in any runtime (Claude Code, Codex, Gemini,
-OpenCode) — all read `CONTEXT.md` via their entrypoint.
-
-> **This file is the LAUNCHER (catch-up prompt).** Forward-only, and REPLACED
-> at each rollover: it holds what to do next, still-binding constraints, and
-> pointers — never session history. Past-tense provenance lives in
-> `handoff.md` (the append-only ledger). Convention:
-> docs/work-directory-conventions.md.
+> LAUNCHER: forward-only, replaced each rollover. History is in handoff.md.
 
 ## >>> START HERE <<<
 
-Session 1 is interactive: the user is present. Settle scope before any build.
+PR #86 (branch `deliver/main-s02`, worktree `.claude/worktrees/agent-a1c6c755d1763b2ea`) is open,
+CI green, live L2 passed. Two reviews found real problems. Fix them before asking for merge.
 
-1. `scripts/context-budget.sh register --project ide-supervised-sessions`; then
-   `scripts/inbox.sh list --project ide-supervised-sessions`.
-2. Read the "Support matrix" and the Copilot VS Code rows in `docs/context-budget.md`
-   (grep `Support matrix`, `copilot-vscode`). Read the session-loop usage header in
-   `scripts/session-loop.sh`. Targeted reads only.
-3. Grill the user (`grill-with-docs`, ONE question per turn, plain terms). Questions:
-   - which IDE agents are in scope (Copilot Chat in VS Code first; others?);
-   - what "supervised" must mean there (fully unattended, or Enter between sessions);
-   - whether the draft README success criteria hold, and whether a `spec.md` is needed.
-4. Research what can start and observe a VS Code chat-agent session from a script, from
-   primary sources (VS Code / Copilot docs). Then probe it live. Record the findings in
-   `feasibility.md`.
+1. `scripts/context-budget.sh register --project ide-supervised-sessions`; `scripts/inbox.sh list --project ide-supervised-sessions`.
+2. Read `work/ide-supervised-sessions/review-findings.md`. Fix items 1–4 test-first in the worktree
+   (each: failing test, then fix), then the nits worth doing (5–7). Merge `main` into the branch first.
+3. Run the warranted suites locally (test-session-loop-vscode, test-copilot-wrapper,
+   test-copilot-allow-hook, test-session-loop, test-launch-next-session, test-emit-mode,
+   test-vendor-budget-hooks, test-doc-consistency, check-workspace-structure). Push the branch
+   (the user approved pushing deliver/main-s02 and the PR); watch CI.
+4. Post a short PR comment summarising the review findings and fixes. Ask the user first: it is
+   outward-facing.
+5. Then ask the user about: the extension question (s2 recommendation: no extension now; if
+   remote support matters, first find why hooks don't run remotely); cleanup of
+   ~/Developer/experiments/ide-chain-live (scratch clone), the stopped Dev Container, and the worktree.
 
-## Constraints already decided (do not re-litigate)
+## Constraints (do not re-litigate)
+- Scope: VS Code Copilot Chat agent mode, local window. Remote windows (WSL, Dev Container,
+  SSH, serve-web) documented unsupported (decisions.md s2).
+- D1–D5 and the env-leak guard as in decisions.md. Never push `main`, merge PRs, or delete branches.
+- Run only warranted suites locally; CI runs the full set.
 
-- Cross-platform: macOS, Linux, Windows = WSL. Portable BSD/GNU shell.
-- Agent-agnostic: no Claude-only mechanism; vendor in-repo with provenance if needed.
-- Never push `main`, merge, or delete branches; deliver via a `deliver/main-sNN` branch + PR.
-- Locally run only the suites a change warrants; CI runs the full set.
-
-## Read these first, in order
-
-1. `work/ide-supervised-sessions/README.md`
-2. `work/ide-supervised-sessions/handoff.md` (top block)
+## Read first
+1. work/ide-supervised-sessions/review-findings.md
+2. work/ide-supervised-sessions/decisions.md
+3. work/ide-supervised-sessions/handoff.md (top block)

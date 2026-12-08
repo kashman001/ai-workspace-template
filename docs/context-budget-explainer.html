@@ -325,7 +325,7 @@
     <tr><td>3. Identify and register</td><td>Id and transcript path from the hook payload; SessionStart registers. The terminal route falls back to <code>$VSCODE_TARGET_SESSION_LOG</code></td></tr>
     <tr><td>4. Measure from disk</td><td><code>…/workspaceStorage/&lt;hash&gt;/chatSessions/&lt;id&gt;.jsonl</code>: last <code>promptTokens</code>. The file is written on VS Code's own schedule, so a mid-session reading can lag far behind the real count in tool-heavy sessions</td></tr>
     <tr><td>5. Deliver WARN / STOP</td><td>SessionStart: <code>hookSpecificOutput.additionalContext</code></td></tr>
-    <tr><td>6. Hand off and end the turn</td><td>Stop: stderr + exit 2 at STOP (VS Code ignores a JSON block). The Stop event carries the settled count, so it is the signal to trust; a low mid-session reading does not mean there is room left</td></tr>
+    <tr><td>6. Hand off and end the turn</td><td>Stop: <code>{"decision":"block","reason":…}</code> on stdout at STOP (live, VS Code 1.149: stderr + exit 2 does not block). The Stop event carries the settled count, so it is the signal to trust; a low mid-session reading does not mean there is room left</td></tr>
     <tr><td>7. Relaunch</td><td>No unattended chain: there is no process for a supervisor to own. Rollover happens with a person present</td></tr>
   </tbody>
 </table>

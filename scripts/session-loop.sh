@@ -7,7 +7,9 @@
 #          nothing is staged, exports the successor's number, records the child
 #          in `chain`, runs it in the foreground, and reads the verdict from what
 #          the launcher wrote at the bump (`launch.predecessor`, `staged.by`)
-#          plus `seq` before and after. It never talks to a model.
+#          plus `seq` before and after. It never talks to a model. A VS Code
+#          chat (--runtime copilot-vscode) runs through its session driver,
+#          scripts/vscode-chat-session.sh, which stays in the foreground for it.
 # Usage:   session-loop.sh <project> [--runtime <rt>] [--plan <slug>]
 #            [--max-sessions <N>] [--min-lifetime <secs>] [--stall-limit <N>]
 #            [--reset-cap] [--reopen] [--reopen-only] [--relaunch-override]
@@ -300,8 +302,11 @@ cleanup() {
 }
 trap cleanup EXIT
 # TERM/HUP: clean up, then die BY the signal — a killed chain is never a verdict.
-# INT is untrapped: Ctrl-C reaches the child and the alarm directly, and bash's
-# cooperative exit does the right thing in both directions.
+# INT is untrapped: Ctrl-C reaches a foreground child and the alarm directly,
+# and bash's cooperative exit does the right thing in both directions. The
+# copilot-vscode driver runs in the background, where bash ignores INT: Ctrl-C
+# ends this supervisor (cleanup clears chain.supervisor) and the driver sees it
+# gone at its next poll.
 on_signal() { cleanup; trap - "$1"; kill -s "$1" $$; }
 trap 'on_signal TERM' TERM
 trap 'on_signal HUP'  HUP
@@ -395,9 +400,17 @@ while :; do
   started_at="$(date +%s)"; started_iso="$(date -u +%FT%TZ)"
   head_before="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo none)"
   ran_mode="$mode"; work_before="$(work_fingerprint)"
-  [ "$ALARM" -gt 0 ] && alarm_start "$seq"
+  # The copilot-vscode session driver (scripts/vscode-chat-session.sh) has no
+  # session process for the watchdog to identify (it would page unidentified
+  # every tick; the driver's own timeouts cover the same ground), and needs no
+  # terminal. It runs in the background so a TERM/HUP to this supervisor is
+  # handled at once (a foreground child defers the trap until it exits); the
+  # driver sees the supervisor gone at its next poll and cleans up.
+  driver=""; case "$CMD" in *scripts/vscode-chat-session.sh\ *) driver=1 ;; esac
+  [ "$ALARM" -gt 0 ] && [ -z "$driver" ] && alarm_start "$seq"
 
-  eval "$CMD"
+  if [ -n "$driver" ]; then eval "$CMD" & wait "$!"
+  else eval "$CMD"; fi
   rc=$?
   # A TUI ended by the turn-end SIGTERM (codex) never restores the terminal:
   # mouse reporting, alternate screen, bracketed paste and raw mode stay on.

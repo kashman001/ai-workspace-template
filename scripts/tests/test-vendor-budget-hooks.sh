@@ -169,7 +169,7 @@ out=$(echo "$active_payload" | CHECK_EVERY=0 FAKE_STATUS=STOP FAKE_TOKENS=151000
       "$HOOKS/context-budget-copilot-hook.sh" agentStop)
 assert_empty "T8e: stop_hook_active -> never re-block" "$out"
 
-echo "T11: copilot-vscode wrapper — additionalContext at start, exit-2 block only at STOP"
+echo "T11: copilot-vscode wrapper — additionalContext at start, JSON block only at STOP"
 reset_state
 WS="$TMP/vscode-ws/User/workspaceStorage/hash1"
 mkdir -p "$WS/GitHub.copilot-chat/transcripts" "$WS/chatSessions"
@@ -186,10 +186,15 @@ out=$(echo "$vs_payload" | CHECK_EVERY=0 FAKE_STATUS=WARN FAKE_TOKENS=125000 \
 assert_eq "T11c: Stop WARN -> exit 0 (block only at STOP)" "$rc" "0"
 assert_empty "T11d: Stop WARN silent" "$out"
 reset_state
-err=$(echo "$vs_payload" | CHECK_EVERY=0 FAKE_STATUS=STOP FAKE_TOKENS=151000 \
-      "$HOOKS/context-budget-copilot-vscode-hook.sh" Stop 2>&1 >/dev/null); rc=$?
-assert_eq "T11e: Stop STOP -> exit 2" "$rc" "2"
-assert_contains "T11f: STOP text on stderr" "$err" "CONTEXT BUDGET STOP: this session is at 151000 tokens"
+# A28 (ide-supervised-sessions, P3): VS Code 1.149 blocks a stop only on
+# stdout {"decision":"block","reason"} with exit 0; stderr + exit 2 does not.
+out=$(echo "$vs_payload" | CHECK_EVERY=0 FAKE_STATUS=STOP FAKE_TOKENS=151000 \
+      "$HOOKS/context-budget-copilot-vscode-hook.sh" Stop 2>"$TMP/t11.err"); rc=$?
+assert_eq "T11e: Stop STOP -> exit 0 (exit 2 does not block in VS Code 1.149)" "$rc" "0"
+assert_eq "T11f: the block is stdout JSON with exactly decision+reason" "$(echo "$out" | jq -c 'keys')" '["decision","reason"]'
+assert_eq "T11f2: decision is block" "$(echo "$out" | jq -r .decision)" "block"
+assert_contains "T11f3: reason carries the STOP text" "$(echo "$out" | jq -r .reason)" "CONTEXT BUDGET STOP: this session is at 151000 tokens"
+assert_empty "T11f4: nothing on stderr" "$(cat "$TMP/t11.err")"
 vs_active="{\"session_id\":\"s11\",\"transcript_path\":\"$WS/GitHub.copilot-chat/transcripts/s11.jsonl\",\"stop_hook_active\":true}"
 reset_state
 out=$(echo "$vs_active" | CHECK_EVERY=0 FAKE_STATUS=STOP FAKE_TOKENS=151000 \

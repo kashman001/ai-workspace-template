@@ -1,6 +1,6 @@
 # ide-supervised-sessions — run supervised session chains in an IDE chat agent (Copilot Chat in VS Code first)
 
-**Status:** Scaffolded — scope and feasibility of a supervised loop for an IDE chat agent
+**Status:** Phase 0 live probes done (feasible via hooks); next: Opus build + P5 and Dev Container probes
 Created by: `work/context-decay` (closed s23) — the user's next focus after the context-budget work
 Governing skill(s): `grill-with-docs` for scope; `tdd` for any build.
 
