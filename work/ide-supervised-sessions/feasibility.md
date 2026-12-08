@@ -379,6 +379,26 @@ instrumented to log, reverted after):**
    can't run there (a relative `scripts/hooks/…` path from another cwd, or no bash/jq).
    Control if (b): `security.workspace.trust.enabled: false` in the container's settings.
 
+**Dev Container live result (s4; P11's container reused; VS Code 1.149.0; shims instrumented,
+then reverted):**
+- **P16C (trust on):** no hook ran. All paths matched (`/workspaces/ai-workspace-template` for
+  the session cwd and the hook cwd), so it was not a case or path problem. The container's agenthost.log has **no**
+  `Granting the runtime 'session' trust …` line, a line every macOS session (local and
+  serve-web) logs. The code (`bU`/`Vp` in agentHostMain.js) grants trust only when the
+  working directory is inside one of the window's `workspaceTrust.trustedUris`. So the trusted
+  URIs the container window sends never contain `file:///workspaces/…`. The list itself is not
+  in the info-level log (the Trace setting did not take effect).
+- **P16D (`security.workspace.trust.enabled` unticked in User settings, then ticked again):**
+  the agent host logged the trust grant for `/workspaces/ai-workspace-template`, and every
+  shim ran inside Linux (sessionStart, userPromptSubmitted, agentStop, and the Claude-format trio).
+- **Cause (Dev Container):** the agent host's workspace-trust check doesn't match the
+  container folder, so it treats the folder as untrusted and skips workspace hooks.
+  Hypothesis (b) is confirmed; (a) and (c) are ruled out. WSL and Remote-SSH were not run
+  and may differ.
+- **Workaround seen:** turning workspace trust off (a global, user-level security
+  trade-off). Not tried: trusting the container folder explicitly through Manage
+  Workspace Trust.
+
 ### P17 (s4): are agent-host "protected files" enforced? — No (seen)
 Local window, VS Code 1.149.0, a new Copilot CLI chat (permission mode `manual`, no driver
 bound, so no auto-approval from `ide-session.json`). The chat created

@@ -159,3 +159,11 @@ not a security boundary.
 Why: P17 — agent-host chats edit `.github/hooks/**` without any approval prompt in VS Code
 1.149, so the move would add churn and close nothing.
 Rejected: moving the opt-in to a "protected" path (refuted live).
+
+## 2026-12-07 (s4) — Dev Container hooks: the cause is a workspace-trust mismatch
+
+Finding (P16C/D): in a Dev Container the agent host never trusts `/workspaces/<repo>`, so
+workspace hooks are skipped; with workspace trust off they run. Not ours to fix (VS Code
+agent host); the remote-windows-unsupported decision stands (no `code chat` remotely
+either). Next choice is the user's: document the trust-off workaround, try explicit trust,
+or file upstream.
