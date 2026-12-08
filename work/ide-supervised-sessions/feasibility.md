@@ -359,3 +359,22 @@ instrumented to log, reverted after):**
   case-sensitive Linux filesystem, so case does not explain it. Re-probe if remote
   containers or WSL matter. `code chat` remains unavailable from any remote CLI (P11/P15), so a
   serve-web chain still has no way to start a chat from a script.
+- **Fix shipped (s4):** `scripts/remote-ide.sh` now resolves folders with `env pwd -P`
+  (bash's built-in `pwd -P` keeps the typed case), so `rcode` sends the on-disk path.
+
+**Dev Container re-probe plan (s4, needs the user at desktop VS Code):**
+1. Recreate the temporary, uncommitted `.devcontainer/devcontainer.json` from P11
+   (`mcr.microsoft.com/devcontainers/base:ubuntu`, jq installed). Instrument the three hook
+   shims to append to `/workspaces/<repo>/.p16-shim.log` (the repo is bind-mounted, so the Mac
+   sees the file). Revert both afterwards.
+2. The user runs Reopen in Container, sets *Developer: Set Log Level → Agent Host → Trace*,
+   and sends `Reply with the single word P16C. Use no tools.` in a new agent-mode chat.
+3. Read inside the container (`docker exec`): `~/.copilot/session-state/<sid>/events.jsonl`
+   (hook.start→hook.end gap; hook input cwd vs session cwd) and
+   `~/.vscode-server/data/logs/<latest>/agenthost.log`. Grep for `outside discovered
+   directories`, `Hook discovery` and `Granting … trust`. Also check the shim log.
+4. Hypotheses to separate: (a) the same path-mismatch class of bug (for example a
+   `vscode-remote://` URI against a `file://` root, or the `/workspaces` mount path);
+   (b) workspace trust not passed into the container (`trustedUris` empty); (c) hook commands
+   can't run there (a relative `scripts/hooks/…` path from another cwd, or no bash/jq).
+   Control if (b): `security.workspace.trust.enabled: false` in the container's settings.
