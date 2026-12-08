@@ -699,11 +699,16 @@ and a live two-session chain passed interactive and hands-off (L2: 4 chats,
 no approval prompts). **Linux desktop,
 local window — untested.** **Remote windows — unsupported** (WSL, Dev
 Container, SSH; P11/P12): the agent host runs on the remote side, the remote
-`code` CLI has no `chat` subcommand (it exits 0 and starts nothing), and
-workspace `.github/hooks` do not run in remote chats. **`code serve-web`** (the
-browser IDE, `docs/runbooks/remote-ide.md`) counts as a remote window:
-unsupported, verified the same way (P15: no `code chat`, hooks do not run, even
-though the server is macOS). No workaround is built.
+`code` CLI has no `chat` subcommand (it exits 0 and starts nothing), so
+nothing can start a chain's chats. **`code serve-web`** (the
+browser IDE, `docs/runbooks/remote-ide.md`) counts as a remote window: unsupported
+for the same reason (P15). No workaround is built. Workspace `.github/hooks` (the
+context-budget hooks included) do run in remote chats, with two VS Code 1.149 traps
+(P16): **serve-web** skips them when the folder is opened by a path whose letter
+case differs from the disk (`developer` for `Developer`); `rcode` now sends the
+on-disk spelling. **Dev Container** skips them because the agent host never
+trusts `/workspaces/<repo>`. Unticking `security.workspace.trust.enabled` makes
+them run, but that turns trust off in every window. WSL and SSH are untested.
 
 **A supervisor change takes effect one invocation late.** `bash` runs the
 script text it already holds, so an edit to `session-loop.sh` first applies to
