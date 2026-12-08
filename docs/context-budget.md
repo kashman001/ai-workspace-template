@@ -692,8 +692,9 @@ during a hands-off chain. Try a chain interactive first:
 `touch work/<p>/.interactive`.
 
 Where it runs (`work/ide-supervised-sessions/feasibility.md`): **macOS, local
-window — supported**, every mechanism probed live on VS Code 1.149 (P1–P14);
-the chained acceptance run (L1/L2) is the user's to record. **Linux desktop,
+window — supported**, every mechanism probed live on VS Code 1.149 (P1–P14),
+and a live two-session chain passed interactive and hands-off (L2: 4 chats,
+no approval prompts). **Linux desktop,
 local window — untested.** **Remote windows — unsupported** (WSL, Dev
 Container, SSH; P11/P12): the agent host runs on the remote side, the remote
 `code` CLI has no `chat` subcommand (it exits 0 and starts nothing), and
@@ -1030,7 +1031,7 @@ plain "always allow" entries for `scripts/plan.sh` and `printf`, so which rule m
 answering "always allow" once per command saves the same kind of rule there; for both, the logout shape is not
 captured (a logout reads as a plain quit, and reopening is one command); copilot-vscode —
 supervised on macOS in a local VS Code window (the session driver, "VS Code chats in a chain"
-above; probes P1–P14 live, chained acceptance L1/L2 pending), Linux desktop untested, remote
+above; probes P1–P14 and chained acceptance L2 live), Linux desktop untested, remote
 windows (WSL, Dev Container, SSH, `code serve-web`) unsupported; gemini and
 antigravity (`.agents/hooks.json`, no turn-end hook) — attended only. Codex
 covers the CLI and the VS Code extension; Copilot covers the CLI and VS Code
