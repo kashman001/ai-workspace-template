@@ -1024,7 +1024,7 @@ check s16: both parts of a `scripts/plan.sh …; printf …` chain prompted), so
 `.vscode/settings.json` carries that block as a reference copy — one anchored regex per
 script plus `printf`/`exit`, checked per part of a chain — for User settings, where
 `scripts/setup-vscode-rules.py` adds the missing ones (`scripts/setup.sh` offers it, y/N: User
-settings cover every folder, so a same-named script in another repo is approved too; no auto-approve rule or hook covers the helper itself, `scripts/copilot.sh`, or `scripts/remote-ide.sh` (its `up --accept-license` accepts a licence) — `copilot_no_rule` in `scripts/lib/copilot-rules.sh` — so an agent that runs it is always asked first)
+settings cover every folder, so a same-named script in another repo is approved too; no auto-approve rule or hook covers the helper itself, `scripts/copilot.sh`, `scripts/remote-ide.sh` (its `up --accept-license` accepts a licence), or `scripts/vscode-chat-session.sh` (it starts a chat that may run unprompted) — `copilot_no_rule` in `scripts/lib/copilot-rules.sh` — so an agent that runs it is always asked first)
 (live check s17: pasted there, the same chain ran with no prompt; those User settings also held
 plain "always allow" entries for `scripts/plan.sh` and `printf`, so which rule matched is unproven);
 answering "always allow" once per command saves the same kind of rule there; for both, the logout shape is not
