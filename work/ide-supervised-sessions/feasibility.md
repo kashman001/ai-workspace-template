@@ -409,3 +409,9 @@ permission.requested was for one file read, and the preToolUse hooks returned no
 Both changes were reverted. So the `sensitiveEditLocations` list (P16 side finding)
 does not stop agent-host file edits in this build. Moving the IDE_SESSION_APPROVE opt-in
 there would not close review-findings item 3. The terminal-write step was not run (moot).
+
+**Upstream (s5, 2026-12-08):** reproduced on VS Code 1.149.1 in an isolated instance with
+`upstream-devcontainer-trust/repro.sh` (local control: 3 hooks ran; container: none, no trust
+grant; container with trust off: 3 ran). Filed as microsoft/vscode#352656, with a likely
+cause from reading the source: the window forwards only stored trusted URIs, while a
+Dev Container window's trust comes from the remote resolver (`options.isTrusted`).

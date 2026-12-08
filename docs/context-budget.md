@@ -707,7 +707,7 @@ context-budget hooks included) do run in remote chats, with two VS Code 1.149 tr
 (P16): **serve-web** skips them when the folder is opened by a path whose letter
 case differs from the disk (`developer` for `Developer`); `rcode` now sends the
 on-disk spelling. **Dev Container** skips them because the agent host never
-trusts `/workspaces/<repo>`. Unticking `security.workspace.trust.enabled` makes
+trusts `/workspaces/<repo>` (reported upstream: microsoft/vscode#352656). Unticking `security.workspace.trust.enabled` makes
 them run, but that turns trust off in every window. WSL and SSH are untested.
 
 **A supervisor change takes effect one invocation late.** `bash` runs the

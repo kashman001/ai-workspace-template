@@ -580,7 +580,7 @@ verify`: the hooks write to the real checkout, not the sandbox
 
 ## Shell scripts and tests — BSD-only idioms pass on macOS and break on Linux CI
 
-**Last confirmed:** 2026-10-08
+**Last confirmed:** 2026-12-08
 
 The `checks` CI job runs on ubuntu (GNU tools); a macOS run is not proof. Three
 traps that pass on a Mac and fail or no-op on Linux:
@@ -613,7 +613,11 @@ bare-container run of every suite under both locales is
 files only — `git add` a new file first; exit 1 if any suite failed).
 **Run suites as a non-root user** (`su ubuntu` in `ubuntu:24.04`): as root,
 `kill -0 1` succeeds and read-only dirs are writable, so registry T20g and
-inbox I3r/I3s fail for the container, not the code (s19). Install `rsync`
+inbox I3r/I3s fail for the container, not the code (s19). But `su` as the
+last command of `bash -c` is exec'd as PID 1, and it never reaps orphans: a
+killed orphan stays a zombie and `kill -0` still calls it alive. That is why
+`test-session-loop-vscode.sh` A28a/b fail in `linux-suites.sh` and pass in CI
+(L133; `docker run --init` puts a reaping init at PID 1). Install `rsync`
 too (`sync-vendored-skills.sh`; absent on slim images). Any `[…]` bracket
 holding a multi-byte character (`—`, `├`) breaks under `LC_ALL=C`; use
 alternation `(a|b)` (L111, L112).

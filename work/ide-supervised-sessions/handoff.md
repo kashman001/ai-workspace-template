@@ -6,6 +6,24 @@ Read the TOP block only; older blocks are in handoff-archive.md. Forward
 Convention: docs/work-directory-conventions.md.
 -->
 
+# Session Handoff — 5 (2026-12-08) (session 5: L133 diagnosed, Dev Container bug filed upstream, item closed)
+
+- L133 added to the template backlog: `scripts/linux-suites.sh` execs `su` as PID 1, which never
+  reaps orphans, so A28's killed fake supervisor stays a zombie and `kill -0` says alive. Cause
+  probed; the `--init` fix is NOT applied (card only). docs/operational-knowledge.md updated.
+- Dev Container hooks bug filed as microsoft/vscode#352656 (user go-ahead), from
+  `upstream-devcontainer-trust/` (repro.sh + issue.md). Reproduced on VS Code 1.149.1 in an
+  isolated instance: local control 3 hooks, container 0 (no trust grant), container with trust
+  off 3. docs/context-budget.md links the issue.
+- Not done (user's choice): explicit-trust workaround, live checks L3-L9, Linux desktop, WSL, SSH.
+- Note for the user: their own VS Code User settings still have
+  `security.workspace.trust.enabled: false` (s4 workaround); not changed.
+- Repro environment (`~/vscode-hooks-devcontainer-repro` + its container): remove with
+  `upstream-devcontainer-trust/repro.sh clean` once its two VS Code windows are closed.
+- check-drift: one pre-existing WARN (TADR-0009 names a removed hook script; ADR history).
+- Branch: main, local commits ahead of origin (push is the user's). Item closed.
+- Suggested skills: none needed; if the upstream issue gets a fix, rerun repro.sh (verify step).
+
 # Session Handoff — 4 (2026-12-08) (session 4: remote-hooks causes found, rcode fix, P17, PR #87)
 
 - P16 settled live. serve-web: hooks are skipped when the folder is opened by a wrong-case path

@@ -1,8 +1,8 @@
 # Upstream report draft — microsoft/vscode
 
-Status: DRAFT, not filed. Results are from a run on 1.149.1 (2026-12-08, s5). File at
-https://github.com/microsoft/vscode/issues/new only with the user's go-ahead.
-Everything below the line is the issue body.
+Status: FILED 2026-12-08 (s5, with the user's go-ahead) as
+https://github.com/microsoft/vscode/issues/352656. Results are from a run on 1.149.1.
+Everything below the line is the issue body as filed.
 
 Title: **Agent host: repository hooks never run in a trusted Dev Container window (trust from the remote resolver is not forwarded)**
 
