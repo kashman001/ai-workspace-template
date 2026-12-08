@@ -2,31 +2,38 @@
 
 > LAUNCHER: forward-only, replaced each rollover. History is in handoff.md.
 
-## >>> START HERE <<<
+## Mission
+Find out why workspace hooks (.github/hooks) don't run in remote-window chats, to decide
+whether remote support needs a VS Code extension (user decided s3: no extension until this
+is understood). Probe on serve-web on this Mac (same filesystem, so not a Linux/container issue).
 
-PR #86 (branch `deliver/main-s02`, worktree `.claude/worktrees/agent-a1c6c755d1763b2ea`) is open,
-CI green, live L2 passed. Two reviews found real problems. Fix them before asking for merge.
+## First actions
+1. `scripts/context-budget.sh register --project ide-supervised-sessions`
+2. `scripts/inbox.sh list --project ide-supervised-sessions` — handle every pending entry
+   first; a pending `steer` overrides this launcher (change your work and the next launcher).
+3. Read feasibility.md "P16" and "P15" sections. Then, **with the user** (it needs their
+   browser; with nobody there, prepare the probe steps/instrumentation, commit, and stop
+   with the question open):
+   a. Set the serve-web agent host log level to Trace; temporarily instrument both hook
+      shims to log (revert after, as in P15).
+   b. Open the repo in serve-web (`scripts/rcode`) by the exact-case path
+      `/Users/kashif/Developer/...`, send a chat; check agenthost.log
+      (`~/.vscode-server/data/logs/<latest>/agenthost.log`) and the shim logs. Repeat with the
+      lowercase `developer` path P15 used.
+   c. Control: `security.workspace.trust.enabled: false` in serve-web settings, repeat.
+4. Record results in feasibility.md P16 and a decision note; then ask the user whether to
+   pursue a fix/extension or keep remote unsupported. Also ask: move the IDE_SESSION_APPROVE
+   opt-in to an agent-protected path (P16 side finding) to close the self-approval residual?
 
-1. `scripts/context-budget.sh register --project ide-supervised-sessions`; `scripts/inbox.sh list --project ide-supervised-sessions`.
-2. Read `work/ide-supervised-sessions/review-findings.md`. Fix items 1–4 test-first in the worktree
-   (each: failing test, then fix), then the nits worth doing (5–7). Merge `main` into the branch first.
-3. Run the warranted suites locally (test-session-loop-vscode, test-copilot-wrapper,
-   test-copilot-allow-hook, test-session-loop, test-launch-next-session, test-emit-mode,
-   test-vendor-budget-hooks, test-doc-consistency, check-workspace-structure). Push the branch
-   (the user approved pushing deliver/main-s02 and the PR); watch CI.
-4. Post a short PR comment summarising the review findings and fixes. Ask the user first: it is
-   outward-facing.
-5. Then ask the user about: the extension question (s2 recommendation: no extension now; if
-   remote support matters, first find why hooks don't run remotely); cleanup of
-   ~/Developer/experiments/ide-chain-live (scratch clone), the stopped Dev Container, and the worktree.
+## Read these, in order
+1. work/ide-supervised-sessions/feasibility.md — P15, P16
+2. work/ide-supervised-sessions/decisions.md — s3 notes
 
-## Constraints (do not re-litigate)
-- Scope: VS Code Copilot Chat agent mode, local window. Remote windows (WSL, Dev Container,
-  SSH, serve-web) documented unsupported (decisions.md s2).
-- D1–D5 and the env-leak guard as in decisions.md. Never push `main`, merge PRs, or delete branches.
-- Run only warranted suites locally; CI runs the full set.
+## Do NOT reload
+- PR #86 review findings — all fixed and merged (review-findings.md).
+- Workspace-trust URI mismatch (H4) — refuted for serve-web by its agenthost.log.
 
-## Read first
-1. work/ide-supervised-sessions/review-findings.md
-2. work/ide-supervised-sessions/decisions.md
-3. work/ide-supervised-sessions/handoff.md (top block)
+## State snapshot
+- main: local ahead of origin (work notes); pushing main is the user's call.
+- deliver/main-s02 branch kept (merged); worktree, scratch clone, Dev Container removed.
+- serve-web server running on this Mac (pid of `code-server` under ~/.vscode/cli/serve-web/).
