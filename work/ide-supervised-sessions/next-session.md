@@ -29,5 +29,5 @@ user's choice.
   "protected files" don't prompt); documented as not a security boundary.
 
 ## State snapshot
-- main: local ahead of origin; pushing main is the user's call.
+- PR #86 and PR #87 merged; main in sync with origin at the end of s4.
 - Probe container, .devcontainer, and shim instrumentation all removed.
