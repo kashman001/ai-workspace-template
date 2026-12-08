@@ -167,3 +167,19 @@ workspace hooks are skipped; with workspace trust off they run. Not ours to fix 
 agent host); the remote-windows-unsupported decision stands (no `code chat` remotely
 either). Next choice is the user's: document the trust-off workaround, try explicit trust,
 or file upstream.
+
+## 2026-12-08 (s5) — Dev Container trust bug filed upstream with a script repro
+
+Decision: file microsoft/vscode#352656 with `upstream-devcontainer-trust/repro.sh` (an
+isolated VS Code instance) plus written steps; chat sending and sign-in stay manual.
+Why: the user wanted a reproducing script, or a runbook that also verifies a fix. Reproduced on
+1.149.1 with a local-window control and a trust-off control.
+Rejected: changing the user's own trust setting for the repro (`security.workspace.trust.enabled`
+is application-scoped, so a profile can't carry it); a fully scripted run (no way to
+send a chat into a remote window from a script).
+
+## 2026-12-08 (s5) — Work item closed
+
+Decision: close ide-supervised-sessions. A28a/b local-Docker failure is filed as L133 (cause
+found: `su` as PID 1 in `linux-suites.sh`; fix not applied). Not done, by the user's choice:
+explicit-trust workaround, live checks L3–L9, Linux desktop, WSL, SSH.

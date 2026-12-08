@@ -6,6 +6,24 @@ Read the TOP block only; older blocks are in handoff-archive.md. Forward
 Convention: docs/work-directory-conventions.md.
 -->
 
+# Session Handoff — 5 (2026-12-08) (session 5: L133 diagnosed, Dev Container bug filed upstream, item closed)
+
+- L133 added to the template backlog: `scripts/linux-suites.sh` execs `su` as PID 1, which never
+  reaps orphans, so A28's killed fake supervisor stays a zombie and `kill -0` says alive. Cause
+  probed; the `--init` fix is NOT applied (card only). docs/operational-knowledge.md updated.
+- Dev Container hooks bug filed as microsoft/vscode#352656 (user go-ahead), from
+  `upstream-devcontainer-trust/` (repro.sh + issue.md). Reproduced on VS Code 1.149.1 in an
+  isolated instance: local control 3 hooks, container 0 (no trust grant), container with trust
+  off 3. docs/context-budget.md links the issue.
+- Not done (user's choice): explicit-trust workaround, live checks L3-L9, Linux desktop, WSL, SSH.
+- Note for the user: their own VS Code User settings still have
+  `security.workspace.trust.enabled: false` (s4 workaround); not changed.
+- Repro environment (`~/vscode-hooks-devcontainer-repro` + its container): remove with
+  `upstream-devcontainer-trust/repro.sh clean` once its two VS Code windows are closed.
+- check-drift: one pre-existing WARN (TADR-0009 names a removed hook script; ADR history).
+- Branch: main, local commits ahead of origin (push is the user's). Item closed.
+- Suggested skills: none needed; if the upstream issue gets a fix, rerun repro.sh (verify step).
+
 # Session Handoff — 4 (2026-12-08) (session 4: remote-hooks causes found, rcode fix, P17, PR #87)
 
 - P16 settled live. serve-web: hooks are skipped when the folder is opened by a wrong-case path
@@ -14,10 +32,17 @@ Convention: docs/work-directory-conventions.md.
   so hooks are skipped; turning trust off makes them run (VS Code bug, documented).
 - P17: the agent host's "protected files" are not enforced, so IDE_SESSION_APPROVE stays in
   context-budget.env; docs say it is not a security boundary.
-- PR #87 (deliver/main-s04) open, CI green; Sourcery's 3 findings fixed on the branch.
+- PR #87 (deliver/main-s04) merged 2026-12-08 (merge 6baf51b), CI green, Sourcery's 3 findings
+  fixed. All tests run before the final push (macOS run-checks; Linux suites).
 - Pre-existing, not from this PR: test-session-loop-vscode.sh A28a/b fail in local Linux
   Docker on origin/main too (passes in GitHub CI); check-dependencies wants a repo-local
   core.hooksPath (this Mac sets it globally).
+- Not done (budget): a template-backlog card for the A28a/b local-Docker failure. A person
+  should add it, or the next session should.
+- Branch: main, clean; one local commit (launcher snapshot) ahead of origin. deliver/main-s04
+  is merged and kept.
+- Next: the user picks from next-session.md options. Suggested skills: `research` or `to-questionnaire`
+  for the upstream VS Code report; `diagnosing-bugs` for A28a/b; `checkpoint` to close the item.
 
 # Session Handoff — 3 (2026-12-07) (session 3: PR #86 review fixes, merge, cleanup, P16 desk research)
 

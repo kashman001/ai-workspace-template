@@ -69,13 +69,13 @@
   <p class="lede">An adversarial pass over the template as a reusable, public starting point — plus a tracked
   backlog of the issues it surfaced. This file is the source of truth for template-improvement work; keep it current
   (see <a href="#maintaining">Maintaining this backlog</a>).</p>
-  <p class="meta">Reviewed 2026-06-24 · re-reviewed 2026-06-25 · Last updated 2026-12-07 · scope: all tracked files · repo: kashman001/ai-workspace-template (public)</p>
+  <p class="meta">Reviewed 2026-06-24 · re-reviewed 2026-06-25 · Last updated 2026-12-08 · scope: all tracked files · repo: kashman001/ai-workspace-template (public)</p>
 </div></header>
 
 <main class="wrap">
 
   <div class="scorecards">
-    <div class="sc"><div class="num">11</div><div class="lab">Open</div></div>
+    <div class="sc"><div class="num">12</div><div class="lab">Open</div></div>
     <div class="sc green"><div class="num">179</div><div class="lab">Resolved</div></div>
     <div class="sc blue"><div class="num">5</div><div class="lab">Decided</div></div>
     <div class="sc"><div class="num">0</div><div class="lab">Won't fix</div></div>
@@ -236,6 +236,14 @@
     <p><span class="k">Evidence</span> &mdash; 2026-12-07, live L2 run (<code>work/ide-supervised-sessions</code>, <code>--max-sessions 2</code>, <code>.interactive</code>): after session #2 staged, the terminal printed &ldquo;Press Enter to start #3&rdquo;; Enter then printed <code>verdict=cap seq=3 used=2 cap=2</code>. The pause (<code>session-loop.sh</code>, the &ldquo;Press Enter&rdquo; printf) runs before the cap check at the loop top. Same on <code>main</code>; every runtime.</p>
     <p><span class="k">Impact</span> &mdash; Cosmetic but misleading: the person is invited to start a session the supervisor will refuse.</p>
     <p><span class="k">Fix</span> &mdash; Check the cap before the interactive pause and go straight to <code>verdict=cap</code>; add a session-loop test pinning no Enter prompt at the cap.</p>
+  </div>
+
+  <div class="find low">
+    <h3><span class="id">L133</span> <code>linux-suites.sh</code> fails A28a/b of <code>test-session-loop-vscode.sh</code>: killed processes stay zombies in its container
+      <span class="sev low">Low</span><span class="status open">Open</span><span class="area">scripts/linux-suites.sh</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-12-08 (<code>work/ide-supervised-sessions</code> s5): <code>scripts/linux-suites.sh C.UTF-8 scripts/tests/test-session-loop-vscode.sh</code> gives <code>passed=114 failed=2</code> (A28a/b) on <code>main</code>, two runs out of two. The suite passes in GitHub CI, and also in a plain <code>docker run</code> as root, with or without <code>--init</code>. Cause, from a probe: the runner's <code>bash -c</code> ends with <code>su ubuntu …</code>, so bash execs <code>su</code> as PID&nbsp;1, and <code>su</code> does not reap orphans. A28's fake supervisor (<code>sleep</code>, orphaned by <code>$(… &amp; echo $!)</code>) becomes a zombie when killed, and <code>kill -0</code> still succeeds on a zombie. So the driver's <code>sup_gone</code> (<code>scripts/vscode-chat-session.sh</code>) keeps seeing the supervisor as alive and exits at its start timeout instead of with 143 at once. Probe output under <code>su</code>: <code>ppid=1 stat=Z</code>, <code>kill -0 says ALIVE</code>. As root: gone.</p>
+    <p><span class="k">Impact</span> &mdash; The local Linux gate shows a red result that is not a product bug, which hides real failures and trains people to ignore it. The product has the same blind spot only in a container that has no init process.</p>
+    <p><span class="k">Fix</span> &mdash; Add <code>--init</code> to the <code>docker run</code> in <code>scripts/linux-suites.sh</code> so that tini, as PID&nbsp;1, reaps orphans. Then re-run the suite there and see A28 pass. Optional: have <code>sup_gone</code> treat a zombie as gone (<code>ps -o stat=</code> starting with <code>Z</code>).</p>
   </div>
 
   <!-- ========================= DECISIONS ========================= -->
@@ -437,6 +445,7 @@
       <tr><td>2026-12-07</td><td>Added and resolved <strong>M57</strong> (the <code>copilot-vscode</code> Stop hook blocked with stderr + exit 2, which VS Code 1.149 ignores; it now prints the JSON block, P3 of <code>work/ide-supervised-sessions</code>). Scorecard now 10/178/5/0/6.</td></tr>
       <tr><td>2026-12-07</td><td>Feature (<code>work/ide-supervised-sessions</code>, branch <code>deliver/main-s02</code>): supervised chains of VS Code Copilot chats &mdash; <code>scripts/vscode-chat-session.sh</code> (session driver), <code>scripts/hooks/ide-session-hook-lib.sh</code> + prompt-sent wiring, <code>.github/hooks/ide-session.json</code> (opt-in approval + heartbeat), the launcher stages the driver under <code>--emit</code>, the supervisor skips its watchdog for it; documented in <code>docs/context-budget.md</code> ("VS Code chats in a chain"). Added <strong>L131</strong> (live acceptance pending). Scorecard now 11/178/5/0/6.</td></tr>
       <tr><td>2026-12-07</td><td>L127 update: <code>scripts/remote-ide.sh</code> resolves folders with the external <code>env pwd -P</code> (physical path, on-disk case), so serve-web chats run workspace hooks. A wrong-case path made the agent host skip them (<code>work/ide-supervised-sessions</code> P16). <code>scripts/tests/test-remote-ide.sh</code> passes on macOS and in the Linux container. Scorecard unchanged.</td></tr>
+      <tr><td>2026-12-08</td><td>Added <strong>L133</strong>: <code>linux-suites.sh</code> runs <code>su</code> as PID&nbsp;1, which never reaps orphans, so A28&rsquo;s killed fake supervisor stays a zombie and <code>kill -0</code> calls it alive (diagnosed in <code>work/ide-supervised-sessions</code> s5). Scorecard now 12/179/5/0/6.</td></tr>
     </tbody>
   </table>
 

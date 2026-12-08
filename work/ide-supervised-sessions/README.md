@@ -1,6 +1,6 @@
 # ide-supervised-sessions — run supervised session chains in an IDE chat agent (Copilot Chat in VS Code first)
 
-**Status:** PR #86 merged (supervised VS Code chains, local window). Remote-window hook causes found and the `rcode` fix is in PR #87; remote stays unsupported. Next: the user picks from next-session.md options.
+**Status:** Closed 2026-12-08 (s5). Supervised VS Code chains ship for local windows (PR #86, #87); remote windows unsupported. Dev Container hooks bug filed upstream as microsoft/vscode#352656. Untested: L3–L9, Linux desktop, WSL, SSH.
 Created by: `work/context-decay` (closed s23) — the user's next focus after the context-budget work
 Governing skill(s): `grill-with-docs` for scope; `tdd` for any build.
 
