@@ -675,7 +675,9 @@ the `preToolUse` hook in `.github/hooks/ide-session.json`
 only — that chat then runs any tool without asking, the same class of risk as an
 unattended CLI session. Other chats are untouched, and no VS Code User setting is
 changed. The same hook touches `bound.json` on every tool call, so a busy chat is
-never read as idle.
+never read as idle. The opt-in is a convenience switch, not a security boundary: any
+chat can edit `context-budget.env` (and `.github/hooks/`) without a prompt in
+VS Code 1.149, so review changes to that line.
 
 **Setup.** `code` on PATH (macOS: "Shell Command: Install 'code' command in
 PATH"); this folder open and trusted in a **local** VS Code window, left open;
