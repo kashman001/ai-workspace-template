@@ -227,7 +227,7 @@ Rules for keeping the LLM context window healthy across long sessions:
 
 Every always-on tool and doc taxes every session; load capabilities on demand.
 **CLI-first**: a CLI on `PATH` (`gh`, `graphify`) beats an MCP server.
-`.mcp.json` carries only the core set; heavier servers load per session from
+The core `.mcp.json` wires no server; MCP servers load per session from
 `mcp-fragments/`; tool-heavy work can go to a narrowed child agent where the
 runtime has one (Claude Code: `.claude/agents/`).
 Detail and per-runtime commands: `docs/mcp-setup.md`, `mcp-fragments/README.md`.
@@ -267,8 +267,8 @@ reference: `docs/context-budget.md`.
 
 ## graphify
 
-Optional knowledge-graph tool; setup, placement, and removal:
-`docs/recommended-tooling.md` §5. Once `graphify-out/graph.json` exists,
+Optional knowledge-graph CLI (its MCP server is a fragment); setup, placement,
+and removal: `docs/recommended-tooling.md` §5. Once `graphify-out/graph.json` exists,
 answer codebase questions with `graphify query "<question>"` first
 (`graphify path` / `graphify explain` for relationships and concepts) before
 raw grep, and run `graphify update .` after modifying code.

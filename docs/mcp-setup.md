@@ -7,10 +7,12 @@ See: docs/workspace-structure.md → "IDE and Agent Configuration"
 
 # MCP Setup
 
-This workspace pre-stages two MCP server patterns:
+This workspace pre-stages two MCP servers, both opt-in fragments; the core
+set wires none:
 
-- **graphify MCP** (core — wired by default) — stdio server for querying a
-  generated code graph.
+- **graphify MCP** (opt-in fragment) — stdio server for querying a
+  generated code graph. The `graphify` CLI covers the same queries without
+  MCP, so most sessions need no server.
 - **YouTube transcript MCP** (opt-in fragment) — workspace-local stdio server
   backed by `scripts/mcp/youtube-transcript.sh`, Python 3, and `yt-dlp`; no
   credentials.
@@ -31,11 +33,11 @@ needing a capability finds it in the fragment table
 (`mcp-fragments/README.md`) and brings it in for the session at hand:
 
 - **Core** (`.mcp.json`, template at `.mcp.json.example`): only the
-  always-useful, cheap set — currently **graphify** (10 tools). Copy the
-  example to `.mcp.json` (gitignored) for runtimes that read a project-level
-  `.mcp.json`.
+  always-useful, cheap set — currently **empty**, since graphify and GitHub
+  both ride CLIs. Copy the example to `.mcp.json` (gitignored) for runtimes
+  that read a project-level `.mcp.json`.
 - **Fragments** (`mcp-fragments/*.json`): task-specific servers — currently
-  **youtube-transcript** — loaded per session when the task needs them. Each
+  **graphify** and **youtube-transcript** — loaded per session when the task needs them. Each
   fragment is a complete `mcpServers` config; loading recipes per runtime are
   in `mcp-fragments/README.md`. Quick version:
   - Claude Code: `claude --mcp-config mcp-fragments/youtube-transcript.json`
@@ -58,7 +60,7 @@ needing a capability finds it in the fragment table
     `run:` line the launcher prints and add
     `--mcp-config mcp-fragments/<name>.json` (`mcp-fragments/README.md`).
 - **CLI-first:** capabilities ride CLIs wherever one exists — `gh` for GitHub
-  (the only GitHub path). A fragment is only for structured MCP tools a CLI
+  (the only GitHub path), `graphify` for the code graph. A fragment is only for structured MCP tools a CLI
   can't match. (The YouTube transcript server is a stdio MCP server with no
   CLI mode, which is why it ships as a fragment.)
 - **No CLI? Wrap it.** When a capability exists only as an MCP server or an
@@ -69,8 +71,10 @@ needing a capability finds it in the fragment table
 > **Migrating an existing setup?** If your `.mcp.json` predates the split,
 > remove its `github` and `youtube-transcript` entries (github was removed
 > from the workspace entirely on 2026-08-07 — use `gh`; youtube-transcript
-> moved to `mcp-fragments/`), and make sure `enabledMcpjsonServers` in
-> `.claude/settings.local.json` includes `"graphify"`. Likewise avoid
+> moved to `mcp-fragments/`). graphify moved to `mcp-fragments/graphify.json`
+> too: keep its entry only if you want the MCP tools in every session (and
+> then list `"graphify"` in `enabledMcpjsonServers` in
+> `.claude/settings.local.json`); otherwise drop it and use the CLI. Likewise avoid
 > installing a GitHub MCP *plugin* — it re-creates the always-on surface
 > this split removes (see `docs/recommended-tooling.md` §2).
 
@@ -106,7 +110,7 @@ printf '%s\n' \
 
 ### Claude Code — configured
 Reads the project-level `.mcp.json` (created here, gitignored), which carries
-the core set (graphify). Load fragments per session with
+the core set (empty by default). Load fragments per session with
 `--mcp-config mcp-fragments/<name>.json`. Claude Code defers
 MCP tool schemas (loaded via tool search on first use), so wired servers cost
 little until actually used. Verify:
@@ -158,10 +162,11 @@ caveat as Codex above) — add per task, remove after. GitHub work uses the
 ### graphify — code knowledge graph (optional)
 
 The `graphify-mcp` stdio server (from `uv tool install "graphifyy[mcp]"`) serves a repo's
-`graphify-out/graph.json` as MCP query tools. It's pre-staged in `.mcp.json.example`
-and `.vscode/mcp.json.example` under their respective server keys
-(`mcpServers` vs `servers`), so MCP-capable runtimes (Claude Code, VS Code) pick it
-up once you copy the example to the live file.
+`graphify-out/graph.json` as MCP query tools. The `graphify` CLI answers the same
+queries without MCP (`CONTEXT.md` → "graphify"), so the server is an opt-in fragment,
+`mcp-fragments/graphify.json`: Claude Code loads it with
+`--mcp-config mcp-fragments/graphify.json`, or merge its entry into `.mcp.json`
+for every session. `.vscode/mcp.json.example` still pre-stages it under `servers`.
 
 - **Single-repo:** default args (`[]`) serve `graphify-out/graph.json` in the cwd.
 - **Multi-repo:** set `"args": ["repos/<name>/graphify-out/graph.json"]` per repo.
