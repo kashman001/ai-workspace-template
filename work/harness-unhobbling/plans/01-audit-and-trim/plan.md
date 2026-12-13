@@ -53,11 +53,11 @@ Wave 1 is research in parallel (the user runs the audits, agents do the manual p
 | 5 | 21-g9-mcp-config | work | standard | done |
 | 5 | 22-gv-upstream-drafts | work | standard | done |
 | 5 | 23-drift-check | work | standard | done |
-| 5 | 24-reconcile-w5 | reconcile | frontier | todo |
+| 5 | 24-reconcile-w5 | reconcile | frontier | done |
 | 6 | 25-file-upstream | hitl | frontier | todo |
 | 6 | 26-docs-accuracy | work | standard | todo |
 | 6 | 27-reconcile-w6 | reconcile | frontier | todo |
 | 7 | 28-review | work | standard | todo |
 | 7 | 29-reconcile-w7 | reconcile | frontier | todo |
-Frontier: 24-reconcile-w5. Remaining: 6 of 29. Sessions used: 3.
+Frontier: 25-file-upstream, 26-docs-accuracy. Remaining: 5 of 29. Sessions used: 4.
 <!-- plan:end board -->

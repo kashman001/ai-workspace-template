@@ -1,11 +1,11 @@
 ---
 id: 26-docs-accuracy
 title: Docs-accuracy pass: every doc touching a changed behaviour matches the final state
-status: todo
+status: doing
 kind: work
 wave: 6
 blocked_by: [24-reconcile-w5]
-sessions: []
+sessions: [6]
 ---
 
 ## Goal
@@ -32,3 +32,4 @@ From G9 (PR #103): `docs/template-usage.md:107` "core server set only (graphify)
 - [ ] One PR open against `main`, `Decision:` trailer, URL in the Log
 
 ## Log
+- s6 · started, tier standard

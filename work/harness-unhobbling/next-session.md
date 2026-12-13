@@ -4,14 +4,14 @@
 
 ## Mission
 
-Apply Anthropic's "Unhobbling agent harnesses" guidance and the drift lesson to this template for every runtime. Fix waves 3–5 are landed (PRs #92–#104 merged). What's left: reconcile wave 5 (plus one G9 follow-up PR), the docs-accuracy pass, the user's upstream filing, and the closing review.
+Apply Anthropic's "Unhobbling agent harnesses" guidance and the drift lesson to this template for every runtime. Fix waves 3–5 are landed (PRs #92–#105 merged). What's left: the docs-accuracy pass, the user's upstream filing, and the closing review.
 
 ## >>> START HERE <<< — First actions
 
 1. `scripts/context-budget.sh register --project harness-unhobbling`
 2. `scripts/inbox.sh list --project harness-unhobbling`; handle every pending entry before the rest of START HERE. A pending `steer` overrides this list.
-3. `24-reconcile-w5` is **doing** (session 6). Everything is done except the merge: the G9 follow-up PR #105 passed CI (run-checks, secret-scan), and #103/#104 are merged. If #105 is still open (`gh pr view 105 --json state`), it needs the user's merge: the session-6 agent's `gh pr merge 105 --merge` was refused by the auto-mode classifier. Once it is merged, tick node 24's three Acceptance boxes, log the merge, then `scripts/plan.sh check`, `scripts/plan.sh done 24-reconcile-w5 --project=harness-unhobbling`, `scripts/plan.sh sync --project=harness-unhobbling`.
-4. Then wave 6: `25-file-upstream` is the user's step (they file from `upstream-reports.md`; ask in the launcher, don't block on it). Dispatch `26-docs-accuracy` (its Goal lists every stale doc from waves 3–5).
+3. Wave 5 is closed (24 done; PRs #103–#105 merged). `26-docs-accuracy` is **doing**: session 6 dispatched it to a subagent on branch `fix/hu-docs-accuracy`. If its Log has no PR URL, check `gh pr list --head fix/hu-docs-accuracy`; verify the PR diff, then log it on the node. Its Goal says the user merges that PR.
+4. **Question for the user (node 25, hitl):** file the upstream drafts in `work/harness-unhobbling/upstream-reports.md` (the ones marked "File? yes": F94, F103, F110, F111, F115, F118, F121, F122), or tell the agent which to file with `gh issue create`, one approval per repo. Answer with `scripts/plan.sh done 25-file-upstream --by human --project=harness-unhobbling`, or `drop` with a reason. Don't block on it; `27-reconcile-w6` needs it.
 5. If the session hits WARN, roll over without asking: `ROLLOVER_RELAUNCH=auto` is set in this item's `context-budget.env` (user's standing instruction).
 
 ## Constraints already decided (do not re-litigate)
@@ -32,8 +32,8 @@ Apply Anthropic's "Unhobbling agent harnesses" guidance and the drift lesson to 
 ## Position
 
 <!-- plan:begin position -->
-Position: plan 01-audit-and-trim, open, wave 5 of 7, done 23/29, doing 0, todo 6, blocked 0, dropped 0, sessions 3.
-Frontier: 24-reconcile-w5. Remaining: 6 of 29 — wave 5: 24-reconcile-w5 todo.
+Position: plan 01-audit-and-trim, open, wave 6 of 7, done 24/29, doing 0, todo 5, blocked 0, dropped 0, sessions 4.
+Frontier: 25-file-upstream, 26-docs-accuracy. Remaining: 5 of 29 — wave 6: 25-file-upstream todo, 26-docs-accuracy todo, 27-reconcile-w6 todo.
 <!-- plan:end position -->
 
 ## Read these, in order

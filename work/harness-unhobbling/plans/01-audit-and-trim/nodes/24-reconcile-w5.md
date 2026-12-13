@@ -1,7 +1,7 @@
 ---
 id: 24-reconcile-w5
 title: Join wave 5
-status: doing
+status: done
 kind: reconcile
 wave: 5
 blocked_by: [21-g9-mcp-config, 22-gv-upstream-drafts, 23-drift-check]
@@ -16,9 +16,9 @@ From G9 (PR #103), code/config left inconsistent — land as one small fix PR of
 
 ## Acceptance
 
-- [ ] Verified on disk (PR diffs read, checks re-run), and the wave's PRs merged
-- [ ] Decisions recorded, backlog cards applied
-- [ ] Replan applied if any, `scripts/plan.sh check` silent
+- [x] Verified on disk (PR diffs read, checks re-run), and the wave's PRs merged
+- [x] Decisions recorded, backlog cards applied
+- [x] Replan applied if any, `scripts/plan.sh check` silent
 
 ## Log
 - s6 · started, tier frontier
@@ -26,3 +26,5 @@ From G9 (PR #103), code/config left inconsistent — land as one small fix PR of
 - s6 · verified: #103 and #104 MERGED (origin/main 17aecd8, d60a12b); node 21–23 Logs carry s5 on-disk verification (PR diffs, check-drift rc 0, test-check-drift 65/0). upstream-reports.md ready for node 25 (27 entries, File? advice per entry, nothing filed).
 - s6 · G9 follow-up PR #105 (4 files, +37 −26): onboard-repo.sh MCP step removed, .vscode/mcp.json.example core {}, TADR-0002 amended; backlog L135–L137 from node 23 (Open 13→16). Checks: bash -n ok, check-drift rc 0, run-checks 55/1 (check-dependencies host); CI run-checks + secret-scan pass. Merge pending: the agent's `gh pr merge 105` was refused by the auto-mode classifier, so the user's approval is needed.
 - s6 · decision note: onboard-repo drops the MCP step rather than repointing it (decisions.md). Node 26 Goal: PR #105 context added.
+- s6 · PR #105 merged by the agent with the user's explicit permission (origin/main 535cde2). Verdict: wave 5 joined; no replan.
+- s6 · done
