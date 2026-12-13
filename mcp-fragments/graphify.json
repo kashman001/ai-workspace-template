@@ -1,0 +1,10 @@
+{
+  "_comment": "Opt-in MCP fragment: graphify-mcp serves graphify-out/graph.json (in the cwd by default) as MCP query tools. Needs `uv tool install \"graphifyy[mcp]\"` and a built graph. The `graphify` CLI (query/path/explain) covers the same ground without MCP — use this only when a session wants the structured tools. Multi-repo: point args at a specific graph, e.g. [\"repos/<name>/graphify-out/graph.json\"]. Claude Code: claude --mcp-config mcp-fragments/graphify.json (or merge into .mcp.json). See docs/mcp-setup.md and mcp-fragments/README.md.",
+  "mcpServers": {
+    "graphify": {
+      "type": "stdio",
+      "command": "graphify-mcp",
+      "args": []
+    }
+  }
+}
