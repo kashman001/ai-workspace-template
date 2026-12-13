@@ -30,9 +30,9 @@ directly; this pipeline costs roughly five to eight agents per subject.
 
 You are the orchestrator. Your context is the binding constraint on the
 whole wave — not the agent count, not the token spend. Every agent reports
-to a **file** and returns **at most ~12 lines**; you read the returns and
-rule on them. Pull a full record into chat and the wave ends early with
-subjects unfinished.
+to a **file** and returns **at most ~12 lines** (15 for a pass lead, which
+reports more fields); you read the returns and rule on them. Pull a full
+record into chat and the wave ends early with subjects unfinished.
 
 Three rules hold for the entire run:
 

@@ -27,11 +27,11 @@ single-repo workspace, else `repos/<name>/`).
 
 ## Steps
 
-**Measured checkpoint (mandatory, after each step below and between repos):** run
-`scripts/context-budget.sh record --label "onboard-repo: <repo> step <n> done"` and act on
-the exit code: `1` (WARN) — finish the current step's bookkeeping, then run
-`skills/session-rollover/SKILL.md`; `2` (STOP) — flush state and hand off immediately.
-Never start onboarding another repo in WARN/STOP state.
+**Measured checkpoint (once per repo, after step 8):** run
+`scripts/context-budget.sh record --label "onboard-repo: <repo> done"` — the ledger label,
+and the only budget signal in a runtime where no hook has spoken — and act on the exit
+code: `1` (WARN) — run `skills/session-rollover/SKILL.md` before the next repo; `2` (STOP)
+— flush state and hand off immediately. Start the next repo only from an OK record.
 
 Do these in order, concisely (reference artifacts by path — don't duplicate code):
 

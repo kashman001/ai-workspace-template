@@ -79,8 +79,9 @@ DEFAULT_AUDIT_ROOT = Path(".claude/rlm_runs")
 DEFAULT_MAX_OUTPUT_CHARS = 8000
 
 # Sub-LM defaults. Override per-call or via environment.
-#   RLM_SUB_MODEL   : model alias for llm_query leaf calls (default: haiku -- cheap,
-#                     200K-token window, strong at extraction/classification).
+#   RLM_SUB_MODEL   : model alias for llm_query leaf calls (default: haiku -- the
+#                     installed Claude Code's current Haiku alias; cheap, strong at
+#                     extraction/classification).
 #   RLM_MAX_WORKERS : parallel sub-LM calls for llm_query_map (default: 8).
 #   RLM_DEPTH       : current recursion depth (managed automatically; 0 at the root).
 #   RLM_MAX_DEPTH   : max recursion depth for rlm_query (default: 1). At the limit,

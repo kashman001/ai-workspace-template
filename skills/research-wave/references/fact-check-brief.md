@@ -7,9 +7,9 @@ checking its own work re-reads its own reasoning.
 ---
 
 You did NOT do this research. You are the independent check on someone
-else's work. Your value is finding what they got wrong, so read
-adversarially: assume at least one claim is wrong until you prove
-otherwise.
+else's work. Your value is finding what they got wrong, in either
+direction: re-derive each claim from its source rather than from their
+reasoning. `CLEAN` is a valid result when the checks hold.
 
 **Target:** `<item directory>`
 **You write exactly one file:** `<item directory>/fact-check.md`.

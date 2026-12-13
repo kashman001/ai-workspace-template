@@ -68,12 +68,13 @@ Find what is reachable here: `docs/service-access.md` (and `.service-access.loca
 
 If the target looks defensive (null checks, retries, timeouts, rate limits, feature flags, OOM handling), search every source for an incident or postmortem near the commit dates.
 
-Where the runtime has subagents, give each reachable source its own subagent, run them in parallel, and brief each tightly: the code anchor, the user's question, the one source it owns, and the instruction to return cited findings, including what it searched and found nothing for. Without subagents, work source by source yourself with the same brief.
+Work small sources yourself. A source is worth its own subagent when its result set is large (a long PR thread, months of chat, a busy error tracker) and it can be searched independently of the others; launch those in parallel and brief each tightly: the code anchor, the user's question, the one source it owns, and the instruction to return cited findings, including what it searched and found nothing for. How many subagents, if any, is your call.
 
-Default to the full sweep: a complete coverage map beats a minimal one. Skip a source only with a written reason that goes into Sources Consulted:
+For a regression, a postmortem, or defensive code, sweep every reachable source: a complete coverage map beats a minimal one. For a plain design-rationale question, stop once the answer stands at Direct or Supported (`references/epistemics.md`) and list the sources left unsearched. Skip a source only with a written reason that goes into Sources Consulted:
 
 - **Not reachable** here: a gap, not a choice ("Team chat: no access configured; the conversational record was not searched").
 - **Provably irrelevant**, not just probably ("Error tracking: target is a build-time script with no runtime path").
+- **Answer already settled** (design-rationale questions only): "Team chat: not searched; the PR review states the reason directly".
 
 A null result is a finding. Record what you searched for and where.
 
