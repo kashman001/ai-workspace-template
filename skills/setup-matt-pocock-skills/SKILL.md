@@ -7,8 +7,9 @@ disable-model-invocation: true
 <!--
 Vendored from github.com/mattpocock/skills — skills/engineering/setup-matt-pocock-skills/
 at commit 70c7fbb (2026-11-27). Upstream content (MIT — see
-skills/vendored-skills.md); keep this directory unmodified so refreshes
-stay a clean re-copy: scripts/sync-vendored-skills.sh.
+skills/vendored-skills.md) plus skills/setup-matt-pocock-skills/workspace.patch, which
+scripts/sync-vendored-skills.sh re-applies at every refresh. Change the
+patch, not this file.
 -->
 
 # Setup Matt Pocock's Skills
@@ -30,8 +31,9 @@ Look at the current repo to understand its starting state. Read whatever exists;
 - `git remote -v` and `.git/config`: is this a GitHub repo? Which one?
 - `AGENTS.md` and `CLAUDE.md` at the repo root: does either exist? Is there already an `## Agent skills` section in either?
 - `GLOSSARY.md` and `GLOSSARY-MAP.md` at the repo root, and the legacy `CONTEXT.md` / `CONTEXT-MAP.md`. If a legacy file exists, offer to `git mv` it to its `GLOSSARY` name and rewrite those names in `docs/agents/domain.md`.
+  - In this workspace `CONTEXT.md` is not a legacy glossary: it is the master agent context file, and `CLAUDE.md`, `AGENTS.md` and `GEMINI.md` are symlinks to it. Never offer to move or rename it; the glossary is `GLOSSARY.md`.
 - `docs/adr/` and any `src/*/docs/adr/` directories
-- `docs/agents/`: does this skill's prior output already exist?
+- `docs/agents/`: does this skill's prior output already exist? If it does, it wins: show it and update it in place rather than re-seeding it from the templates.
 - `.scratch/`: a sign that a local-markdown issue tracker convention is already in use
 - Is the `triage` skill installed? (a `triage` skill folder alongside this one, or `triage` in your available skills.) This decides whether Section B runs at all.
 - Monorepo signals: a `pnpm-workspace.yaml`, a `workspaces` field in `package.json`, or a populated `packages/*` with its own `src/`. These are present only in a genuinely large multi-package repo; their absence means single-context, which is almost every repo.
@@ -82,6 +84,7 @@ Let them edit before writing.
 
 **Pick the file to edit:**
 
+- If `CLAUDE.md` or `AGENTS.md` is a symlink, edit the file it points to (in this workspace, `CONTEXT.md`), never the symlink path: write tools refuse to write through a symlink.
 - If `CLAUDE.md` exists, edit it.
 - Else if `AGENTS.md` exists, edit it.
 - If neither exists, ask the user which one to create; don't pick for them.
