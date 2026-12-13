@@ -5,11 +5,12 @@
 #          no live key and no network: a stub HTTP server (fixtures under
 #          scripts/tests/fixtures/jev/) records what the CLI sends and replies
 #          with a recorded response; a fake `security`/`secret-tool` on PATH
-#          stands in for a keychain with no entry. Asserts stdout, stderr,
-#          exit code, and the bytes the stub received — never the real
-#          keychain. T8+ drive the `rlm` REPL's classify() helper through the
-#          real REPL (skills/rlm/scripts/rlm_repl.py exec) against the same
-#          stub, with a fake `claude` on PATH standing in for the leaf.
+#          stands in for a keychain with no entry (read via scripts/secret.sh).
+#          Asserts stdout, stderr, exit code, and the bytes the stub
+#          received — never the real keychain. T8+ drive the `rlm` REPL's
+#          classify() helper through the real REPL
+#          (skills/rlm/scripts/rlm_repl.py exec) against the same stub, with
+#          a fake `claude` on PATH standing in for the leaf.
 #          T15+ widen the CLI to Score and Noul, the S7 refusals, and --help.
 #          T20 proves the JEV_DISABLED off switch (ticket 07).
 #          T21+ drive the score() and check() helpers (ticket 09).
@@ -84,6 +85,10 @@ requests() { [ -f "$TMP/requests.jsonl" ] && wc -l < "$TMP/requests.jsonl" | tr 
 
 # A keychain with no entry: fake `security` (macOS) and `secret-tool` (Linux)
 # first on PATH, both failing the way the real tools do without an item.
+# jev.sh reads the key through scripts/secret.sh; pin its macOS backend so the
+# fake `security` is the store on every OS (the backends themselves are
+# covered by test-secret.sh).
+export SECRET_BACKEND=macos
 FAKE="$TMP/fake-bin"; mkdir -p "$FAKE"
 printf '#!/bin/sh\necho "security: SecKeychainSearchCopyNext: The specified item could not be found in the keychain." >&2\nexit 44\n' > "$FAKE/security"
 printf '#!/bin/sh\nexit 1\n' > "$FAKE/secret-tool"
@@ -139,6 +144,10 @@ assert_absent "T4c: the key is not on stdout" "$out" "$KEY"
 assert_absent "T4d: the key is not on stderr" "$(cat "$TMP/t4.err")" "$KEY"
 assert_eq "T4e: the override wins over the keychain" \
   "$(printf '%s' "$REQ" | JEV_ENDPOINT="$ENDPOINT" JEV_API_KEY="env-key" PATH="$FAKE:$PATH" "$JEV" >/dev/null 2>&1; tail -1 "$TMP/requests.jsonl" | jq -r '.headers.Authorization')" "Bearer env-key"
+printf '#!/bin/sh\n[ "$1" = lookup ] && [ "$3" = jev-api-key ] && { echo "linux-key"; exit 0; }\nexit 1\n' > "$FAKE/secret-tool"
+assert_eq "T4f: on the Linux store, the key comes through secret.sh's secret-tool lookup" \
+  "$(printf '%s' "$REQ" | env -u JEV_API_KEY SECRET_BACKEND=linux JEV_ENDPOINT="$ENDPOINT" PATH="$FAKE:$PATH" "$JEV" >/dev/null 2>&1; tail -1 "$TMP/requests.jsonl" | jq -r '.headers.Authorization')" "Bearer linux-key"
+printf '#!/bin/sh\nexit 1\n' > "$FAKE/secret-tool"
 
 echo "T5: usage — a bad body or an unknown flag exits 2 before any request"
 before="$(requests)"
