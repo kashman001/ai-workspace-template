@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # File: scripts/onboard-repo.sh
 # Purpose: Thin, idempotent mechanical half of repo onboarding — scaffold the
-#          registry entry, stamp the repo-context doc templates with provenance, and (on --refresh) update the graph.
+#          registry entry, stamp the repo-context doc templates with
+#          provenance, and (on --refresh) update the graph.
 #          Judgement-heavy derivation of the docs is done by the agent following
 #          skills/onboard-repo/SKILL.md. Never fails onboarding just because
 #          graphify is absent; signals availability via a Status: line.

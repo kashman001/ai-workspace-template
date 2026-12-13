@@ -1018,7 +1018,8 @@ no longer contain their `TODO` fill-in markers.
   5. The two sections named in
      [Recommended `CONTEXT.md` Sections](#recommended-contextmd-sections)
      ("Agent Coding Principles" and "Agent Context Discipline"), copied
-     verbatim from this template's `CONTEXT.md`.
+     verbatim from this template's `CONTEXT.md` (with no clone, read it on the
+     template repository's web page).
      This ensures day-1 agents in the new workspace have real behavioral
      guidance instead of an empty file.
 - **Do not fabricate content** for repo context docs or skills beyond the

@@ -166,7 +166,7 @@ floork=$(grep -o -E '\*\*Session floor — about [0-9]+K' docs/context-budget.md
 figs=$(while read -r f; do
   [ -n "$f" ] || continue
   if [ -n "$warnk" ] && [ -n "$stopk" ]; then
-    grep -n -o -E '(WARN|STOP) (at |\(≥?|≥ ?)?~?[0-9]{2,4}K' "$f" |
+    grep -n -o -E '(WARN|STOP) (at |\(≥|\(|≥ ?)?~?[0-9]{2,4}K' "$f" |
     while IFS=: read -r ln m; do
       k=$(grep -o -E '[0-9]+K$' <<< "$m"); k="${k%K}"
       case "$m" in (*WARN*) want="$warnk" w=WARN ;; (*) want="$stopk" w=STOP ;; esac
