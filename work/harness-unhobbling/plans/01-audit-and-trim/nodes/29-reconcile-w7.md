@@ -1,11 +1,11 @@
 ---
 id: 29-reconcile-w7
 title: Join wave 7 (close the plan)
-status: todo
+status: doing
 kind: reconcile
 wave: 7
 blocked_by: [28-review]
-sessions: []
+sessions: [7]
 ---
 
 ## Goal
@@ -19,3 +19,4 @@ Join wave 7 and close the plan: verify the review node on disk, record decisions
 - [ ] Plan closed, `scripts/plan.sh check` silent
 
 ## Log
+- s7 · started, tier frontier

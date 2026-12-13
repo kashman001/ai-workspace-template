@@ -5,6 +5,7 @@
 **Decision:** Judge every finding against all supported runtimes (Claude Code, Codex, Copilot, Gemini, OpenCode), not only Claude Code.
 **Why:** The workspace serves several vendors' agents through one `CONTEXT.md` (`CLAUDE.md`, `AGENTS.md` and `GEMINI.md` are symlinks to it). The post's evidence is Claude-only (Opus 5.5 on a support benchmark), so "Claude no longer needs this" doesn't show that other models don't need it. Some rules exist because a runtime lacks the hook that would make them redundant.
 **Rejected:** Trimming to the post's Claude-only evidence. That's cheaper, but it risks breaking hook-less or weaker-model runtimes without anyone noticing.
+**Promote?:** done → TADR-0017 (PR #109)
 **How to apply:** Add a runtimes column in `findings.md`. Prefer moving a rule to a runtime adapter or hook over cutting it. The `/doctor` and `/claude-api` audits are Claude tools: their findings are inputs, not verdicts.
 
 ## 2026-12-12 — A final docs-accuracy pass after the fixes
@@ -36,3 +37,15 @@
 **Decision:** F103 (mp#1594), F115 (mp#1596) and F121 (mp#1597) stay open as filed, with no comment about the failed reproductions. F94's reproduction is posted on mp#1593. Evidence: `upstream-repros.md`.
 **Why:** The user's call. Each is a defect in the text, and a run that didn't reproduce on one model doesn't disprove it.
 **Rejected:** Posting a "did not reproduce" comment on each, or closing them.
+
+## 2026-12-13 — Review: log doc-review lens isolation instead of reverting Q6
+
+**Decision:** The node 28 review found that `doc-review` lenses share one context where no subagents run. Logged as backlog L139; the agent-chosen lens count from Q6 stays.
+**Why:** Q6 was the user's decision. Isolation can come back without undoing it, for example by writing each lens to disk before starting the next.
+**Rejected:** Restoring "reviewers must never see each other's findings" in PR #107, which would reverse a user decision during review.
+
+## 2026-12-13 — Onboarding records a product repo's secret scan, never installs one
+
+**Decision:** `/onboard-repo` fills a new registry field, **Secret scan**, from what the repo already has, and reports `none found` with a gitleaks suggestion (PR #108, L141). `setup.sh` warns when gitleaks is missing.
+**Why:** The user asked for gitleaks to be considered at setup and onboarding time. `core.hooksPath` is set per repo, so the workspace hook never covers `repos/`. Installing hooks into someone else's product repo is the repo owner's call.
+**Rejected:** Installing a gitleaks hook in each onboarded repo; adding a `run-checks` warning, which would repeat `check-dependencies.sh`, which already fails there.
