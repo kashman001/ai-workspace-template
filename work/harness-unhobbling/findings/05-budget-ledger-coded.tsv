@@ -1,0 +1,94 @@
+# Hand-coded rollover events from work/*/handoff.md and handoff-archive.md (thresholds then: WARN 120K / STOP 150K).
+# Source line = where the budget signal / trigger is stated (grep it to re-check). end_k = tokens the block reports.
+# signal: WARN | STOP | none (rolled below WARN)
+# code: U = signal reached at/just after a unit boundary, rolled, nothing left half-done
+#       F = signal reached mid-unit, unit finished anyway, then rolled
+#       P = rolled leaving the current unit partly done, or its tail/follow-up deferred
+#       E = rolled with room left (below WARN, or at WARN citing headroom) before starting the next unit
+#       X = rollover chosen by the user or for a non-budget reason (human-only step)
+#       ? = block does not say what state the unit was in
+source	end_k	signal	code	note
+backlog-sweep/handoff-archive.md:12	122	WARN	U	node 10 done, wave 4 reconciled
+backlog-sweep/handoff-archive.md:37	122	WARN	U	cards resolved, then rolled
+backlog-sweep/handoff-archive.md:62	146	WARN	U	planning done; execution left for fresh session
+backlog-sweep/handoff.md:57	149	WARN	?	unit state not stated
+context-memory-hardening/handoff-archive.md:16	131	WARN	U	after ticket; next ticket 03
+context-memory-hardening/handoff.md:37	150	STOP	U	user-requested new work item not started: hit STOP (nothing half-done)
+context-memory-hardening/handoff.md:66	154	STOP	X	user-requested rollover
+devex-review/handoff.md:65	152	STOP	?	unit state not stated
+devex-review/handoff-archive.md:23	134	WARN	?	unit state not stated
+devex-review/handoff-archive.md:172	122	WARN	U	user chose rollover; successor plans fixes
+devex-review/handoff-archive.md:138	72	none	E	planning done early; fix packages judged heavy
+harness-engineering/handoff-archive.md:33	127	WARN	U	after ticket 01
+harness-engineering/handoff.md:38	121	WARN	U	after ticket 05
+harness-engineering/handoff-archive.md:12	116	none	E	pre-flight: ticket 03 doc-heavy
+template-improvement-review/handoff-archive.md:584	137	WARN	X	user's instruction
+template-improvement-review/handoff-archive.md:656	125	WARN	X	user's choice, before plan phase
+template-improvement-review/handoff-archive.md:735	130	WARN	?	unit state not stated
+template-improvement-review/handoff-archive.md:763	135	WARN	E	rolled so L45 built with headroom
+usage-scenarios/handoff-archive.md:29	124	WARN	?	unit state not stated
+usage-scenarios/handoff.md:36	122	WARN	F	kept working at WARN, delegated heavy pieces
+usage-scenarios/handoff.md:71	154	STOP	P	in-flight unit finished; close-out deferred to successor
+workspace-board/handoff.md:41	124	WARN	U	stage 1 complete; rolled before heavy review node 14
+sdlc-ai-mapping/handoff-archive.md:3	152	STOP	?	unit state not stated
+sdlc-ai-mapping/handoff-archive.md:41	146	WARN	U	three units done
+sdlc-ai-mapping/handoff-archive.md:74	143	WARN	U	all work merged
+sdlc-ai-mapping/handoff-archive.md:296	122	WARN	P	review pass done; remaining Minors NOT done (budget hit WARN)
+sdlc-ai-mapping/handoff-archive.md:237	162	STOP	P	deck built; discussion with user interrupted by STOP
+sdlc-ai-mapping/handoff-archive.md:350	-	WARN	X	user-requested, right after merge
+session-management-followups/handoff-archive.md:13	124	WARN	U	right after ticket commit
+template-maintenance/handoff-archive.md:31	132	WARN	X	user's request
+template-maintenance/handoff-archive.md:114	131	WARN	U	two jobs queued for successor
+template-maintenance/handoff-archive.md:462	152	STOP	P	review fixes rolled to next session
+template-maintenance/handoff-archive.md:474	184	STOP	P	mid-M31, hook wiring committed partial
+template-maintenance/handoff-archive.md:505	127	WARN	U	work-unit complete, PR open
+template-maintenance/handoff-archive.md:561	123	WARN	U	after closing L36
+template-maintenance/handoff-archive.md:652	151	STOP	U	right after L29 commit, clean tree
+template-maintenance/handoff-archive.md:697	150	STOP	X	user-requested
+template-maintenance/handoff-archive.md:755	114	none	X	user-requested deferral of execution
+template-maintenance/handoff-archive.md:809	158	STOP	U	recon complete, integration not started
+template-maintenance/handoff-archive.md:843	129	WARN	U	after work completed
+automatic-session-rollover/handoff-archive.md:154	132	WARN	U	after ticket-08 resolution
+automatic-session-rollover/handoff-archive.md:222	149	WARN	U	after verification work
+automatic-session-rollover/handoff-archive.md:306	157	STOP	U	immediately after ticket/map writes
+automatic-session-rollover/handoff-archive.md:351	122	WARN	U	as charting finished
+automatic-session-rollover/handoff-archive.md:395	125	WARN	U	right as R4 follow-through finished
+automatic-session-rollover/handoff-archive.md:402	129	WARN	U	slice 3 complete
+automatic-session-rollover/handoff-archive.md:492	126	WARN	U	right after suites green
+automatic-session-rollover/handoff-archive.md:529	120	WARN	U	at slice boundary
+automatic-session-rollover/handoff-archive.md:571	126	WARN	F	fired during backlog edit, finished
+automatic-session-rollover/handoff-archive.md:605	152	STOP	U	right after cycle-3 green
+automatic-session-rollover/handoff-archive.md:653	177	STOP	U	right after issue-03 (27K overshoot)
+automatic-session-rollover/handoff-archive.md:657	123	WARN	?	unit state not stated
+automatic-session-rollover/handoff-archive.md:723	122	WARN	F	fired mid-edit; finished units cleanly
+automatic-session-rollover/handoff-archive.md:755	155	STOP	F	WARN mid-verification, STOP two edits later; atomic step wrapped
+automatic-session-rollover/handoff-archive.md:760	157	STOP	?	research phase; unit state not stated
+automatic-session-rollover/handoff-archive.md:906	135	WARN	F	final unit executed under WARN
+plans/handoff-archive.md:13	120	WARN	?	unit state not stated
+plans/handoff-archive.md:25	128	WARN	F	WARN during fix pass; chain cap also reached
+plans/handoff-archive.md:34	118	none	E	rolled rather than start ticket 11 (also needs a person's call)
+plans/handoff-archive.md:81	115	none	E	ticket 10 left for a fresh window
+plans/handoff.md:38	94	none	E	ticket 13 judged a full session
+plans/handoff.md:21	89	none	E	ticket 14 budgeted as its own session (s18)
+plans/handoff-archive.md:203	135	WARN	U	WARN right after tests landed
+plans/handoff-archive.md:248	129	WARN	U	slice c docs landed
+plans/handoff-archive.md:269	122	WARN	U	right after green
+plans/handoff-archive.md:304	122	WARN	U	slice a green
+plans/handoff-archive.md:355	133	WARN	F	WARN while T18 red cases written; rolled after green
+plans/handoff-archive.md:404	126	WARN	U	right after suite green
+plans/handoff-archive.md:522	117	WARN	U	right after the doc
+jev-integration/handoff.md:9	135	WARN	F	WARN mid-node at 124K, node finished, next node left
+jev-integration/handoff.md:85	128	WARN	U	right after plan landed
+jev-integration/handoff-archive.md:58	132	WARN	X	user chose roll
+jev-integration/handoff-archive.md:270	130	WARN	U	after node 09
+jev-integration/handoff-archive.md:288	126	WARN	U	after node 06
+jev-integration/handoff-archive.md:300	120	WARN	U	ledger archived; next node 05
+jev-integration/handoff-archive.md:319	80	none	X	human-only step
+jev-integration/handoff-archive.md:331	143	WARN	U	right after Phase 4 closed
+jev-integration/handoff-archive.md:343	120	WARN	U	right after synthesis draft
+jev-integration/handoff-archive.md:359	126	WARN	U	after seam inventory
+html-kit/handoff.md:53	119	none	E	rolled near WARN before move-and-convert node
+deep-seek-harness-eval/handoff.md:52	125	WARN	U	right after the verdict
+deep-seek-harness-eval/handoff-archive.md:9	100	none	E	rolled before WARN, eval next
+concurrent-sessions/handoff.md:103	117	none	U	right after checkpoint
+runtime-session-identity/handoff-archive.md:118	111	none	E	pre-flight: review would cross STOP

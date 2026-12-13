@@ -30,10 +30,13 @@ excluded by rule, not by oversight.
 | [`context-memory-hardening`](context-memory-hardening/README.md) | Ship the accepted context/memory-engineering recommendations | Finished — tickets 01–05 done (L49, L50, M43, L51 resolved; D5 decided as ADR-0013); follow-up L52 on the backlog |
 | [`deep-seek-harness-eval`](deep-seek-harness-eval/README.md) | What this template can learn from DeepSeek Harness | Finished (2026-10-08, s3) — all seven recommendations accepted, filed as backlog cards M46, M47, L66–L70 |
 | [`devex-review`](devex-review/README.md) | persona-based developer-experience review of this template workspace | Complete — all review findings carded and fixed (final package: M23 + L35) |
+| [`docs-prompt-audit`](docs-prompt-audit/README.md) | dated-pattern audit of `docs/` (minus `docs/archive/`) | Audit complete — `audit/docs.md` (28 proposed edits, 9 flags); awaiting your pick of hunks |
 | [`external-tools-review`](external-tools-review/README.md) | evaluate four outside tools for what this template could adopt | Scaffolded — research tracks T1–T4 next (s1) |
 | [`feedback-intake`](feedback-intake/README.md) | Route production/user signal into discovery (the N7→N1 edge) | Scaffolded — design work not started |
 | [`git-bash-support`](git-bash-support/README.md) | run the workspace scripts on Windows without WSL | Scaffolded — not started |
+| [`harness-audit-scripts`](harness-audit-scripts/README.md) | finish the `/claude-api harness-audit` report | Done — `audit/harness.md` is complete (F1–F8, two proposed hunks). Report only; nothing applied. |
 | [`harness-engineering`](harness-engineering/README.md) | Make the template's checks run themselves and keep up with drift | Finished 2026-10-08 — all 5 tickets done; follow-ups L64, L65 |
+| [`harness-unhobbling`](harness-unhobbling/README.md) | Apply Anthropic's "Unhobbling agent harnesses" guidance to the template | Active — plan 01-audit-and-trim, wave 2: waiting on the user to approve findings.md |
 | [`html-kit`](html-kit/README.md) | A shared HTML kit so agents write content-only pages | Reopened 2026-10-21 for L103 (guide generator onto the kit); plans 01–04 closed, kit adopted in `docs/kit/` (TADR-0015) |
 | [`ide-supervised-sessions`](ide-supervised-sessions/README.md) | run supervised session chains in an IDE chat agent (Copilot Chat in VS Code first) | Scaffolded — scope and feasibility of a supervised loop for an IDE chat agent |
 | [`jev-integration`](jev-integration/README.md) | Evaluate and (if it fits) integrate TypeSafe's Jev model into this template | Finished (2026-09-27, s16) — shipped gated on a key, plan closed 18/18, spec approved, tickets 01–07 resolved |
@@ -41,7 +44,7 @@ excluded by rule, not by oversight.
 | [`per-item-relaunch-override`](per-item-relaunch-override/README.md) | per-work-item override of ROLLOVER_RELAUNCH | Done — one-shot task, shipped |
 | [`plans`](plans/README.md) | Explore "plans" as a first-class way to run structured, multi-session work | Finished (2026-09-30, s19) — tickets 01–15 done: `plan.sh`, the `session-loop.sh` plan hook, skill hooks, the `plans` skill + `/plan`, front door; first real plan `jev-integration/plans/01-gated-integration` closed 18/18; dogfood fixes (ledger lint, open-plan default, ergonomics, wording) landed |
 | [`quality-gates`](quality-gates/README.md) | Man the quality-enablement lane (test infra, gate policy, AI failure-triage) | Scaffolded — design work not started |
-| [`remote-ide-access`](remote-ide-access/README.md) | reach this host's VS Code from the iPad (Safari) over Tailscale HTTPS | Active — v1 built and running on the MacBook (doctor passes); hand checklist on the iPad next |
+| [`remote-ide-access`](remote-ide-access/README.md) | reach this host's VS Code from the iPad (Safari) over Tailscale HTTPS | Active — v1 built; hand checklist done (lines 11, 12, 15, 16 not run); PR #80 awaiting the user's merge |
 | [`runtime-session-identity`](runtime-session-identity/README.md) | every runtime pins its own session, even without an id env var | Finished (2026-10-18, s14) — plans 01 and 02 closed; Antigravity IDE/app and Codex desktop probes deferred to backlog L86 |
 | [`sdlc-ai-mapping`](sdlc-ai-mapping/README.md) | Map the full SDLC and where AI (and this template) fits | Closed (2026-08-13) — map signed off, gap dispositions executed; its open gaps live as backlog cards M27–M29/L38/L39 |
 | [`session-lib-lock-race`](session-lib-lock-race/README.md) | intermittent lost write in `session_record_update` under concurrent writers | Done — #73 and #74 merged (#74: `4c06751`, 2026-12-04); M54/M55 resolved. No open work. |
@@ -50,5 +53,6 @@ excluded by rule, not by oversight.
 | [`template-maintenance`](template-maintenance/README.md) | ongoing backlog, skill-sync and feature work on the template itself | Standing — nothing queued; L105 waits for a red run |
 | [`usage-scenarios`](usage-scenarios/README.md) | scenario catalog for evaluating the workspace template | Maintenance mode — mission complete; catalog kept accurate |
 | [`v9d-chain-probe`](v9d-chain-probe/README.md) | Throwaway work item for probe V9d: a live, supervised two-session chain on Codex and on Copilot CLI (`scripts/session-loop.sh --runtime <rt>`). Results go in `results.md`. Runbook: `runbook.md`. | — |
+| [`vendored-prompt-audit`](vendored-prompt-audit/README.md) | prompt-audit of the vendored skills | Complete — full read done; report + proposed diff in `audit/vendored.md` (31 findings). Remaining: the user picks which hunks to land as `workspace.patch` hunks. |
 | [`workspace-board`](workspace-board/README.md) | one view of every work item, its session and what needs you | Active — stage 1 board shipped (board.sh); stage 2 waits on the node-15 decisions |
 <!-- board:end items -->
