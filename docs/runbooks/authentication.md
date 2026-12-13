@@ -79,6 +79,9 @@ secret-tool store --label=jev-api-key service jev-api-key
 # Paste the key when prompted (silently — no echo).
 ```
 
+`scripts/jev.sh` reads this item through `scripts/secret.sh`, which also reaches the
+Windows Credential Manager from Git Bash or WSL.
+
 **Verify** with `scripts/jev.sh --check` (see `../service-access.md` for details).
 
 ## 4. Verify

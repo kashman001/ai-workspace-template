@@ -138,7 +138,7 @@ is live with push rights. A workspace that never ran the script reports nothing.
 
 - **Scope**: personal
 - **Credentials**: `jev-api-key` in the OS keychain; `JEV_API_KEY` environment variable for keychain-less hosts and tests only (never a `.env` file)
-- **Retrieve cmd**: macOS `security find-generic-password -s jev-api-key -w`; Linux `secret-tool lookup service jev-api-key`
+- **Retrieve cmd**: none to run by hand — `scripts/jev.sh` reads the item through `scripts/secret.sh get jev-api-key` (macOS, Linux, Windows; an item `secret.sh` did not store is read verbatim). Never print it at an agent's prompt ("Secrets and agents")
 - **Verify cmd**: `scripts/jev.sh --check`
 - **Used by**: the `rlm` skill (classification), the `jev` skill (direct request)
 - **Cost and limits**: $42 per billion input tokens, output free; 250k tokens/s and 1,200 requests/min, 429 beyond; no SLA
