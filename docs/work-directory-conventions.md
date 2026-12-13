@@ -63,9 +63,9 @@ purpose (see header block below). Contents, in order:
 Rewrite it at every rollover. Anything that has become history moves to the
 ledger; anything superseded is deleted, not annotated as "superseded".
 
-**Mandatory work belongs in the START HERE / first-actions block, never only
-in a preamble.** The bootstrap prompt sends the successor to *continue from
-the first-actions block*, so anything stated only in a "Mission"/overview
+**Mandatory work belongs in the START HERE block, never only in a
+preamble.** The bootstrap prompt sends the successor to *continue from START
+HERE*, so anything stated only in a "Mission"/overview
 section is advisory and does not bind — a successor that follows the prompt
 literally is behaving correctly when it skips it. This has already cost a
 live work item a near-miss: a mandatory sub-batch sat in the Mission section
@@ -77,11 +77,24 @@ message not caught it.
 The append-only provenance log. Each session prepends one
 `# Session Handoff — <n> (<YYYY-MM-DD>): <one-line summary>` block containing:
 what got done, repo/state at rollover, and the immediate next step. Read only
-the top block; the rest is history. That title form is the preferred one for
-**new** blocks; older forms found in live ledgers (legacy date-first
+the top block; the rest is history. Every **new** block uses that title form
+(the `create-work-item` scaffold, `session-rollover` and `checkpoint` all
+write it); older forms found in live ledgers (legacy date-first
 `— <date> (session N: …)`, `session #N`, dateless `sNNN`, date-only) are
 grandfathered — the checker accepts them, so don't rewrite history to
 "modernize" headings.
+
+**Writing a ledger block — one rule for every writer.** Insert the new block
+on the line after the purpose comment's closing `-->`, above every block
+already there, and anchor the edit on that `-->` line. A block heading is the
+wrong anchor: the comment itself quotes `# Session Handoff`, and a
+replacement anchored on the previous block's heading merges that block into
+yours when it drops the heading. Before inserting, check the order with
+`grep -n '^-->\|^# Session Handoff' handoff.md`: `-->` comes first, and a
+block found above it (left inside the comment by an earlier write) moves
+below it. A ledger with no purpose comment takes the block above its first
+heading. Redoing your own write replaces your earlier block. Done when
+`scripts/check-ledger.py work/<project>` exits 0.
 
 **Readable without the transcript.** A block outlives the session that wrote
 it; its reader has the files, not the conversation. Before writing, ask: would

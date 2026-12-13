@@ -32,8 +32,8 @@ not need to remember the rules — run the script and read the code.
   ask the user "roll over now?"; under `auto` roll over without asking. If the
   user says not to, write ahead through the WARN→STOP grace window (the
   standing discipline below, at every natural pause) so the eventual STOP
-  rollover is cheap. In this workspace's heavy workflows the procedure costs
-  ~20K tokens (median), so WARN leaves room for one small closing unit at most.
+  rollover is cheap. The rollover itself costs 10–20K tokens (TADR-0016), so
+  WARN leaves room for one small closing unit at most.
 - **Pre-flight at work-unit boundaries:** before *starting* a major unit
   (implement+test+commit-scale work — observed cost 50–130K tokens), run
   `record` and check headroom. If current tokens + the unit's likely cost
@@ -73,6 +73,7 @@ signal only arrives when you run `record` — in an extended discussion, run
    the record (`work/<project>/session-state.json`, field `seq`) holds the same
    number, and `scripts/launch-next-session.sh <project> --check` will tell you
    if the two files you are about to write disagree with it.
+   *Done when:* `handoff.md` holds at most two blocks before you add yours.
 
 2. **Reflect — route conversation-only learnings to disk.** Anything learned this
    session that lives only in conversation is unrecoverable after rollover. Route
@@ -131,17 +132,12 @@ signal only arrives when you run `record` — in an extended discussion, run
    Reconcile and hitl nodes are never split — a reconcile node is the wave's
    join, a hitl node is one person's tick; leave them as they are.
 
-4. **Write the new handoff block** — insert it in `work/<project>/handoff.md`
-   directly below the PURPOSE comment, above the block(s) already there. Its
-   heading carries **your own** session number (`# Session Handoff — <N> (<date>)`);
-   the launcher refuses `ledger_seq_mismatch` if it does not. If your edit
-   anchors on the previous block's `# Session Handoff` header line, your
-   replacement text must END with that same header line — dropping it silently
-   merges the old block into yours. **Verify the comment actually closes where
-   you think it does** — a prior rollover can leave a block jammed *inside* the
-   PURPOSE comment; grep `^# Session Handoff —` and `^-->` and check their line
-   order before inserting. `scripts/check-ledger.py work/<project>` catches the
-   symptom.
+4. **Write the new handoff block** in `work/<project>/handoff.md`, where
+   `docs/work-directory-conventions.md` → "Writing a ledger block" says
+   (directly below the PURPOSE comment's closing `-->`, above the blocks already
+   there). Its heading carries **your own** session number:
+   `# Session Handoff — <N> (<YYYY-MM-DD>): <one-line summary>`; the launcher
+   refuses `ledger_seq_mismatch` if it does not.
    *Backward-looking*: what happened, what shipped, where things stand. Use the
    document structure from `skills/handoff/SKILL.md` (summary, repos worked on,
    decisions, current state, open questions, next steps, key files). Contract:
@@ -150,6 +146,8 @@ signal only arrives when you run `record` — in an extended discussion, run
    line-list (step 2); an `Inbox:` line naming each inbox entry this session
    closed and its disposition (`done` or `declined`, with the note), or
    `Inbox: none closed`; redact secrets/PII.
+   *Done when:* `scripts/check-ledger.py work/<project>` exits 0 and the top
+   block carries today's date and your own number.
 
 5. **Write `work/<project>/next-session.md`** — *forward-looking and deliberately
    pruned*, REPLACING the old content (the launcher refuses `launcher_unchanged`
@@ -163,9 +161,9 @@ signal only arrives when you run `record` — in an extended discussion, run
      `<!-- plan:end position -->` block, even after the plan closes —
      `scripts/plan.sh sync` writes into it, and the next plan's sync refuses
      a launcher without it.
-   - **First actions** — step 1 is always
-     `scripts/context-budget.sh register --project <project>` (the successor
-     started by the launcher is already bound by the env pair; an explicit
+   - **>>> START HERE <<<** — the heading the bootstrap prompt names. Step 1
+     is always `scripts/context-budget.sh register --project <project>`
+     (the successor started by the launcher is already bound by the env pair; an explicit
      register is harmless and is the only way an ad-hoc start binds). Step 2,
      never skipped, is the inbox: run `scripts/inbox.sh list --project <project>`
      and handle every pending entry before the rest of START HERE. Write it as
@@ -190,6 +188,10 @@ signal only arrives when you run `record` — in an extended discussion, run
    (or `manual` if a human is watching), so the rollover hands back a
    paste-ready prompt instead of launching a successor into a question only a
    person can answer.
+
+   *Done when:* `next-session.md` describes only the next session's mission —
+   replaced, not appended to — and its START HERE opens with the register and
+   inbox steps.
 
 6. **Run the launcher.** It checks both files, advances the number, and launches
    or stages the successor in one atomic write to the record. First:
@@ -278,14 +280,22 @@ signal only arrives when you run `record` — in an extended discussion, run
    launch, run `--dry-run` and read what it prints — a believed blocker is not a
    blocker until the dry-run confirms it. "I need input from the user" is
    expressed by rolling over (interactive mode under a supervisor; the question
-   verbatim in the launcher's First actions otherwise), never by declining to
+   verbatim in the launcher's START HERE otherwise), never by declining to
    launch, which burns the handoff you just wrote.
 
    Either path prints the bootstrap prompt, which is the whole handoff if
    nothing was launched:
 
    > Work item <project> - rollover session #N+1. Read
-   > `work/<project>/next-session.md` and continue from **First actions**.
+   > `work/<project>/next-session.md` and continue from **>>> START HERE <<<**.
+
+   A hands-off successor whose supervisor ends silent sessions also gets one
+   sentence naming that limit; an interactive one never does.
+
+   *Done when:* the successor is staged (`--emit` printed `cmd: …`), launched,
+   pending a `/clear`, or its `run:` line / prompt is in front of the user.
+   `--check` exiting 0 before that is the gate for the ledger block, the
+   launcher file and ownership together.
 
 ### Signals you can meet while running this rollover
 
@@ -327,20 +337,9 @@ Each of these has stranded or bloated a rollover in this workspace.
 
 | Rationalization | Reality |
 |---|---|
-| "WARN is only a warning; I can fit one more unit" | The rollover itself costs 10–20K tokens. Rollovers put off until STOP finished at 170–190K, inside compaction range. Wrap up at WARN. |
+| "WARN is only a warning; I can fit one more unit" | The rollover needs its own room (its cost is under "When to invoke"). Rollovers put off until STOP finished at 170–190K, inside compaction range. Wrap up at WARN. |
 | "The handoff is written, so the rollover is done" | It is done when the successor is staged or launched. One supervised session recorded completion, skipped the staging step, and its chain sat idle for about five hours with no notice. |
 | "I'll add this session's progress to `next-session.md`" | The launcher is replaced each rollover, never appended to; what happened goes in the ledger. Mixing the two is the main reason context grew from session to session. |
-
-## Verification
-
-- `scripts/launch-next-session.sh <project> --check` exits 0 — the one check
-  that covers the ledger block, the launcher file and ownership together.
-- `grep -n '^# Session Handoff' work/<project>/handoff.md` shows at most 2
-  blocks, yours on top with today's date and **your own** number.
-- `scripts/check-ledger.py work/<project>` exits 0 (a heading swallowed by an
-  unclosed purpose comment, or filed out of order, has reached a live ledger).
-- The launcher was REPLACED, not appended: `next-session.md` describes only the
-  next session's mission.
 
 ## Outputs
 

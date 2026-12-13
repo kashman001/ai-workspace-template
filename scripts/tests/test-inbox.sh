@@ -232,14 +232,14 @@ sed -n '/^## `work\/`/,/^---/p' "$SRC_ROOT/docs/workspace-structure.md" | grep -
 
 echo "I16: the rollover skill's launcher template carries the inbox step and the steer rule (S4, S5, S12)"
 SKILL="$SRC_ROOT/skills/session-rollover/SKILL.md"
-# Step 5's First actions bullet: register, then the inbox step right after it.
-fa=$(sed -n '/^   - \*\*First actions\*\*/,/^   [^ -]/p' "$SKILL")
+# Step 5's START HERE bullet: register, then the inbox step right after it.
+fa=$(sed -n '/^   - \*\*>>> START HERE <<<\*\*/,/^   [^ -]/p' "$SKILL")
 reg=$(printf '%s\n' "$fa" | grep -n 'context-budget.sh register --project <project>' | head -1 | cut -d: -f1)
 ibx=$(printf '%s\n' "$fa" | grep -n 'scripts/inbox.sh list --project <project>' | head -1 | cut -d: -f1)
 [ -n "$reg" ] && [ -n "$ibx" ] && [ "$ibx" -gt "$reg" ] \
-  && ok "I16a: First actions runs inbox.sh list after register" || bad "I16a: First actions lacks the inbox step after register (reg=$reg inbox=$ibx)"
+  && ok "I16a: START HERE runs inbox.sh list after register" || bad "I16a: START HERE lacks the inbox step after register (reg=$reg inbox=$ibx)"
 printf '%s\n' "$fa" | grep -qi 'never skip' && ok "I16b: the inbox step is never skippable" || bad "I16b: inbox step not marked never-skip"
-printf '%s\n' "$fa" | grep -q 'START HERE' && ok "I16c: handled before START HERE" || bad "I16c: no START HERE ordering"
+printf '%s\n' "$fa" | grep -q 'before the rest of START HERE' && ok "I16c: handled before START HERE" || bad "I16c: no START HERE ordering"
 flat=$(tr -s ' \n' '  ' < "$SKILL")
 printf '%s' "$flat" | grep -q 'pending `steer` overrides START HERE' && ok "I16d: SKILL.md says a pending steer overrides START HERE" || bad "I16d: no steer-overrides-launcher rule"
 printf '%s' "$flat" | grep -q 'inbox entry this session closed and its disposition' && ok "I16e: ledger guidance asks for closed entries and dispositions" || bad "I16e: ledger guidance lacks inbox dispositions"

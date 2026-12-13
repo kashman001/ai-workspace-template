@@ -138,7 +138,7 @@ agent-neutral state on disk.
    Convention: docs/work-directory-conventions.md.
    -->
 
-   # Session Handoff — <date> (session 1: <one-line summary>)
+   # Session Handoff — 1 (<YYYY-MM-DD>): <one-line summary>
 
    <What got done, current state, immediate next step.>
    ```
