@@ -121,9 +121,12 @@ Which skills a change needs at all: `docs/stakes-to-ceremony.md`.
 Not vendored: upstream's `skills/in-progress/` (marked unstable) and its
 course-tooling misc skills (`scaffold-exercises`, `migrate-to-shoehorn`).
 Workspace-authored skills (`checkpoint`, `session-rollover`, `create-work-item`,
-`decision-log`, `design-for-testability`, `doc-review`, `onboard-repo`,
-`research-wave`, `rlm`, `jev`) live alongside these in `skills/` and are indexed in
-`CONTEXT.md`.
+`decision-log`, `design-for-testability`, `doc-review`, `onboard-repo`, `plans`,
+`research-wave`, `jev`) live alongside these in `skills/` and are indexed in
+`CONTEXT.md`. Two more are adapted from outside sources but workspace-owned, so
+`scripts/sync-vendored-skills.sh` does not cover them and they are edited in
+place: `rlm` (from github.com/brainqub3/claude_code_rlm, MIT; license text in
+`skills/rlm/LICENSE`) and `why` (rewritten from pstack, below).
 
 ## Addy Osmani lifecycle set
 

@@ -48,9 +48,11 @@ that the configuration is undisclosed.
 
 ## Your agent graph
 
-Fan out roughly five sub-agents across `<clusters>`, launched in one
-message so they run concurrently. Each writes its raw findings with
-verbatim evidence quotes into `<item directory>/pass/<cluster>.md`.
+Give a sub-agent each cluster in `<clusters>` that is independent of the
+others and large enough to repay a sub-agent's start-up reading; launch
+them in one message so they run concurrently, and work a small cluster
+yourself. How many sub-agents is your call. Each cluster's raw findings,
+with verbatim evidence quotes, go into `<item directory>/pass/<cluster>.md`.
 
 Then **verify**: re-check every uncertain positive claim against its
 cited source. Method rule 8 is the bar — if every claim you moved went

@@ -1,19 +1,11 @@
 ---
 name: rlm
 description: >-
-  Recursive Language Model (RLM) loop for processing a context that is too large
-  to read into the conversation directly. Loads the context as a variable in a
-  persistent Python REPL and answers the query by writing code that probes,
-  chunks, and programmatically sub-queries a cheap LLM (`llm_query`) over slices
-  of it, then aggregates. Use this WHENEVER the user points you at a big context
-  file/log/transcript/codebase/scraped corpus (anything from ~50K chars up to
-  millions) and asks a question that needs most of the content -- counting,
-  aggregating, classifying every item, multi-hop lookup, or summarising the whole
-  thing -- ESPECIALLY when the answer "depends on almost every line" and a single
-  retrieval/grep won't do. Trigger it even if the user doesn't say "RLM": phrases
-  like "this file is huge", "go through the whole log", "how many X across all of
-  these", "label every row", or "it won't fit in context" are all signals to use
-  this skill. Prefer it over dumping the file into chat.
+  Answer a query over a context too large to read into the conversation (from
+  ~50K chars to millions) by loading it into a persistent Python REPL and
+  sub-querying a cheap LLM over chunks of it. For questions that need most of
+  the content: counting, classifying every item, multi-hop lookup, or
+  summarising the whole thing, where a single grep won't do.
 allowed-tools:
   - Bash
   - Read
@@ -26,7 +18,8 @@ disable-model-invocation: true
 
 # rlm — Recursive Language Model loop
 
-> **Vendored, runtime-neutral skill.** This `SKILL.md` is plain markdown any agent
+> **Adapted, runtime-neutral skill** (workspace-owned; not covered by
+> `scripts/sync-vendored-skills.sh`). This `SKILL.md` is plain markdown any agent
 > (Claude Code, Codex, Gemini CLI, OpenCode) can read and drive — it lives in this
 > workspace's vendor-neutral `skills/` dir per the convention in `CONTEXT.md`. The one
 > runtime dependency is the **leaf sub-LM**: `scripts/rlm_repl.py` shells out to a
@@ -267,13 +260,14 @@ The replay checkpoint is separate from the live REPL state and does not mutate
 
 ## Guardrails — these are where RLMs win or lose
 
-- **Measured checkpoint (mandatory, at each loop-phase boundary — after probe, after
-  each decompose/sub-query batch, before aggregate):** run
-  `scripts/context-budget.sh record --label "rlm: <phase> done"` and act on the exit
-  code: `1` (WARN) — finish the current phase's bookkeeping, then run
+- **Measured checkpoint (once per loop phase — after probe, and after
+  the decompose/sub-query phase, before aggregate):** run
+  `scripts/context-budget.sh record --label "rlm: <phase> done"` — the ledger label,
+  and the only budget signal in a runtime where no hook has spoken — and act on the
+  exit code: `1` (WARN) — finish the current phase's bookkeeping, then run
   `skills/session-rollover/SKILL.md` (the REPL state file persists across sessions);
-  `2` (STOP) — flush state and hand off immediately. Never start a new batch in
-  WARN/STOP state.
+  `2` (STOP) — flush state and hand off immediately. Start the next phase only from
+  an OK record.
 
 - **Never read the whole context into the conversation.** No Read tool on the
   context file, no `print(content)`. Work through the REPL and sub-LM calls. If you
