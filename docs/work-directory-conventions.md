@@ -176,6 +176,19 @@ mints the next number. After a `close` (the checkpoint door) the next `register`
 a gap the next session notes. Under `session-loop.sh`, a quit closes the chain
 (`quit_plain`) and notifies. Mechanics: `docs/context-budget.md`.
 
+## Switching machines
+
+One person moving an item between machines (laptop ↔ desktop) keeps **one**
+`work/<item>/` — never a per-machine copy; git carries it, and sessions never
+push. `scripts/sync-check.sh` guards both ends: `context-budget.sh register`
+runs it at session start and prints a line only when the checkout is
+`BEHIND` (pull first), `AHEAD` (unpushed commits here), `DIVERGED`, or
+`work/` is uncommitted; `checkpoint` and `session-rollover` run it at the end
+and remind you to push. Offline or no upstream → `skipped`, never a block.
+Running one item on two machines at once is unsupported (ownership liveness is
+per-machine). Windows is WSL: keep the checkout inside the WSL filesystem
+(`~/…`, not `/mnt/c/…`) or CRLF/mode noise trips the `work/` warning.
+
 ## Required and optional files
 
 | File | Required? | Role |

@@ -139,9 +139,12 @@ in any order. Reference plans, specs and diffs by path; the hand-off carries poi
    compacted/cleared) in a fenced block — it must name the hand-off doc path and tell the next
    session to catch up + continue with the right starting workspace skill (e.g.
    `grill-with-docs` for an open design question, `implement` for ready tickets, `plans`
-   for a plan's next node). Keep it ~3–5 lines.
+   for a plan's next node). Keep it ~3–5 lines. Then run `scripts/sync-check.sh`: on
+   `AHEAD` or `DIVERGED`, tell the user, beside the block, to push (`git push`) before resuming on
+   another machine — never push yourself (`docs/work-directory-conventions.md` → "Switching machines").
    *Done when:* the fenced block is in your reply, 3–5 lines, names the hand-off path, and tells the
-   next session to catch up and continue with a named starting skill.
+   next session to catch up and continue with a named starting skill; `sync-check.sh` ran, and any
+   non-ok line it printed is relayed with the push reminder.
 
 ## Classify before you write
 
