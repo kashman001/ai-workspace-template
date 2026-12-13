@@ -31,8 +31,8 @@ Apply Anthropic's "Unhobbling agent harnesses" guidance and the video's drift le
 ## Position
 
 <!-- plan:begin position -->
-Position: plan 01-audit-and-trim, open, wave 3 of 7, done 13/29, doing 0, todo 16, blocked 0, dropped 0, sessions 2.
-Frontier: 14-reconcile-w3. Remaining: 16 of 29 — wave 3: 14-reconcile-w3 todo.
+Position: plan 01-audit-and-trim, open, wave 4 of 7, done 14/29, doing 0, todo 15, blocked 0, dropped 0, sessions 3.
+Frontier: 15-g2-wrappers, 16-g3a-lifecycle-skills, 17-g6-structure-docs, 18-g7-ops-knowledge, 19-g8-plans-ceremony-zoom. Remaining: 15 of 29 — wave 4: 15-g2-wrappers todo, 16-g3a-lifecycle-skills todo, 17-g6-structure-docs todo, 18-g7-ops-knowledge todo, 19-g8-plans-ceremony-zoom todo, 20-reconcile-w4 todo.
 <!-- plan:end position -->
 
 ## Read these, in order

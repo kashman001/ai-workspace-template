@@ -16,7 +16,6 @@ Wave 1 is research in parallel (the user runs the audits, agents do the manual p
 ## Not yet specified
 
 - How many fix PRs a wave produces if a group splits at rollover (local replan at that reconcile).
-- s4 · 14-reconcile-w3: check PR #94's silence-rule text against G4's final behaviour; archived backlog card L96 may need a hands-off-only note
 
 ## Out of scope
 
@@ -44,7 +43,7 @@ Wave 1 is research in parallel (the user runs the audits, agents do the manual p
 | 3 | 11-g5-context-budget-doc | work | standard | done |
 | 3 | 12-g3b-workspace-skills | work | standard | done |
 | 3 | 13-gv-vendored-local | work | standard | done |
-| 3 | 14-reconcile-w3 | reconcile | frontier | todo |
+| 3 | 14-reconcile-w3 | reconcile | frontier | done |
 | 4 | 15-g2-wrappers | work | standard | todo |
 | 4 | 16-g3a-lifecycle-skills | work | standard | todo |
 | 4 | 17-g6-structure-docs | work | standard | todo |
@@ -60,5 +59,5 @@ Wave 1 is research in parallel (the user runs the audits, agents do the manual p
 | 6 | 27-reconcile-w6 | reconcile | frontier | todo |
 | 7 | 28-review | work | standard | todo |
 | 7 | 29-reconcile-w7 | reconcile | frontier | todo |
-Frontier: 14-reconcile-w3. Remaining: 16 of 29. Sessions used: 2.
+Frontier: 15-g2-wrappers, 16-g3a-lifecycle-skills, 17-g6-structure-docs, 18-g7-ops-knowledge, 19-g8-plans-ceremony-zoom. Remaining: 15 of 29. Sessions used: 3.
 <!-- plan:end board -->
