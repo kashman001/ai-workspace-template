@@ -18,7 +18,7 @@ Convention: docs/work-directory-conventions.md.
 
 **Decisions:** L139 per the user's choice (decisions.md 2026-12-13). L138 matches the heading with a loose regex (any level, any text around START HERE) rather than the exact scaffold line.
 
-**Learnings:** `run-checks.sh --fast` passed but CI failed: the slow `test-probe-twins` drives the probe kit under `work/template-improvement-review/evaluation/probes/`, whose own launcher template lacked the heading. Run the full `run-checks.sh` before opening a PR that changes a launcher gate.
+**Learnings:** `run-checks.sh --fast` passed but CI failed: the slow `test-probe-twins` drives the probe kit under `work/template-improvement-review/evaluation/probes/`, whose own launcher template lacked the heading. L139 hit the same gap: `check-drift.sh` (also slow) refused the runtime built-in `/agents` named in the new operational-knowledge entry. Run the full `run-checks.sh` before opening a PR.
 
 **Open questions:** none.
 

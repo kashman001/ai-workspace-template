@@ -648,7 +648,7 @@ headless call to their own CLI:
 | Gemini CLI | subagents since 2026-04 (`codebase_investigator`, `generalist`, custom `.gemini/agents/*.md`) | `gemini "<prompt>"` (positional; `-p` is deprecated) |
 
 Rule: on Codex, name subagents in the request or it runs everything in one
-context. On Gemini, check `/agents` lists subagents before relying on them:
+context. On Gemini, check that its `agents` slash command lists subagents before relying on them:
 this Mac has 0.17.1, which may predate them; the headless call works on any
 version. Sources: code.visualstudio.com/docs/agents/subagents,
 opencode.ai/docs/agents, developers.openai.com/codex/subagents,
