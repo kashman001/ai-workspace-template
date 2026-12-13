@@ -36,7 +36,7 @@ iPad Rex app ──────────────────────�
 
 ## Security model
 
-Three layers, each stopping a different caller:
+Each layer stops a different caller:
 
 | Who | What stops them |
 |---|---|

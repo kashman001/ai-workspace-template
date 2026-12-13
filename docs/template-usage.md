@@ -1,7 +1,7 @@
 <!--
 File: docs/template-usage.md
 Purpose: How to turn this template into a real project workspace.
-See: docs/workspace-structure.md → "Agent Bootstrap Instructions"
+See: docs/workspace-structure.md (the layout map)
 -->
 
 # Using this template
@@ -168,9 +168,10 @@ maintainer's own work directories (`context-decay`,
 `automatic-session-rollover`, `usage-scenarios`, …). They are
 research/session history, kept as a live worked example of the
 work-directory conventions — **not** template machinery. Nothing the scripts
-or skills depend on lives there: runtime state (the context-budget measurement
-ledger, session registrations) lives in the gitignored `.context-budget/`, and
-the doc-worthy conclusions were promoted to `docs/archive/`. Keep a `work/`
+or skills depend on lives there: the context-budget measurement ledger lives in
+the gitignored `.context-budget/`, each item's session record is its own
+gitignored `work/<item>/session-state.json` (it goes with the dir), and the
+doc-worthy conclusions were promoted to `docs/archive/`. Keep a `work/`
 dir only if you want its worked example.
 
 **Template-only files** — these document the template, not your project:
@@ -195,6 +196,7 @@ The wholesale part in one commit (no-git mode: `rm -r`, no commit):
 
 ```bash
 git rm -r work/*/ docs/template-workspace-backlog*.html
+rm -rf work/*/   # git rm leaves gitignored files behind (session-state.json, locks)
 git commit -m "prune template-development artifacts"
 ```
 
@@ -229,6 +231,7 @@ the old scripts".
 
 ## 7. Reference
 
-`docs/workspace-structure.md` is the authoritative map of the whole layout
-and includes step-by-step **Agent Bootstrap Instructions** — point an agent
-at that section to scaffold or extend a workspace.
+`docs/workspace-structure.md` is the authoritative map of the whole layout.
+Cloning (§1) is the supported way to create a workspace; that doc's
+"Appendix: Agent Bootstrap Instructions (degraded path)" scaffolds a minimal
+one from scratch only when cloning is impossible.

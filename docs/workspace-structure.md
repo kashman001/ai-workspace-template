@@ -107,6 +107,7 @@ work item.
 │                               #   repo index, skills, conventions, constraints)
 ├── CLAUDE.md -> CONTEXT.md     # Symlink — Claude Code entrypoint
 ├── AGENTS.md -> CONTEXT.md     # Symlink — Codex / generic agent entrypoint
+├── GEMINI.md -> CONTEXT.md     # Symlink — Gemini CLI entrypoint
 ├── GLOSSARY.md                 # Domain glossary (`## Language`) — read/written by the
 │                               #   vendored domain-modeling / grill-with-docs skills
 ├── README.md                   # Workspace one-pager — short pitch + pointer to CONTEXT.md
@@ -128,7 +129,7 @@ work item.
 │
 ├── mcp-fragments/              # Opt-in MCP server configs, loaded per session (checked in)
 │
-├── .claude/                    # Claude Code project config (commands/, agents/, skills/ checked in; settings gitignored)
+├── .claude/                    # Claude Code project config (commands/, agents/, settings.json checked in; settings.local.json gitignored)
 ├── .github/workflows/checks.yml  # CI: scripts/run-checks.sh on push and PR (checked in; delete to opt out)
 ├── .vscode/                    # VS Code settings and MCP config
 │   ├── settings.json           #   Shared IDE settings (checked in)
@@ -168,6 +169,7 @@ avoid forking content, use **one master file with symlinks**:
 | `CONTEXT.md` | Master context — repo index, skills, conventions, constraints | Directly |
 | `CLAUDE.md` | Symlink → `CONTEXT.md` | Claude Code reads `CLAUDE.md` automatically |
 | `AGENTS.md` | Symlink → `CONTEXT.md` | Codex and most other agents read `AGENTS.md` |
+| `GEMINI.md` | Symlink → `CONTEXT.md` | Gemini CLI reads `GEMINI.md` |
 
 When a new agent runtime appears with a different discovery file, **add a
 symlink** — don't fork the content.
@@ -363,9 +365,9 @@ The template ships with the native skills above (`checkpoint`,
 `doc-review`, `onboard-repo`, `research-wave`, `rlm`), the adapted
 `to-spec`/`to-tickets`/`triage`/`wayfinder`/`writing-for-agents`, and the
 vendored [mattpocock/skills](https://github.com/mattpocock/skills) engineering
-set, nine lifecycle skills from
+set, eight lifecycle skills from
 [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills)
-(security, observability, launch, CI/CD, …) and seven from
+(security, observability, launch, CI/CD, …) and ten from
 [pstack](https://github.com/cursor/plugins/tree/main/pstack) (`unslop`,
 `why`, `blast-radius`, a per-repo verification-skill generator, …) — one-liners,
 slash-command map, refresh workflow (`scripts/sync-vendored-skills.sh`, one
@@ -624,7 +626,7 @@ scripts/
 ├── board.sh                       # Workspace board: one row per work item; --needs-me, --write-readme, --html
 ├── statusline-context-budget.sh   # Claude Code statusLine: work-item role + last measurement
 ├── diff-review.sh                 # Open a commit, range, or working tree as a directory diff (symlink-safe)
-├── sync-vendored-skills.sh        # Refresh the vendored Matt Pocock skills from an upstream clone
+├── sync-vendored-skills.sh        # Refresh the vendored skills (Matt Pocock, Addy Osmani, pstack) from upstream clones
 ├── migrate-glossary.sh            # Move an older project's CONTEXT.md glossary to GLOSSARY.md (on a branch)
 ├── remote-ide.sh                  # This host's VS Code in another device's browser over Tailscale HTTPS (up/down/doctor/…)
 ├── rcode                          # `rcode [folder]`: open a folder in that VS Code (front end for remote-ide.sh open)
@@ -901,42 +903,12 @@ a pattern when you add a new kind of script.
 
 ## Recommended `CONTEXT.md` Sections
 
-The sections below are not part of the workspace *structure*, but they are
-behavioral guidance that every workspace benefits from. Copy them verbatim
-(or tailor them) into your `CONTEXT.md` so every agent session starts with
-the same expectations.
-
-### Agent Coding Principles
-
-Behavioral guidance that reduces common AI coding mistakes:
-
-1. **Think before coding.** Before answering, say what you'd need to know to
-   answer well and name any assumptions you'd otherwise make silently; ask when
-   uncertain; surface tradeoffs instead of quietly picking. For trivial changes
-   (a typo, an obvious one-liner), use judgement rather than full ceremony.
-2. **Simplicity first.** Minimum code that solves the problem. No
-   speculative features, no abstractions for single-use code.
-3. **Surgical changes.** Touch only what's required. Don't refactor
-   adjacent code or "improve" formatting outside the task scope.
-4. **Goal-driven execution.** Define verifiable success criteria; loop
-   until verified.
-
-### Agent Context Discipline
-
-Rules for keeping the LLM context window healthy across long sessions:
-
-1. **Disk is the source of truth.** Always re-read files before asserting
-   facts about them; conversation memory may be compacted.
-2. **Demand-load, don't pre-load.** Skills list reads for orientation but
-   load files only when the workflow reaches a step that needs them.
-3. **Use targeted reads.** `Grep` for specific lines or `Read` with
-   `offset`/`limit` rather than full file reads when checking a single
-   fact.
-4. **Persist intermediate state to disk.** Anything that must survive
-   compaction belongs in a file under `work/`, not in conversation memory.
-5. **Persist project state in `work/`, not agent-specific stores.** Memory
-   systems are for personal preferences, not shared project context.
-6. **Sub-agent summaries are hints, not facts.** Verify on disk.
+Two sections of this template's `CONTEXT.md` are behavioral guidance rather
+than workspace *structure*, and every workspace benefits from them: **Agent
+Coding Principles** and **Agent Context Discipline**. Their canonical text
+lives only in `CONTEXT.md`; copy those two sections from there (or tailor
+them) into your own `CONTEXT.md` so every agent session starts with the same
+expectations. This doc keeps no copy, so it cannot drift from them.
 
 ---
 
@@ -1033,10 +1005,10 @@ no longer contain their `TODO` fill-in markers.
      `docs/repos-registry.md` for the canonical registry.
   3. A "Workspace structure" pointer to `docs/workspace-structure.md`.
   4. An empty "Workspace Skills" section with a TODO note.
-  5. The two sections from
-     [Recommended `CONTEXT.md` Sections](#recommended-contextmd-sections),
-     copied verbatim ("Agent Coding Principles" and "Agent Context
-     Discipline").
+  5. The two sections named in
+     [Recommended `CONTEXT.md` Sections](#recommended-contextmd-sections)
+     ("Agent Coding Principles" and "Agent Context Discipline"), copied
+     verbatim from this template's `CONTEXT.md`.
      This ensures day-1 agents in the new workspace have real behavioral
      guidance instead of an empty file.
 - **Do not fabricate content** for repo context docs or skills beyond the
@@ -1046,8 +1018,8 @@ no longer contain their `TODO` fill-in markers.
   trim. The destination file (named `workspace-structure.md`, *not*
   `workspace-structure-template.md`) becomes the authoritative map for the
   new workspace; the original template can be discarded by the user.
-- **Use symlinks** for agent entrypoints (`CLAUDE.md`, `AGENTS.md` →
-  `CONTEXT.md`). Verify each symlink resolves after creation.
+- **Use symlinks** for agent entrypoints (`CLAUDE.md`, `AGENTS.md`,
+  `GEMINI.md` → `CONTEXT.md`). Verify each symlink resolves after creation.
 - **Make `scripts/setup.sh` and `scripts/check-workspace-structure.sh`
   executable** (`chmod +x`).
 - **`skills/` starts empty.** This bootstrap does *not* install any
@@ -1075,6 +1047,7 @@ symlinks; directories are created with a `.gitkeep` if otherwise empty.
 ├── CONTEXT.md                              (populated — see "Execution rules")
 ├── CLAUDE.md                               (symlink → CONTEXT.md)
 ├── AGENTS.md                               (symlink → CONTEXT.md)
+├── GEMINI.md                               (symlink → CONTEXT.md)
 ├── .gitattributes                          (working file — copy the template's)
 ├── .gitignore                              (working file — see content below)
 ├── .env.example                            (stub with seeded service placeholders)

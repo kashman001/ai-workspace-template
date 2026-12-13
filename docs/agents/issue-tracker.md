@@ -125,9 +125,9 @@ the issue number directly.
 
 > **Implementing the tickets:** the spec chain (`to-spec`, `to-tickets`,
 > `triage`, `wayfinder`) is vendored under `skills/` and always available.
-> Engineering-practice skills it pairs with (`tdd`, `diagnosing-bugs`,
-> `grilling`, `domain-modeling`) are recommended but optional — install
-> pointers in `docs/recommended-tooling.md`.
+> The engineering-practice skills it pairs with (`tdd`, `diagnosing-bugs`,
+> `grilling`, `domain-modeling`) are vendored there too — catalog in
+> `skills/vendored-skills.md`.
 
 ## Wayfinding operations
 
