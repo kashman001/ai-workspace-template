@@ -123,7 +123,7 @@ non-engineers to drive (`docs/for-non-engineers.md`). Adding a capability:
 - **create-work-item** *(anyone)* — scaffold `work/<project>/` for multi-session work. `/create-work-item <name>`
 - **decision-log** *(anyone)* — record the *why* per the tiers above. `/decision`
 - **design-for-testability** — advisory: how will we test this, how does it fail. `/design-for-testability`
-- **doc-review** *(anyone)* — six-reviewer critique of a document. `/doc-review <path>`
+- **doc-review** *(anyone)* — six-lens critique of a document. `/doc-review <path>`
 - **onboard-repo** — registry entry, graphify index, repo-context docs. `/onboard-repo <repo>`
 - **plans** — create, reconcile, or replan a work item's plan. `/plan`
 - **research-wave** — parallel research, each result fact-checked; user-invoked only. `/research-wave`

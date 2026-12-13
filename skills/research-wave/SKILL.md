@@ -17,7 +17,8 @@ errors.
 **Use this when the claims will be published, presented, or defended** —
 a vendor comparison, a competitive landscape, a technology evaluation, a
 due-diligence sweep. For a lookup nobody will contest, research it
-directly; this pipeline costs roughly five to eight agents per subject.
+directly; this pipeline costs at least three agents per subject (pass,
+fact-check, corrections), plus any cluster sub-agents the pass lead starts.
 
 **Reference files, handed to agents rather than read by you:**
 `references/method-rules.md` (all three agent types),

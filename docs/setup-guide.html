@@ -16,7 +16,7 @@ Claude&nbsp;Code, Codex, OpenCode, and Gemini. This guide takes you from a fresh
 working project, whether you're a human or an AI agent.</p>
 <p><span class="tag">Claude Code</span> <span class="tag">Codex</span>
 <span class="tag">OpenCode</span> <span class="tag">Gemini</span>
-<span class="tag">graphify MCP (core)</span> <span class="tag">gh CLI (required)</span> <span class="tag">MCP fragments: YouTube (opt-in)</span></p>
+<span class="tag">graphify CLI (optional)</span> <span class="tag">gh CLI (required)</span> <span class="tag">MCP fragments: graphify, YouTube (opt-in)</span></p>
 
 <nav class="toc"><ol>
   <li><a href="#what">What you get</a></li>
@@ -135,10 +135,10 @@ gh auth login                                      # if not already authenticate
         <a href="template-usage.md">template-usage.md</a> §5</li>
     </ul></li>
   <li><h3>Start building</h3>
-    <p>Decide on the optional bits: <strong>graphify</strong> is the core MCP server (wired by default;
-    it also adds <code>.gemini/settings.json</code> / <code>.opencode/plugins/graphify.js</code>).
-    <strong>YouTube transcript</strong> MCP is an opt-in fragment under
-    <code>mcp-fragments/</code>, loaded per session — see <code>docs/mcp-setup.md</code>; GitHub goes
+    <p>Decide on the optional bits: <strong>graphify</strong> is a CLI, wired by default through
+    <code>.gemini/settings.json</code> / <code>.opencode/plugins/graphify.js</code>; the core MCP set is
+    empty. The <strong>graphify</strong> and <strong>YouTube transcript</strong> MCP servers are opt-in
+    fragments under <code>mcp-fragments/</code>, loaded per session — see <code>docs/mcp-setup.md</code>; GitHub goes
     through the required <code>gh</code> CLI (no MCP server). Delete what you don't use.</p>
     <p>Add reusable workflows under <code>skills/</code> and list them in <code>CONTEXT.md</code>.
     The template ships four: <code>checkpoint</code> (session wrap-up), <code>onboard-repo</code>
@@ -277,9 +277,10 @@ agent-context-sync                    # links new skills into ~/.config/agent-co
 <ul>
   <li><b>Read <code>CONTEXT.md</code> first</b> — it's the front door and loads the project's
   conventions and the “Agent Coding Principles” / “Agent Context Discipline” rules.</li>
-  <li><b>Treat <code>docs/workspace-structure.md</code> as the spec.</b> Its
-  <em>“Agent Bootstrap Instructions”</em> section is a step-by-step procedure for scaffolding or
-  extending a workspace — files to create, stub-header format, and post-scaffold verification checks.</li>
+  <li><b>Treat <code>docs/workspace-structure.md</code> as the spec.</b> Clone the template
+  (<a href="template-usage.md">template-usage.md</a>); its <em>“Agent Bootstrap Instructions”</em>
+  appendix is the degraded path for when cloning is impossible — files to create, stub-header format,
+  and post-scaffold verification checks.</li>
   <li><b>Confirm preconditions before creating files</b> — workspace name, repo list,
   editors/runtimes, and external services. Don't invent repo names or clone URLs.</li>
   <li><b>Persist intermediate state to <code>work/&lt;project&gt;/</code></b> so it
@@ -290,7 +291,7 @@ agent-context-sync                    # links new skills into ~/.config/agent-co
 
 <h3>Verify before you call it done</h3>
 <pre><code>gh auth status                                    # global: GitHub auth
-claude mcp list                                   # local:  core MCP (graphify) visible
+claude mcp list                                   # local:  only the servers you opted into
 scripts/mcp/youtube-transcript.sh                 # local:  starts YouTube MCP (opt-in fragment)
 ./scripts/check-workspace-structure.sh            # local:  symlinks + dirs OK</code></pre>
 </section>

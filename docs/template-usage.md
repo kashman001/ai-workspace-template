@@ -104,8 +104,9 @@ grep -rIn --exclude-dir=.git --exclude='*.html' -e '<[a-z-]\+>' -e 'TODO' -e 'Fi
 - Copy `.claude/settings.json.example` → `.claude/settings.local.json` and
   tailor permissions (gitignored).
 - Copy `.mcp.json.example` → `.mcp.json` for Claude Code (gitignored).
-- The copy wires the **core** server set only (graphify). YouTube transcript
-  MCP is an opt-in fragment under `mcp-fragments/`, loaded per session;
+- The core server set is empty by design (CLI-first: graphify and `gh` are
+  CLIs). The graphify and YouTube transcript MCP servers are opt-in fragments
+  under `mcp-fragments/`, loaded per session;
   per-runtime notes (Claude/Codex/Gemini/OpenCode) are in `docs/mcp-setup.md`.
   GitHub goes through the required `gh` CLI — no MCP server, no token export.
 
