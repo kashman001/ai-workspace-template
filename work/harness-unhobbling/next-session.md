@@ -10,7 +10,7 @@ Apply Anthropic's "Unhobbling agent harnesses" guidance and the video's drift le
 
 1. `scripts/context-budget.sh register --project harness-unhobbling`
 2. `scripts/inbox.sh list --project harness-unhobbling`; handle pending entries first. A pending `steer` overrides this list.
-3. Wave 3: nodes 09, 11, 12, 13 are done (PRs #93, #94, #95, #92; #92 merged, the others merged by session 4 once green — confirm with `gh pr list --search 'head:fix/hu-' --state all`). Node 10 (G4 scripts) may still be `doing`: find its PR (`fix/hu-g4-scripts`); if none, its worktree is `.claude/worktrees/agent-a8023e7f71d300aa6` — finish or re-dispatch it. Verify (`gh pr diff`, checks), write its Log, `done`, merge once green. G4 must confirm G5's silence-rule assumptions (node 11 Log) and update the KILL_AFTER comment in `context-budget.env`.
+3. Wave 3 work is done: nodes 09–13 `done`, PRs #92–#95 merged; #96 (G4) was set to merge once its required checks passed — confirm `gh pr view 96`; if it failed, fix on `fix/hu-g4-scripts` and merge. Clean up the five `.claude/worktrees/agent-*` worktrees and their `worktree-agent-*` branches (the fix branches are on origin).
 4. Then `14-reconcile-w3`: wave 3's PRs merged. Known host failures, not regressions: `check-dependencies` (no gitleaks/hooksPath here) and `test-session-loop-vscode` A19c (fails on clean origin/main too) — re-run A19c once alone. Apply `plan.sh note` items. Pass G4's final step-6/silence behaviour and G5's canonical session-floor figure on to wave 4 (nodes 16, 18, 19 point at those Logs).
 5. Dispatch wave 4 (nodes 15–19) the same way.
 
@@ -31,8 +31,8 @@ Apply Anthropic's "Unhobbling agent harnesses" guidance and the video's drift le
 ## Position
 
 <!-- plan:begin position -->
-Position: plan 01-audit-and-trim, open, wave 3 of 7, done 12/29, doing 1, todo 16, blocked 0, dropped 0, sessions 2.
-Frontier: none (10-g4-scripts doing). Remaining: 17 of 29 — wave 3: 10-g4-scripts doing, 14-reconcile-w3 todo.
+Position: plan 01-audit-and-trim, open, wave 3 of 7, done 13/29, doing 0, todo 16, blocked 0, dropped 0, sessions 2.
+Frontier: 14-reconcile-w3. Remaining: 16 of 29 — wave 3: 14-reconcile-w3 todo.
 <!-- plan:end position -->
 
 ## Read these, in order

@@ -20,6 +20,9 @@ Learnings:
 - zsh doesn't word-split `$VAR`: pass `--project=<item>` as one word to `plan.sh` in shell helpers.
 - `git add` with a pathspec that no longer exists aborts the whole add; the commit then holds only what was already staged. Check `git show --stat` after committing.
 
+Later: all five wave-3 nodes done after on-disk checks (PR diffs, trailers, base). The user authorized merging; #92–#95 merged after green checks, #96 queued behind its checks. G4 renamed the exported limit `TF_SESSION_KILL_AFTER` (G5's doc says otherwise → node 26). Follow-ups were written into nodes 15, 16, 17, 18, 19, 26. Rolled over at WARN (~175K).
+- Every agent's run-checks hit the same two host failures: no gitleaks/hooksPath, and A19c (also fails on a clean main). So the pre-commit secret scan didn't run locally; CI's secret-scan job passed on each PR.
+
 Inbox: none closed
 
 # Session Handoff — 2 (2026-12-12)

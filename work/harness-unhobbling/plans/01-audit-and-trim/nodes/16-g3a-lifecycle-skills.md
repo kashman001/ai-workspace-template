@@ -16,6 +16,7 @@ Rules: vendor-neutral (`work/harness-unhobbling/decisions.md`) — a rule a hook
 
 Land it as one small PR to `main`: work in an isolated worktree on a branch `fix/hu-<group>` cut from `origin/main` (not from `work/harness-unhobbling`), commit with a `Decision:` trailer naming the rule applied (vendor-neutral, Q-answer), push, open the PR, and put its URL in the Log. Never merge it; the user merges.
 Also from G1's Log: `skills/session-rollover/SKILL.md:280` still says "First actions" — align with G4's F31 fix.
+From G4's Log (final behaviour, PR #96): session-rollover :288 quotes the old "First actions" prompt; :166 step 5 puts the mandatory register/inbox bullets under "First actions" — move under START HERE (test-inbox.sh I16a pins that bullet); step 6 uses node 10's FINAL wording.
 
 ## Acceptance
 

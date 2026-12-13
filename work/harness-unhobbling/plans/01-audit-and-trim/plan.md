@@ -40,7 +40,7 @@ Wave 1 is research in parallel (the user runs the audits, agents do the manual p
 | 2 | 07-approve-verdicts | hitl | frontier | done |
 | 2 | 08-reconcile-w2 | reconcile | frontier | done |
 | 3 | 09-g1-context-md | work | standard | done |
-| 3 | 10-g4-scripts | work | standard | doing |
+| 3 | 10-g4-scripts | work | standard | done |
 | 3 | 11-g5-context-budget-doc | work | standard | done |
 | 3 | 12-g3b-workspace-skills | work | standard | done |
 | 3 | 13-gv-vendored-local | work | standard | done |
@@ -60,5 +60,5 @@ Wave 1 is research in parallel (the user runs the audits, agents do the manual p
 | 6 | 27-reconcile-w6 | reconcile | frontier | todo |
 | 7 | 28-review | work | standard | todo |
 | 7 | 29-reconcile-w7 | reconcile | frontier | todo |
-Frontier: none (10-g4-scripts doing). Remaining: 17 of 29. Sessions used: 2.
+Frontier: 14-reconcile-w3. Remaining: 16 of 29. Sessions used: 2.
 <!-- plan:end board -->
