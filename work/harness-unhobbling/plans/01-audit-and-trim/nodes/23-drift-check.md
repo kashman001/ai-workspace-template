@@ -1,7 +1,7 @@
 ---
 id: 23-drift-check
 title: Recurring drift check (incl. the Q5 wrapper check), wired so it runs without being remembered
-status: doing
+status: done
 kind: work
 wave: 5
 blocked_by: [20-reconcile-w4]
@@ -23,3 +23,8 @@ From G2 (PR #101): the wrapper check is already class 6 in `check-drift.sh` (tes
 
 ## Log
 - s5 · started, tier standard
+- s5-h · PR #104 (14 files, +215 −81): check-drift class 7 (copied WARN/STOP NNNK vs context-budget.env; "session floor … NNK" vs context-budget.md), class 8 (backticked /name with no command or skill; SLASH_ALLOW for runtime built-ins, with reasons). Rejected: prose counts (per-claim rules would drift), bare skill names (only vendored misses), dead md links (no real hits). WRAPPER_MAX_LINES 8 → 4; to-spec, to-tickets, wayfinder, create-work-item wrappers → 2-line pointers (notes already in the adapted skills' provenance comments; no workspace.patch). workspace-structure.md/.html check-drift entries updated (classes 5–8).
+- s5-h · fail-then-pass: D8b/D9/D10 vs origin/main script 53/12, vs new 65/0; two mutation tests fail as expected; planted real-tree drift → 3 DRIFT lines, reverted → rc 0. run-checks 54/2 → check-drift caught the agent's own doc wording (fixed), check-dependencies host; vscode suite passed.
+- s5-h · proposed low cards: SLASH_ALLOW is hand-kept (new built-ins raise DRIFT by design); classes 7/8 are single-line (a figure wrapped across lines is missed); no shellcheck on this host
+- s5 · verified: PR #104 base main at 96ff4c1, 14 files in scope, Decision: line present; re-ran on the branch: check-drift rc 0, planted "WARN at 150K" in zoom-model → DRIFT line, test-check-drift 65/0.
+- s5 · done

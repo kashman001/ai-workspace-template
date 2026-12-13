@@ -32,8 +32,8 @@ Apply Anthropic's "Unhobbling agent harnesses" guidance and the video's drift le
 ## Position
 
 <!-- plan:begin position -->
-Position: plan 01-audit-and-trim, open, wave 5 of 7, done 22/29, doing 1, todo 6, blocked 0, dropped 0, sessions 3.
-Frontier: none (23-drift-check doing). Remaining: 7 of 29 — wave 5: 23-drift-check doing, 24-reconcile-w5 todo.
+Position: plan 01-audit-and-trim, open, wave 5 of 7, done 23/29, doing 0, todo 6, blocked 0, dropped 0, sessions 3.
+Frontier: 24-reconcile-w5. Remaining: 6 of 29 — wave 5: 24-reconcile-w5 todo.
 <!-- plan:end position -->
 
 ## Read these, in order
