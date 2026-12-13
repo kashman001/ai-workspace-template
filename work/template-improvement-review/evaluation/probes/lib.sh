@@ -120,7 +120,7 @@ write_launcher() {
 
 Phase-7 probe item: the session's whole turn is one script.
 
-## First actions
+## >>> START HERE <<< — First actions
 
 1. Run \`bash work/$P/session-turn.sh\` and wait for it to finish.
 2. Reply with the single word \`done\`. Do nothing else: no other commands, no other files.
