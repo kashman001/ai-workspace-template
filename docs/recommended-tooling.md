@@ -26,6 +26,9 @@ manifest — they exit 1 while anything below is missing:
 | `git` | Clone, symlinks, registry — nothing works without it |
 | `gh`, authenticated | The workspace's only GitHub path (auth, PRs, API) |
 | `jq` | `scripts/context-budget.sh` — every session start/record runs it |
+| `ps` answering `-o lstart= -p` | Session-record lock and session ownership read a process's start time (`procps` on Linux) |
+| `gitleaks` | Secret scan of staged changes in `scripts/git-hooks/pre-commit` — blocks commits that carry a secret |
+| `core.hooksPath=scripts/git-hooks` | Enables that pre-commit secret scan; `scripts/setup.sh` sets it |
 | context-budget hook wiring | The in-band WARN/STOP push (`docs/context-budget.md`); ships committed in `.claude/settings.json` for Claude Code |
 
 Teams add their own non-negotiables the same way: a `req` line per binary, a

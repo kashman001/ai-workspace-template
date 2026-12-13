@@ -6,7 +6,7 @@
 <title>Dev-AI Workspace Structure — ai-workspace-template guide</title>
 <link rel="stylesheet" href="kit/kit.css">
 <script src="kit/kit.js" defer></script>
-<!-- source-md-sha1: 676ad297e48807fbb8757ae6418aede8c4511bd9 -->
+<!-- source-md-sha1: 9d1bd5b4aa720e9863785dfe62e1aa0daf976be6 -->
 </head>
 <body class="doc">
 <main>
@@ -152,6 +152,7 @@ then, treat the workspace as single-user per work item.</p>
 │                               #   repo index, skills, conventions, constraints)
 ├── CLAUDE.md -&gt; CONTEXT.md     # Symlink — Claude Code entrypoint
 ├── AGENTS.md -&gt; CONTEXT.md     # Symlink — Codex / generic agent entrypoint
+├── GEMINI.md -&gt; CONTEXT.md     # Symlink — Gemini CLI entrypoint
 ├── GLOSSARY.md                 # Domain glossary (`## Language`) — read/written by the
 │                               #   vendored domain-modeling / grill-with-docs skills
 ├── README.md                   # Workspace one-pager — short pitch + pointer to CONTEXT.md
@@ -173,7 +174,7 @@ then, treat the workspace as single-user per work item.</p>
 │
 ├── mcp-fragments/              # Opt-in MCP server configs, loaded per session (checked in)
 │
-├── .claude/                    # Claude Code project config (commands/, agents/, skills/ checked in; settings gitignored)
+├── .claude/                    # Claude Code project config (commands/, agents/, settings.json checked in; settings.local.json gitignored)
 ├── .github/workflows/checks.yml  # CI: scripts/run-checks.sh on push and PR (checked in; delete to opt out)
 ├── .vscode/                    # VS Code settings and MCP config
 │   ├── settings.json           #   Shared IDE settings (checked in)
@@ -233,6 +234,11 @@ symlinks</strong>:</p>
 <td><code>AGENTS.md</code></td>
 <td>Symlink → <code>CONTEXT.md</code></td>
 <td>Codex and most other agents read <code>AGENTS.md</code></td>
+</tr>
+<tr>
+<td><code>GEMINI.md</code></td>
+<td>Symlink → <code>CONTEXT.md</code></td>
+<td>Gemini CLI reads <code>GEMINI.md</code></td>
 </tr>
 </tbody>
 </table>
@@ -474,9 +480,9 @@ persisted.</li>
 <code>to-spec</code>/<code>to-tickets</code>/<code>triage</code>/<code>wayfinder</code>/<code>writing-for-agents</code>,
 and the vendored <a
 href="https://github.com/mattpocock/skills">mattpocock/skills</a>
-engineering set, nine lifecycle skills from <a
+engineering set, eight lifecycle skills from <a
 href="https://github.com/addyosmani/agent-skills">addyosmani/agent-skills</a>
-(security, observability, launch, CI/CD, …) and seven from <a
+(security, observability, launch, CI/CD, …) and ten from <a
 href="https://github.com/cursor/plugins/tree/main/pstack">pstack</a>
 (<code>unslop</code>, <code>why</code>, <code>blast-radius</code>, a
 per-repo verification-skill generator, …) — one-liners, slash-command
@@ -748,7 +754,7 @@ their network access. Note in the registry which is canonical.</li>
 ├── board.sh                       # Workspace board: one row per work item; --needs-me, --write-readme, --html
 ├── statusline-context-budget.sh   # Claude Code statusLine: work-item role + last measurement
 ├── diff-review.sh                 # Open a commit, range, or working tree as a directory diff (symlink-safe)
-├── sync-vendored-skills.sh        # Refresh the vendored Matt Pocock skills from an upstream clone
+├── sync-vendored-skills.sh        # Refresh the vendored skills (Matt Pocock, Addy Osmani, pstack) from upstream clones
 ├── migrate-glossary.sh            # Move an older project&#39;s CONTEXT.md glossary to GLOSSARY.md (on a branch)
 ├── remote-ide.sh                  # This host&#39;s VS Code in another device&#39;s browser over Tailscale HTTPS (up/down/doctor/…)
 ├── rcode                          # `rcode [folder]`: open a folder in that VS Code (front end for remote-ide.sh open)
@@ -1366,54 +1372,15 @@ covers — add a pattern when you add a new kind of script.</p>
 </section>
 <section id="recommended-contextmd-sections">
 <h2>Recommended <code>CONTEXT.md</code> Sections</h2>
-<p>The sections below are not part of the workspace <em>structure</em>,
-but they are behavioral guidance that every workspace benefits from.
-Copy them verbatim (or tailor them) into your <code>CONTEXT.md</code> so
-every agent session starts with the same expectations.</p>
-<section id="agent-coding-principles">
-<h3>Agent Coding Principles</h3>
-<p>Behavioral guidance that reduces common AI coding mistakes:</p>
-<ol type="1">
-<li><strong>Think before coding.</strong> Before answering, say what
-you'd need to know to answer well and name any assumptions you'd
-otherwise make silently; ask when uncertain; surface tradeoffs instead
-of quietly picking. For trivial changes (a typo, an obvious one-liner),
-use judgement rather than full ceremony.</li>
-<li><strong>Simplicity first.</strong> Minimum code that solves the
-problem. No speculative features, no abstractions for single-use
-code.</li>
-<li><strong>Surgical changes.</strong> Touch only what's required. Don't
-refactor adjacent code or "improve" formatting outside the task
-scope.</li>
-<li><strong>Goal-driven execution.</strong> Define verifiable success
-criteria; loop until verified.</li>
-</ol>
-</section>
-<section id="agent-context-discipline">
-<h3>Agent Context Discipline</h3>
-<p>Rules for keeping the LLM context window healthy across long
-sessions:</p>
-<ol type="1">
-<li><strong>Disk is the source of truth.</strong> Always re-read files
-before asserting facts about them; conversation memory may be
-compacted.</li>
-<li><strong>Demand-load, don't pre-load.</strong> Skills list reads for
-orientation but load files only when the workflow reaches a step that
-needs them.</li>
-<li><strong>Use targeted reads.</strong> <code>Grep</code> for specific
-lines or <code>Read</code> with <code>offset</code>/<code>limit</code>
-rather than full file reads when checking a single fact.</li>
-<li><strong>Persist intermediate state to disk.</strong> Anything that
-must survive compaction belongs in a file under <code>work/</code>, not
-in conversation memory.</li>
-<li><strong>Persist project state in <code>work/</code>, not
-agent-specific stores.</strong> Memory systems are for personal
-preferences, not shared project context.</li>
-<li><strong>Sub-agent summaries are hints, not facts.</strong> Verify on
-disk.</li>
-</ol>
+<p>Two sections of this template's <code>CONTEXT.md</code> are
+behavioral guidance rather than workspace <em>structure</em>, and every
+workspace benefits from them: <strong>Agent Coding Principles</strong>
+and <strong>Agent Context Discipline</strong>. Their canonical text
+lives only in <code>CONTEXT.md</code>; copy those two sections from
+there (or tailor them) into your own <code>CONTEXT.md</code> so every
+agent session starts with the same expectations. This doc keeps no copy,
+so it cannot drift from them.</p>
 <hr />
-</section>
 </section>
 <section id="bootstrapping-your-own-workspace">
 <h2>Bootstrapping Your Own Workspace</h2>
@@ -1529,12 +1496,12 @@ stub.</strong> Populate it with a working starting skeleton:
 <li>A "Workspace structure" pointer to
 <code>docs/workspace-structure.md</code>.</li>
 <li>An empty "Workspace Skills" section with a TODO note.</li>
-<li>The two sections from <a
+<li>The two sections named in <a
 href="#recommended-contextmd-sections">Recommended
-<code>CONTEXT.md</code> Sections</a>, copied verbatim ("Agent Coding
-Principles" and "Agent Context Discipline"). This ensures day-1 agents
-in the new workspace have real behavioral guidance instead of an empty
-file.</li>
+<code>CONTEXT.md</code> Sections</a> ("Agent Coding Principles" and
+"Agent Context Discipline"), copied verbatim from this template's
+<code>CONTEXT.md</code>. This ensures day-1 agents in the new workspace
+have real behavioral guidance instead of an empty file.</li>
 </ol></li>
 <li><strong>Do not fabricate content</strong> for repo context docs or
 skills beyond the stub header. Those require human input or a separate
@@ -1547,8 +1514,8 @@ paraphrase or trim. The destination file (named
 map for the new workspace; the original template can be discarded by the
 user.</li>
 <li><strong>Use symlinks</strong> for agent entrypoints
-(<code>CLAUDE.md</code>, <code>AGENTS.md</code> →
-<code>CONTEXT.md</code>). Verify each symlink resolves after
+(<code>CLAUDE.md</code>, <code>AGENTS.md</code>, <code>GEMINI.md</code>
+→ <code>CONTEXT.md</code>). Verify each symlink resolves after
 creation.</li>
 <li><strong>Make <code>scripts/setup.sh</code> and
 <code>scripts/check-workspace-structure.sh</code> executable</strong>
@@ -1582,6 +1549,7 @@ empty.</p>
 ├── CONTEXT.md                              (populated — see &quot;Execution rules&quot;)
 ├── CLAUDE.md                               (symlink → CONTEXT.md)
 ├── AGENTS.md                               (symlink → CONTEXT.md)
+├── GEMINI.md                               (symlink → CONTEXT.md)
 ├── .gitattributes                          (working file — copy the template&#39;s)
 ├── .gitignore                              (working file — see content below)
 ├── .env.example                            (stub with seeded service placeholders)
