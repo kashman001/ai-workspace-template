@@ -38,6 +38,10 @@ never loads.
   *(Amendment 2026-08-07: the github fragment was removed entirely — the `gh`
   CLI, now a required dependency, is the only GitHub path; re-add recipe in
   `mcp-fragments/README.md`. See backlog L30.)*
+  *(Amendment 2026-12-13: the core set is now empty — graphify-mcp moved to
+  `mcp-fragments/graphify.json`, since the `graphify` CLI covers the same
+  queries with no standing cost. "Core carries only graphify" above is
+  superseded. See work/harness-unhobbling F92, PR #103.)*
 
 ## Consequences
 
