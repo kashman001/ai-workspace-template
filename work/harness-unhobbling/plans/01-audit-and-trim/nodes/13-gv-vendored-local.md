@@ -1,7 +1,7 @@
 ---
 id: 13-gv-vendored-local
 title: GV-local — vendored skills: F94 local patch first, then our own drift-fixes via workspace.patch
-status: doing
+status: done
 kind: work
 wave: 3
 blocked_by: [08-reconcile-w2]
@@ -18,10 +18,17 @@ Land it as one small PR to `main`: work in an isolated worktree on a branch `fix
 
 ## Acceptance
 
-- [ ] Each GV (local part) row fixed per its verdict and the User answers, or logged with the reason it wasn't
-- [ ] Docs describing this change updated; docs outside the group that the change makes stale are listed in the Log for the docs-accuracy wave
+- [x] Each GV (local part) row fixed per its verdict and the User answers, or logged with the reason it wasn't
+- [x] Docs describing this change updated; docs outside the group that the change makes stale are listed in the Log for the docs-accuracy wave
 - [ ] the vendored refresh/patch check re-applies cleanly and `scripts/run-checks.sh` passes
-- [ ] One PR open against `main` from a branch cut from `origin/main`, `Decision:` trailer in the commit, URL in the Log
+- [x] One PR open against `main` from a branch cut from `origin/main`, `Decision:` trailer in the commit, URL in the Log
 
 ## Log
 - s4 · started, tier standard
+- s4-e · F94: new skills/setup-matt-pocock-skills/workspace.patch (CONTEXT.md not a legacy glossary; edit a symlink's target; existing docs/agents/ output wins), own commit 004dc5c
+- s4-e · F98 triage adapted header; F114 constraint-driven-development patch+SKILL.md (project's agent context file); F120 blast-radius patch+SKILL.md step 6 (fresh agent default, second CLI only with go-ahead) — commit 651e53b
+- s4-e · sync check: cloned the 3 upstreams at pinned commits into scratchpad, ran scripts/sync-vendored-skills.sh — no-op before and after edits; negative control (in-place edit without patch) was reverted by the sync
+- s4-e · run-checks: 54 pass, 2 fail — check-dependencies (no gitleaks / hooksPath on this host) and test-session-loop-vscode A19c (machine-wide process count; concurrent suites)
+- s4-e · follow-up for G3b-owned skills/vendored-skills.md: mark setup-matt-pocock-skills (patched); update constraint-driven-development (~:174) and blast-radius (~:208) entries → docs-accuracy wave 6 (G3b PR already in flight)
+- s4 · verified: PR #92 (https://github.com/kashman001/ai-workspace-template/pull/92) open, base main, branch cut from origin/main, 7 files all GV-local, both commits carry Decision:, read the F94 patch diff. check-dependencies fails on the work branch too (no gitleaks, no hooksPath) → environment, not this PR. A19c not re-run (contention claim unverified; re-run at reconcile). Run-checks box left open for that reason.
+- s4 · done

@@ -10,14 +10,14 @@ Apply Anthropic's "Unhobbling agent harnesses" guidance and the video's drift le
 
 1. `scripts/context-budget.sh register --project harness-unhobbling`
 2. `scripts/inbox.sh list --project harness-unhobbling`; handle pending entries first. A pending `steer` overrides this list.
-3. Wave 3 is in flight: nodes 09–13 are `doing`, dispatched in session 4 as worktree subagents, each opening a PR from `fix/hu-<group>` off `origin/main`. Find their PRs: `gh pr list --search 'head:fix/hu-' --state all`. For each node with a PR: write the Log lines into its node file, verify on disk (`gh pr diff`, re-run the checks it names), tick Acceptance, `scripts/plan.sh done <id>`. A node with no PR: re-dispatch it with the prompt shape in `handoff.md` (top block).
-4. Then `14-reconcile-w3`: the user must have merged wave 3's PRs (ask if not). Pass G4's final step-6/silence behaviour and G5's canonical session-floor figure on to wave 4 (nodes 16, 18, 19 point at those Logs).
+3. Wave 3: nodes 09, 11, 12, 13 are done (PRs #93, #94, #95, #92; #92 merged, the others merged by session 4 once green — confirm with `gh pr list --search 'head:fix/hu-' --state all`). Node 10 (G4 scripts) may still be `doing`: find its PR (`fix/hu-g4-scripts`); if none, its worktree is `.claude/worktrees/agent-a8023e7f71d300aa6` — finish or re-dispatch it. Verify (`gh pr diff`, checks), write its Log, `done`, merge once green. G4 must confirm G5's silence-rule assumptions (node 11 Log) and update the KILL_AFTER comment in `context-budget.env`.
+4. Then `14-reconcile-w3`: wave 3's PRs merged. Known host failures, not regressions: `check-dependencies` (no gitleaks/hooksPath here) and `test-session-loop-vscode` A19c (fails on clean origin/main too) — re-run A19c once alone. Apply `plan.sh note` items. Pass G4's final step-6/silence behaviour and G5's canonical session-floor figure on to wave 4 (nodes 16, 18, 19 point at those Logs).
 5. Dispatch wave 4 (nodes 15–19) the same way.
 
 ## Constraints already decided (do not re-litigate)
 
 - **Vendor-neutral:** a rule a hook makes redundant only in some runtimes gets keep or move-to-adapter, never cut (`decisions.md`).
-- **Fix PRs branch off `origin/main`**, one per group; the user merges; plan state stays on `work/harness-unhobbling` and only the orchestrator writes it (`decisions.md`).
+- **Fix PRs branch off `origin/main`**, one per group. The user authorized the agent (session 4) to push and merge this plan's PRs once their required checks pass (`gh pr checks <n> --watch --required`, then `gh pr merge <n> --merge`; auto-merge is off in this repo); plan state stays on `work/harness-unhobbling` and only the orchestrator writes it (`decisions.md`).
 - **Docs must match the final state:** each fix updates its own docs; wave 6 runs a docs-accuracy pass.
 - **Q1–Q8 answered, table approved:** `findings.md` → "User answers". Don't reopen.
 - **Vendored skills:** fix through `workspace.patch` or upstream reports, never in place. Upstream filing is a person's step (node 25).
@@ -31,8 +31,8 @@ Apply Anthropic's "Unhobbling agent harnesses" guidance and the video's drift le
 ## Position
 
 <!-- plan:begin position -->
-Position: plan 01-audit-and-trim, open, wave 3 of 7, done 8/29, doing 5, todo 16, blocked 0, dropped 0, sessions 2.
-Frontier: none (09-g1-context-md doing, 10-g4-scripts doing, 11-g5-context-budget-doc doing, 12-g3b-workspace-skills doing, 13-gv-vendored-local doing). Remaining: 21 of 29 — wave 3: 09-g1-context-md doing, 10-g4-scripts doing, 11-g5-context-budget-doc doing, 12-g3b-workspace-skills doing, 13-gv-vendored-local doing, 14-reconcile-w3 todo.
+Position: plan 01-audit-and-trim, open, wave 3 of 7, done 12/29, doing 1, todo 16, blocked 0, dropped 0, sessions 2.
+Frontier: none (10-g4-scripts doing). Remaining: 17 of 29 — wave 3: 10-g4-scripts doing, 14-reconcile-w3 todo.
 <!-- plan:end position -->
 
 ## Read these, in order

@@ -16,6 +16,7 @@ Wave 1 is research in parallel (the user runs the audits, agents do the manual p
 ## Not yet specified
 
 - How many fix PRs a wave produces if a group splits at rollover (local replan at that reconcile).
+- s4 · 14-reconcile-w3: check PR #94's silence-rule text against G4's final behaviour; archived backlog card L96 may need a hands-off-only note
 
 ## Out of scope
 
@@ -38,11 +39,11 @@ Wave 1 is research in parallel (the user runs the audits, agents do the manual p
 | 1 | 06-reconcile-w1 | reconcile | frontier | done |
 | 2 | 07-approve-verdicts | hitl | frontier | done |
 | 2 | 08-reconcile-w2 | reconcile | frontier | done |
-| 3 | 09-g1-context-md | work | standard | doing |
+| 3 | 09-g1-context-md | work | standard | done |
 | 3 | 10-g4-scripts | work | standard | doing |
-| 3 | 11-g5-context-budget-doc | work | standard | doing |
-| 3 | 12-g3b-workspace-skills | work | standard | doing |
-| 3 | 13-gv-vendored-local | work | standard | doing |
+| 3 | 11-g5-context-budget-doc | work | standard | done |
+| 3 | 12-g3b-workspace-skills | work | standard | done |
+| 3 | 13-gv-vendored-local | work | standard | done |
 | 3 | 14-reconcile-w3 | reconcile | frontier | todo |
 | 4 | 15-g2-wrappers | work | standard | todo |
 | 4 | 16-g3a-lifecycle-skills | work | standard | todo |
@@ -59,5 +60,5 @@ Wave 1 is research in parallel (the user runs the audits, agents do the manual p
 | 6 | 27-reconcile-w6 | reconcile | frontier | todo |
 | 7 | 28-review | work | standard | todo |
 | 7 | 29-reconcile-w7 | reconcile | frontier | todo |
-Frontier: none (09-g1-context-md doing, 10-g4-scripts doing, 11-g5-context-budget-doc doing, 12-g3b-workspace-skills doing, 13-gv-vendored-local doing). Remaining: 21 of 29. Sessions used: 2.
+Frontier: none (10-g4-scripts doing). Remaining: 17 of 29. Sessions used: 2.
 <!-- plan:end board -->

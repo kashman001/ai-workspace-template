@@ -1,7 +1,7 @@
 ---
 id: 09-g1-context-md
 title: G1 — CONTEXT.md and context-budget.env comment (F01–F04, F06–F16)
-status: doing
+status: done
 kind: work
 wave: 3
 blocked_by: [08-reconcile-w2]
@@ -18,10 +18,15 @@ Land it as one small PR to `main`: work in an isolated worktree on a branch `fix
 
 ## Acceptance
 
-- [ ] Each G1 row fixed per its verdict and the User answers, or logged with the reason it wasn't
-- [ ] Docs describing this change updated; docs outside the group that the change makes stale are listed in the Log for the docs-accuracy wave
+- [x] Each G1 row fixed per its verdict and the User answers, or logged with the reason it wasn't
+- [x] Docs describing this change updated; docs outside the group that the change makes stale are listed in the Log for the docs-accuracy wave
 - [ ] `scripts/run-checks.sh` passes (name any skipped check as skipped)
-- [ ] One PR open against `main` from a branch cut from `origin/main`, `Decision:` trailer in the commit, URL in the Log
+- [x] One PR open against `main` from a branch cut from `origin/main`, `Decision:` trailer in the commit, URL in the Log
 
 ## Log
 - s4 · started, tier standard
+- s4-a · G1 rows F01–F04, F06–F16 fixed in CONTEXT.md (15163→15051 bytes) + context-budget.env relaunch comment; Q1/Q3/Q4 applied, F05 untouched, F92 lines left for G9
+- s4-a · run-checks 54 pass / 2 fail: check-dependencies (host: no gitleaks/hooksPath), test-session-loop-vscode A19c (also fails on clean origin/main worktree → pre-existing); check-drift exit 0 (1 WARN, TADR-0009 history)
+- s4-a · stale out-of-group: workspace-structure.md:913-923 + workspace-structure.html:1377-1389 old principles (G6); context-budget.md:9, :269 (G5); session-rollover/SKILL.md:280 "First actions" (G3a/F31)
+- s4 · verified: PR #93 (https://github.com/kashman001/ai-workspace-template/pull/93) open, base main, cut from origin/main, files CONTEXT.md + context-budget.env only, Decision: trailer present, 15051 bytes < 16000, read the diff (Q1/Q3/Q4 wording matches User answers). Run-checks box open: 2 failures are host/pre-existing, not passes.
+- s4 · done
