@@ -249,3 +249,10 @@ holder never refreshed.
 **Rejected:** 9000 (the initial value; leaves room for four more untrimmed skills); 8000 (room for one long one, which is how the pack grew to 10 KB).
 **Blast radius:** scripts/check-skill-descriptions.sh constant and its comment; the test's fixture budget is set per case and is unaffected.
 **Promote?:** no.
+
+## 2026-12-13 — L139: doc-review lenses get fixed briefs and fresh contexts
+
+**Decision:** Write every lens's brief to disk before any lens runs; run each lens in a fresh context (a subagent, or the runtime's own headless CLI); read findings only at the reconcile step; disclose in the synthesis when lenses had to share a context.
+**Why:** The user's choice. A brief written after reading earlier findings leaks them even into an isolated subagent. Almost every runtime can get a fresh context, natively or through its headless CLI.
+**Rejected:** Writing each lens to disk while staying in one context, which records the findings but doesn't isolate them. Marking L139 Decided as acceptable, which hides the quality drop in the runtimes TADR-0017 protects. Restoring "never see each other" alone, which a single context cannot meet.
+**Promote?:** no.

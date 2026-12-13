@@ -2,8 +2,8 @@
 name: doc-review
 description: >-
   Multi-perspective review of a technical document: audience gate first, six
-  independent reviewer lenses (as subagents where the document earns them),
-  findings synthesized into prioritized recommendations.
+  reviewer lenses each run blind in a fresh context, findings synthesized into
+  prioritized recommendations.
 disable-model-invocation: true
 ---
 
@@ -44,15 +44,34 @@ gaps.
 
 ## PHASE 1 — Run the reviewers
 
-The six lenses below are the review's coverage; how many agents carry them is
-your call. A separate subagent is worth its start-up reading when the document
-is long, serves several segments, or a lens needs heavy legwork (Agent C's
-walkthrough, Agent E's check against code). For a short document, fold related
-lenses into one reviewer (A with F, D with E) or run them yourself in turn,
-writing each lens's findings down before starting the next. Where subagents
-run, launch them in parallel and give each **only** its mandate plus the
-confirmed audience model, never another reviewer's findings, so the
-perspectives stay independent.
+The six lenses below are the review's coverage; how many reviewers carry them
+is your call. Fold related lenses into one reviewer for a short document (A
+with F, D with E); give a lens its own reviewer when the document is long,
+serves several segments, or the lens needs heavy legwork (Agent C's
+walkthrough, Agent E's check against code).
+
+Every reviewer works **blind**: it sees the document, the confirmed audience
+model and its own mandate, and starts from nothing else, so no critique
+anchors on another. Two steps keep it blind:
+
+1. **Write every brief before any reviewer runs.** One file per reviewer under
+   `.tmp/doc-review/<doc-slug>/` (git-ignored): the document's path (or the
+   pasted text), the confirmed audience model, that reviewer's lens
+   mandate(s) copied from below, the output contract, and the path its
+   findings go to (`findings-<reviewer>.md` beside the brief). Done when every
+   brief is on disk, before the first reviewer starts.
+2. **Run each reviewer in a fresh context.** Start each from its brief alone:
+   a subagent, or a headless call to your runtime's own CLI (`claude -p`,
+   `codex exec`, `gemini "<prompt>"`, `opencode run`, `copilot -p`) with the
+   prompt "Read `<brief>` and do what it says." Serial or parallel is your
+   choice; each reviewer's input is its brief and nothing more. The findings
+   files stay unread until Phase 2. Done when every findings file exists.
+
+   **No fresh context available** (no subagent tool and no runtime CLI on
+   `PATH`): run the reviewers yourself one after another, each from its
+   brief, writing its findings file before starting the next, and put this
+   line in the synthesis verdict: *"The lenses shared one context, so later
+   lenses may echo earlier ones."*
 
 ### Agent A — Structure & mode integrity
 
@@ -128,17 +147,19 @@ Severity definitions: **Blocker** — a target reader cannot complete their job.
 **Major** — they can, but with wasted effort or a real chance of error.
 **Minor** — friction or inconsistency. **Polish** — style preference.
 
-**Phase 1 done when:** every lens has reported, Agent B once per audience segment, each
-with findings in the output contract or a plain statement that it has nothing to report.
+**Phase 1 done when:** every lens has a findings file, Agent B one per audience segment,
+each with findings in the output contract or a plain statement that it has nothing to report.
 
 ---
 
 ## PHASE 2 — Synthesize
 
-You (the orchestrator) then produce:
+Read every findings file now: this is the first point where the reviewers'
+findings enter your context. Then produce:
 
 1. **Verdict** — 3 sentences: does this document serve its named audiences,
-   and what is the single highest-leverage change?
+   and what is the single highest-leverage change? Add the shared-context
+   line from Phase 1 when the lenses ran in one context.
 2. **Root cause** — is the core issue structural (wrong document shape,
    mode-mixing, serving too many audiences at once), a content gap, or
    surface-level writing? Say which. Do not hand the user a list of line edits
