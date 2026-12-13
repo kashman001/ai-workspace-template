@@ -1001,6 +1001,11 @@ cmd_register() {
   # reads its launcher (backlog L45); prints one line per new link.
   [ -x "$WORKSPACE_ROOT/scripts/link-local-work.sh" ] \
     && "$WORKSPACE_ROOT/scripts/link-local-work.sh" "$PWD" 2>/dev/null
+  # Machine-switch sync check: a line only when behind/ahead/diverged or work/
+  # is dirty (docs/work-directory-conventions.md → "Switching machines"). Its
+  # exit code is informational and never changes register's.
+  [ -x "$WORKSPACE_ROOT/scripts/sync-check.sh" ] \
+    && { "$WORKSPACE_ROOT/scripts/sync-check.sh" --quiet "$PWD" 2>/dev/null || true; }
   # Session boundary: the workspace telemetry log is shared append-only and
   # single-session — normally reset it so a new session never reads the previous
   # session's counts. But a non-empty log written in the last 10 min means

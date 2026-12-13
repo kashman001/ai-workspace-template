@@ -84,5 +84,24 @@ fe="$(cat "$TMP/fetch-env" 2>/dev/null)"
 assert_has "S9 GIT_TERMINAL_PROMPT=0 on fetch" "$fe" "GIT_TERMINAL_PROMPT=0"
 assert_has "S9 GCM_INTERACTIVE=never on fetch" "$fe" "GCM_INTERACTIVE=never"
 
+echo "context-budget.sh register"
+# Sandbox workspace = clone A with the measurer, its lib and sync-check copied in.
+fresh
+mkdir -p "$TMP/A/scripts/lib" "$TMP/home"; : > "$TMP/t.jsonl"
+cp "$SRC_ROOT/scripts/context-budget.sh" "$SC" "$TMP/A/scripts/"
+cp "$SRC_ROOT/scripts/lib/session-lib.sh" "$TMP/A/scripts/lib/"
+printf 'CONTEXT_DUMB_ZONE_TOKENS=150000\nCONTEXT_DUMB_ZONE_WARN_TOKENS=120000\n' > "$TMP/A/context-budget.env"
+printf '.context-budget/\nscripts/\ncontext-budget.env\n' > "$TMP/A/.gitignore"
+g "$TMP/A" add .gitignore; g "$TMP/A" commit -qm ignore; g "$TMP/A" push -q
+reg() { (cd "$TMP/A" && HOME="$TMP/home" ./scripts/context-budget.sh register --runtime claude --transcript "$TMP/t.jsonl" 2>/dev/null); }
+out=$(reg); assert_eq "R3 in step: no sync line" "$(printf '%s\n' "$out" | grep -c '^sync:')" 0
+g "$TMP/B" pull -q; commit "$TMP/B" b1; g "$TMP/B" push -q
+out=$(reg); rc_with=$?
+assert_has "R1 behind: register shows the line" "$out" "sync: BEHIND origin/main by 1 commit(s)"
+mv "$TMP/A/scripts/sync-check.sh" "$TMP/sync-check.off"
+reg >/dev/null; rc_without=$?
+mv "$TMP/sync-check.off" "$TMP/A/scripts/sync-check.sh"
+assert_eq "R2 register rc unchanged by the check" "$rc_with" "$rc_without"; assert_eq "R2 register succeeded" "$rc_with" 0
+
 echo "sync-check: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]
