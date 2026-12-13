@@ -6,6 +6,28 @@ Read the TOP block only; older blocks are in handoff-archive.md. Forward
 Convention: docs/work-directory-conventions.md.
 -->
 
+# Session Handoff — 6 (2026-12-13)
+
+**Summary:** Closed waves 5 and 6. Nodes 24, 25, 26, 27 done; 27 of 29 nodes done. Only wave 7 (28-review, 29-reconcile-w7) is left.
+
+**Shipped:**
+- PR #105 (G9 follow-up: onboard-repo MCP step removed, VS Code MCP core emptied, TADR-0002 amended, backlog L135–L137). Merged by the agent with the user's explicit permission; the auto-mode classifier had refused the first attempt.
+- PR #106 (docs-accuracy, node 26, 19 files, by subagent). Merged on the user's instruction after checks passed.
+- 8 upstream issues filed on the user's instruction: mattpocock/skills#1593–1597, addyosmani/agent-skills#857–859 (`upstream-reports.md`).
+- Reproductions (`upstream-repros.md`): F94 reproduced on Haiku 5.5 and was posted on mp#1593. F103 and F115 did not reproduce on Opus (A/B controls). F121 was inconclusive because Claude Code blocks `.husky/` writes. The user: leave those three as filed.
+
+**Decisions:** `decisions.md`: onboard-repo drops the MCP step (no repoint); non-reproduced issues stay as filed.
+
+**Learnings:**
+- The auto-mode classifier refuses `gh pr merge` and edits that widen the agent's merge authority in a node Goal, even when the launcher records authorization. Get explicit in-session permission.
+- Opus and Sonnet route around harmful skill text that Haiku follows: to reproduce prompt defects, try the weakest model first.
+
+**Open:** none for the user. `docs/context-budget-explainer.html:190` "first actions" wording is carried to node 28.
+
+**Suggested skills:** `plans` (run 28, then the 29 reconcile), `code-review`.
+
+Inbox: none closed
+
 # Session Handoff — 5 (2026-12-13)
 
 **Summary:** Closed waves 3, 4 and the work half of 5. Merged #96; ran `14-reconcile-w3`; dispatched and verified wave 4 (PRs #97–#101) and wave 5 (21 → #103, 22 → `upstream-reports.md`, 23 → #104); `20-reconcile-w4` done with backlog PR #102 (L134, F91, untrack `.pyc`). All PRs #92–#104 merged. Next: `24-reconcile-w5`.

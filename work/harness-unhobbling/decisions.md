@@ -30,3 +30,9 @@
 **Decision:** `scripts/onboard-repo.sh` no longer touches MCP config (PR #105). It used to copy `.mcp.json` from the example and print "graphify server included".
 **Why:** After PR #103 the core set is empty and graphify-mcp is opt-in through `mcp-fragments/graphify.json`. `setup.sh` already copies `.mcp.json`, so the copy step only repeated it with a false message, and onboarding a repo shouldn't opt anyone into a server.
 **Rejected:** Making onboarding merge the graphify fragment into `.mcp.json`. That would undo the opt-in from PR #103 for anyone who onboards a repo.
+
+## 2026-12-13 — Upstream issues that didn't reproduce stay as filed
+
+**Decision:** F103 (mp#1594), F115 (mp#1596) and F121 (mp#1597) stay open as filed, with no comment about the failed reproductions. F94's reproduction is posted on mp#1593. Evidence: `upstream-repros.md`.
+**Why:** The user's call. Each is a defect in the text, and a run that didn't reproduce on one model doesn't disprove it.
+**Rejected:** Posting a "did not reproduce" comment on each, or closing them.
