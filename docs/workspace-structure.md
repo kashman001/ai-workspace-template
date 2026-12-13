@@ -430,10 +430,12 @@ any other skill below.
 A new **skill** takes two mechanical wiring steps, or agents won't find it:
 
 1. **Commands mirror** — add `.claude/commands/<name>.md` (frontmatter:
-   `description`, `argument-hint`; body: one paragraph delegating to
-   `skills/<name>/SKILL.md`). Copy an existing one as the pattern. This
-   gives Claude Code the `/<name>` shortcut; other runtimes read the skill
-   via `CONTEXT.md`.
+   `description`, `argument-hint`; body: the `$ARGUMENTS` line and a
+   pointer to `skills/<name>/SKILL.md`, plus any Claude-Code-only boundary
+   rule — at most 4 non-blank lines, no lists or step sequences;
+   `check-drift.sh` flags a wrapper that restates its skill). Copy
+   `.claude/commands/checkpoint.md` as the pattern. This gives Claude Code
+   the `/<name>` shortcut; other runtimes read the skill via `CONTEXT.md`.
 2. **`CONTEXT.md` listing** — one line in its "Workspace Skills" section
    (name, one-line trigger/description). This list is hand-maintained; a
    skill absent from it is invisible to every non-Claude runtime.
@@ -605,7 +607,7 @@ scripts/
 ├── check-service-access.sh        # Credential/service access preflight checker
 ├── check-repo-context.sh          # Warn-only repo context freshness check
 ├── check-ledger.py                # Work-item ledger shape validation (newest-first, well-formed blocks)
-├── check-drift.sh                 # Staleness sweep: dead doc paths, aged gotchas, CONTEXT.md size, docs index
+├── check-drift.sh                 # Staleness sweep: dead doc paths, aged gotchas, CONTEXT.md size, docs index, vendored age, wrappers, copied figures, slash commands
 ├── check-plans.sh                 # Run plan.sh check on every committed plan
 ├── check-skill-descriptions.sh    # Model-invoked skill descriptions stay under a byte budget
 ├── run-checks.sh                  # Run every tests/ suite and check-* script; --fast for pre-commit
@@ -681,8 +683,16 @@ scripts/
   each), `docs/operational-knowledge.md` entries past their 6-month review
   age, `CONTEXT.md` over 16,000 bytes (~4K tokens, the Z0 target; when
   over, move content to its proper home first, then condense, and raise the
-  limit only with a stated reason), and
-  `docs/` entries missing from `docs/README.md`. Checkpoint step 1 runs it;
+  limit only with a stated reason),
+  `docs/` entries missing from `docs/README.md`, vendored skills pinned to
+  an upstream commit over 60 days old (`WARN`), `.claude/commands/`
+  wrappers that restate their skill (a list, a step sequence, an arrowed
+  flow, or a body over `WRAPPER_MAX_LINES`, 4), a `WARN`/`STOP` threshold
+  written as `NNNK` or a "session floor" figure that disagrees with its
+  canonical home (`context-budget.env`; `docs/context-budget.md` →
+  "Session floor"), and backticked `/<name>` commands that resolve to no
+  wrapper and no skill (runtime built-ins in `SLASH_ALLOW`). The last two
+  skip ADRs and vendored files. Checkpoint step 1 runs it;
   CI runs it on every push and weekly. Tested by
   `scripts/tests/test-check-drift.sh`.
 - `check-plans.sh` — runs `plan.sh check` on every committed plan
@@ -755,7 +765,7 @@ pre-commit hook (`scripts/git-hooks/pre-commit`) when opted in.
 | `scripts/check-service-access.sh` | Service credentials reachable | Check | Script | Gate (full only); before service work |
 | `scripts/check-repo-context.sh` | Per-repo context docs not stale (warn only) | Check | Script | Gate (fast) |
 | `scripts/check-ledger.py` | Work-item ledger shape | Check | Script | Gate (fast); after each ledger write (checkpoint, rollover) |
-| `scripts/check-drift.sh` | Dead doc paths, aged gotchas, `CONTEXT.md` size, docs index | Check | Script | Gate (full only, and weekly); checkpoint step 1 |
+| `scripts/check-drift.sh` | Dead doc paths, aged gotchas, `CONTEXT.md` size, docs index, vendored age, wrappers, copied figures, slash commands | Check | Script | Gate (full only, and weekly); checkpoint step 1 |
 | `scripts/tests/test-*` | Each script's behaviour, and doc–script agreement (`test-doc-consistency.sh`) | Check | Script | Gate (fast unless marked slow) |
 | `scripts/run-checks.sh` | Runs every check and suite above | Check (runner) | Script | Pre-commit (opt-in), CI, by hand |
 | `scripts/plan.sh check` | A plan's node files are well-formed | Check | Script | Plan create/reconcile/replan, rollover, each `session-loop.sh` turn |

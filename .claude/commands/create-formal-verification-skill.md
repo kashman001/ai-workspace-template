@@ -5,7 +5,6 @@ argument-hint: "[area, invariant, or bug to verify]"
 
 Create formal verification skill: **$ARGUMENTS**
 
-Execute the **create-formal-verification-skill** skill defined in
-`skills/create-formal-verification-skill/SKILL.md` — follow its workflow with the
-arguments above. Vendored from pstack (cursor/plugins); see
-`skills/vendored-skills.md` for the full set.
+Execute the **create-formal-verification-skill** skill defined in `skills/create-formal-verification-skill/SKILL.md` — follow its
+workflow with the arguments above. Vendored from pstack (cursor/plugins);
+see `skills/vendored-skills.md` for the full set.
