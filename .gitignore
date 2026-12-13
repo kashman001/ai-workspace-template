@@ -119,3 +119,6 @@ id_ecdsa*
 *.tfstate
 *.tfstate.*
 .terraform/
+
+# Python bytecode (scripts/setup-vscode-rules.py runs in checks)
+__pycache__/
