@@ -24,6 +24,7 @@
 #      docs/template-adr/0017-local-os-secret-store.md.
 #      Test: scripts/tests/test-secret.sh.
 set -u
+{ set +x; } 2>/dev/null   # a trace (bash -x) would print the encoded value to stderr
 
 usage() {
   cat <<'SECRET_HELP'
@@ -48,7 +49,8 @@ NAMES   <prefix>/<area>/<name>, lowercase a-z 0-9 . _ -  e.g. ws/github/token
 EXAMPLES
   pbpaste | scripts/secret.sh set ws/example/api-token
   scripts/secret.sh set ws/example/client-key < client.key   # then delete client.key
-  curl -H "Authorization: Bearer $(scripts/secret.sh get ws/example/api-token)" ...
+  { printf 'Authorization: Bearer '; scripts/secret.sh get ws/example/api-token; } \
+    | curl -H @- https://...       # header on stdin: the value stays out of argv
 
 EXIT    0 ok; 2 usage, bad name or bad prefix; 3 not found or store
         unreachable; 4 write failed, empty value or too large
@@ -64,7 +66,9 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 if [ -n "${SECRET_PREFIX:-}" ]; then
   prefix="$SECRET_PREFIX"; prefix_src="SECRET_PREFIX"
 elif [ -f "$ROOT/secret.env" ] && grep -q '^SECRET_PREFIX=' "$ROOT/secret.env"; then
-  prefix="$(sed -n 's/^SECRET_PREFIX=//p' "$ROOT/secret.env" | tail -1 | tr -d "\"' \r")"
+  prefix="$(sed -n 's/^SECRET_PREFIX=//p' "$ROOT/secret.env" | tail -1)"
+  prefix="${prefix%$'\r'}"
+  case "$prefix" in \"*\"|\'*\') prefix="${prefix:1:${#prefix}-2}" ;; esac   # one pair of quotes only
   prefix_src="$ROOT/secret.env"
 else
   prefix="ws"; prefix_src="default"
@@ -107,6 +111,9 @@ fi
 case "$backend" in
 macos)
   acct="${USER:-$(id -un)}"
+  # acct goes unquoted onto a `security -i` command line: a space or newline would
+  # split or inject commands, so only plain account names are accepted.
+  [[ "$acct" =~ ^[A-Za-z0-9._@-]+$ ]] || die 2 "unusable account name in USER for the macOS store"
   # `security -i` fails on an input line of 4096+ characters, so a long stored form is
   # split: part 1 under <name>, the rest under <name>#2, <name>#3, ... ('#' cannot occur
   # in a valid name). be_read joins the parts; list hides them.
@@ -115,8 +122,13 @@ macos)
   be_read() {
     # A name outside the prefix was stored by another tool, under any account, unsplit.
     if [ "$2" = 0 ]; then security find-generic-password -s "$1" -w 2>/dev/null; return; fi
-    local out n=2 p; out="$(mac_one "$1")" || return 1
-    while p="$(mac_one "$1#$n")"; do out="$out$p"; n=$((n+1)); done
+    local out n=2 p rc; out="$(mac_one "$1")" || return 1
+    while :; do
+      p="$(mac_one "$1#$n")"; rc=$?
+      [ "$rc" -eq 0 ] || break
+      out="$out$p"; n=$((n+1))
+    done
+    [ "$rc" -eq 44 ] || return 1   # only "not found" ends the parts; any other failure is not a full read
     printf '%s\n' "$out"
   }
   be_write() {
@@ -271,7 +283,8 @@ case "$cmd" in
     ;;
   list)
     [ $# -eq 1 ] || die 2 "usage: secret.sh list"
-    be_list | sort
+    out="$(set -o pipefail; be_list)" || die 3 "cannot read the $backend store"
+    [ -z "$out" ] || printf '%s\n' "$out" | sort
     ;;
   *) usage >&2; exit 2 ;;
 esac

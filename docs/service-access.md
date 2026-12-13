@@ -171,10 +171,13 @@ store, so shared secrets stay in the team vault (below).
   goes into argv or a temp file, and is read back after the write. Values are
   stored as `b64:<base64>`, so multi-line keys come back byte-exact — read
   them through the wrapper; reading the store directly returns the encoded form.
-- **Use:** `scripts/secret.sh get <name>`, piped or in `$(...)` at the moment
-  of use — never printed to a terminal or an agent transcript. A failed read
-  exits 3; nothing falls back to a file. A background run may not reach the
-  store: read in the foreground.
+- **Use:** pipe `scripts/secret.sh get <name>` into the command that needs it
+  (`{ printf 'Authorization: Bearer '; scripts/secret.sh get <name>; } | curl -H @- …`),
+  at the moment of use — never printed to a terminal or an agent transcript.
+  `$(...)` puts the value in the receiving command's argv, where other
+  processes can see it, and drops trailing newlines. A failed read exits 3;
+  nothing falls back to a file. A background run may not reach the store:
+  read in the foreground.
 - **Items it did not store:** `get` returns a value without the `b64:` marker
   as stored. A name outside the prefix — an existing item such as
   `jev-api-key` or `github-<owner>-<repo>-token` — is looked up verbatim

@@ -50,10 +50,12 @@ case "$op" in
       printf '%s' "$acct" > "$KC/$(key "$svce").acct" ;;
   delete-generic-password|find-generic-password)
     while [ $# -gt 0 ]; do case "$1" in -s) svce="$2" ;; -a) acct="$2" ;; esac; shift; done
+    [ -z "${FAKE_FAIL_SVC:-}" ] || [ "$svce" != "$FAKE_FAIL_SVC" ] || exit 51   # store error, not "not found"
     f="$KC/$(key "$svce")"; [ -f "$f" ] || exit 44
     [ -z "$acct" ] || [ "$(cat "$f.acct")" = "$acct" ] || exit 44
     if [ "$op" = delete-generic-password ]; then rm -f "$f" "$f.acct"; else cat "$f"; echo; fi ;;
   dump-keychain)
+    [ -z "${FAKE_LIST_FAIL:-}" ] || exit 1
     for f in "$KC"/*; do [ -f "$f" ] || continue; case "$f" in *.acct) continue ;; esac
       echo 'keychain: "/fake.keychain-db"'
       echo '    "mdat"<timedate>=0x00  "20261211000000Z\000"'
@@ -168,6 +170,22 @@ assert_eq "macos list shows the big item once" "$("$S" list | grep -c "$P/test/b
 printf 'small' | "$S" set "$P/test/big" >/dev/null 2>&1
 assert_eq "macos shrink: value" "$("$S" get "$P/test/big" 2>/dev/null)" small
 assert_eq "macos shrink: old parts removed" "$(ls "$FAKE_KC" | grep -v '\.acct$' | grep -c "^$P%test%big")" 1
+printf '%s' "$big" | "$S" set "$P/test/big" >/dev/null 2>&1
+FAKE_FAIL_SVC="$P/test/big#3" "$S" get "$P/test/big" >/dev/null 2>&1
+assert_eq "macos part lookup error (not 'not found') → 3, no partial value" "$?" 3
+out="$(FAKE_FAIL_SVC="$P/test/big#3" "$S" get "$P/test/big" 2>/dev/null)"
+assert_eq "macos part lookup error prints nothing" "$out" ""
+
+echo "== fixes from review"
+printf '%s' "$VAL" | USER=$'me\nadd-generic-password -s x' "$S" set "$P/test/inj" >/dev/null 2>&1
+assert_eq "macos USER with a newline → 2" "$?" 2
+printf '%s' "$VAL" | USER='me you' "$S" set "$P/test/inj" >/dev/null 2>&1
+assert_eq "macos USER with a space → 2" "$?" 2
+FAKE_LIST_FAIL=1 "$S" list >/dev/null 2>&1; assert_eq "list: store unreadable → 3" "$?" 3
+err="$( { printf '%s' "$VAL" | bash -x "$S" set "$P/test/tr"; } 2>&1 >/dev/null)"
+assert_absent "bash -x set: no base64 value on stderr" "$err" "$(printf '%s' "$VAL" | base64)"
+err="$(bash -x "$S" get "$P/test/tr" 2>&1 >/dev/null)"
+assert_absent "bash -x get: no base64 value on stderr" "$err" "$(printf '%s' "$VAL" | base64)"
 export SECRET_BACKEND=linux FAKE_KC="$TMP/linux/kc"
 head -c 7000 /dev/zero | tr '\0' a | "$S" set "$P/test/big" >/dev/null 2>&1; assert_eq "linux 7000 bytes → 4" "$?" 4
 export SECRET_BACKEND=windows FAKE_KC="$TMP/windows/kc"
@@ -189,6 +207,12 @@ export SECRET_BACKEND=macos FAKE_KC="$TMP/prefix/kc"; mkdir -p "$FAKE_KC"
   assert_eq "secret.env prefix list" "$("$S2" list | cut -f1)" "cfgp/test/a"
   assert_eq "list follows the env prefix over secret.env" "$(SECRET_PREFIX=ws "$S2" list | cut -f1)" "ws/test/a"
   printf 'v' | SECRET_PREFIX=envp "$S2" set envp/test/a >/dev/null 2>&1; assert_eq "SECRET_PREFIX overrides secret.env" "$?" 0
+  printf 'SECRET_PREFIX=cf gp\n' > "$WS/secret.env"
+  "$S2" list >/dev/null 2>&1;                            assert_eq "secret.env prefix with a space → 2" "$?" 2
+  printf 'SECRET_PREFIX="cfgp\n' > "$WS/secret.env"
+  "$S2" list >/dev/null 2>&1;                            assert_eq "secret.env prefix with a stray quote → 2" "$?" 2
+  printf "SECRET_PREFIX='cfgp'\r\n" > "$WS/secret.env"
+  assert_eq "secret.env single-quoted, CRLF prefix" "$("$S2" list | cut -f1)" "cfgp/test/a"
   printf 'SECRET_PREFIX=Bad/Prefix\n' > "$WS/secret.env"
   err="$("$S2" list 2>&1 >/dev/null)"; rc=$?
   assert_eq "bad prefix in secret.env → 2" "$rc" 2
