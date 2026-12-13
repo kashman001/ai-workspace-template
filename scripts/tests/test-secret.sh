@@ -207,6 +207,10 @@ export SECRET_BACKEND=macos FAKE_KC="$TMP/prefix/kc"; mkdir -p "$FAKE_KC"
   assert_eq "secret.env prefix list" "$("$S2" list | cut -f1)" "cfgp/test/a"
   assert_eq "list follows the env prefix over secret.env" "$(SECRET_PREFIX=ws "$S2" list | cut -f1)" "ws/test/a"
   printf 'v' | SECRET_PREFIX=envp "$S2" set envp/test/a >/dev/null 2>&1; assert_eq "SECRET_PREFIX overrides secret.env" "$?" 0
+  assert_eq "prefix prints the secret.env prefix" "$("$S2" prefix)" "cfgp"
+  assert_eq "prefix prints SECRET_PREFIX over secret.env" "$(SECRET_PREFIX=envp "$S2" prefix)" "envp"
+  assert_eq "prefix needs no store" "$(SECRET_BACKEND=nosuch "$S2" prefix)" "cfgp"
+  "$S2" prefix extra >/dev/null 2>&1;                    assert_eq "prefix with an argument → 2" "$?" 2
   printf 'SECRET_PREFIX=cf gp\n' > "$WS/secret.env"
   "$S2" list >/dev/null 2>&1;                            assert_eq "secret.env prefix with a space → 2" "$?" 2
   printf 'SECRET_PREFIX="cfgp\n' > "$WS/secret.env"
@@ -218,6 +222,7 @@ export SECRET_BACKEND=macos FAKE_KC="$TMP/prefix/kc"; mkdir -p "$FAKE_KC"
   assert_eq "bad prefix in secret.env → 2" "$rc" 2
   case "$err" in *secret.env*) ok "bad prefix error names its source" ;; *) bad "bad prefix error names its source ([$err])" ;; esac
   SECRET_PREFIX='a/b' "$S2" list >/dev/null 2>&1;      assert_eq "bad SECRET_PREFIX → 2" "$?" 2
+  SECRET_PREFIX='a/b' "$S2" prefix >/dev/null 2>&1;    assert_eq "prefix with a bad SECRET_PREFIX → 2" "$?" 2
   echo "$PASS $FAIL" > "$TMP/sub.counts"   # the subshell's counts
 )
 read -r PASS FAIL < "$TMP/sub.counts"

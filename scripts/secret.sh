@@ -17,6 +17,7 @@
 #          never into a terminal or a transcript. A failed read errors; there
 #          is no fallback to a file (a background run may not reach the store).
 #          Size caps (stored form): Linux 8192 bytes, Windows 2560 bytes.
+#          `prefix` prints the prefix in force (needs no store).
 #          Exit: 0 ok; 2 usage, bad name or bad prefix; 3 not found / store
 #          unreachable; 4 write failed, empty or too large.
 #          SECRET_BACKEND=macos|linux|windows overrides the OS detection.
@@ -39,6 +40,7 @@ USAGE
                                   any existing value. <prefix>/... names only.
   scripts/secret.sh list          <prefix>/... names and last-change times,
                                   no values
+  scripts/secret.sh prefix        print the name prefix in force
   scripts/secret.sh --help
 
 NAMES   <prefix>/<area>/<name>, lowercase a-z 0-9 . _ -  e.g. ws/github/token
@@ -75,6 +77,7 @@ else
 fi
 [[ "$prefix" =~ ^[a-z0-9][a-z0-9._-]*$ ]] \
   || die 2 "bad prefix '$prefix' (from $prefix_src): want one segment of lowercase a-z 0-9 . _ -"
+[ "${1:-}" = prefix ] && { [ $# -eq 1 ] || die 2 "usage: secret.sh prefix"; echo "$prefix"; exit 0; }
 
 seg='^[a-z0-9][a-z0-9._-]*$'
 # owned <name> → 0 when the name is under the prefix (and then it must be well formed).
