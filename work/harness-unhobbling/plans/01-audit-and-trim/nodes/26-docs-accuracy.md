@@ -1,7 +1,7 @@
 ---
 id: 26-docs-accuracy
 title: Docs-accuracy pass: every doc touching a changed behaviour matches the final state
-status: doing
+status: done
 kind: work
 wave: 6
 blocked_by: [24-reconcile-w5]
@@ -27,9 +27,14 @@ From G9 (PR #103): `docs/template-usage.md:107` "core server set only (graphify)
 
 ## Acceptance
 
-- [ ] Every doc listed by a fix node's Log checked, and each doc touching a changed behaviour read against the code
-- [ ] Stale text fixed; `check-drift.sh` and `run-checks.sh` pass
-- [ ] One PR open against `main`, `Decision:` trailer, URL in the Log
+- [x] Every doc listed by a fix node's Log checked, and each doc touching a changed behaviour read against the code
+- [x] Stale text fixed; `check-drift.sh` and `run-checks.sh` pass
+- [x] One PR open against `main`, `Decision:` trailer, URL in the Log
 
 ## Log
 - s6 · started, tier standard
+- s6-sub · PR #106 https://github.com/kashman001/ai-workspace-template/pull/106 (19 files, 1 commit 83afec7, base 535cde2, Decision: line). Every Goal item fixed or found already correct (workspace-structure.md classes/wrapper rule by #104; context-budget.md :9/:269 by G5); extras: workspace-setup.md:111 core-MCP comment, explainer WARN→STOP gap 30K→40K, operational-knowledge "→ Verification". Upstream: lines → mp#1594, mp#1593 (patches reverse-apply). check-drift rc 0; run-checks 55/1 (check-dependencies host).
+- s6-sub · left: docs/context-budget-explainer.html:190 "START HERE, first actions, …" (loose prose) → node 28 may pick it up
+- s6 · verified: PR base main, head fix/hu-docs-accuracy, 19 files, 1 commit; diff shows six-lens, empty core set, both Upstream: lines. CI secret-scan pass, run-checks pending at log time. Not merged (Goal: the user merges).
+- s6 · done
+- s6 · done

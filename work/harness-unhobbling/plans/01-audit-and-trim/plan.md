@@ -55,9 +55,9 @@ Wave 1 is research in parallel (the user runs the audits, agents do the manual p
 | 5 | 23-drift-check | work | standard | done |
 | 5 | 24-reconcile-w5 | reconcile | frontier | done |
 | 6 | 25-file-upstream | hitl | frontier | done |
-| 6 | 26-docs-accuracy | work | standard | doing |
+| 6 | 26-docs-accuracy | work | standard | done |
 | 6 | 27-reconcile-w6 | reconcile | frontier | todo |
 | 7 | 28-review | work | standard | todo |
 | 7 | 29-reconcile-w7 | reconcile | frontier | todo |
-Frontier: none (26-docs-accuracy doing). Remaining: 4 of 29. Sessions used: 4.
+Frontier: 27-reconcile-w6. Remaining: 3 of 29. Sessions used: 4.
 <!-- plan:end board -->
