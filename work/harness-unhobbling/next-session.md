@@ -32,8 +32,8 @@ Apply Anthropic's "Unhobbling agent harnesses" guidance and the drift lesson to 
 ## Position
 
 <!-- plan:begin position -->
-Position: plan 01-audit-and-trim, open, wave 6 of 7, done 24/29, doing 0, todo 5, blocked 0, dropped 0, sessions 4.
-Frontier: 25-file-upstream, 26-docs-accuracy. Remaining: 5 of 29 — wave 6: 25-file-upstream todo, 26-docs-accuracy todo, 27-reconcile-w6 todo.
+Position: plan 01-audit-and-trim, open, wave 6 of 7, done 25/29, doing 1, todo 3, blocked 0, dropped 0, sessions 4.
+Frontier: none (26-docs-accuracy doing). Remaining: 4 of 29 — wave 6: 26-docs-accuracy doing, 27-reconcile-w6 todo.
 <!-- plan:end position -->
 
 ## Read these, in order

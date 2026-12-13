@@ -1,6 +1,6 @@
 # Upstream report drafts — harness-unhobbling (node 22-gv-upstream-drafts)
 
-Drafts only: nothing here has been filed. Filing is node `25-file-upstream`, a person's step. Each entry is short enough to paste into an issue.
+Filed 2026-12-13: the eight "File? yes" entries (URLs on each entry's **Filed:** line). The rest are unfiled. Node `25-file-upstream` covered the filing. Each entry is short enough to paste into an issue.
 
 **Pins** (provenance comments in `skills/*/SKILL.md`) and the HEAD each row was checked against, read-only, on 2026-12-13:
 
@@ -27,6 +27,7 @@ Drafts only: nothing here has been filed. Filing is node `25-file-upstream`, a p
 - **Fix:** before offering the rename, confirm that `CONTEXT.md` is a glossary (domain terms), and skip it if `CLAUDE.md`/`AGENTS.md` link to it. In step 4, if the chosen file is a symlink, edit its target.
 - **Local patch:** yes, `skills/setup-matt-pocock-skills/workspace.patch` (origin/main, `Upstream: none filed`). Update that line once this is filed.
 - **File?** yes
+- **Filed:** https://github.com/mattpocock/skills/issues/1593 (2026-12-13, on the user's instruction; re-checked at mattpocock `7dd7987` / addy `57d90c8`)
 
 ### F95 — code-review, implement-spec (+ to-spec, to-tickets, triage): "tell the user to run `/setup-matt-pocock-skills`"
 - **File:** `code-review/SKILL.md:13`, `implement-spec/SKILL.md:9`, `to-spec/SKILL.md:9`, `to-tickets/SKILL.md:11,60`, `triage/SKILL.md:43`
@@ -62,6 +63,7 @@ Drafts only: nothing here has been filed. Filing is node `25-file-upstream`, a p
 - **Fix:** replace the cap with a format rule: "One entry per finding: location, rule or spec line, quoted hunk. No preamble or summary."
 - **Local patch:** no. `code-review/workspace.patch` rewrites `:72` but keeps "Under 400 words". Its `Upstream: mattpocock/skills#1242` (blocker/suggestion grouping) was closed `not_planned` and doesn't cover the cap; the sync will print the "upstream may have landed this" hint for that patch, and the hint is wrong.
 - **File?** yes
+- **Filed:** https://github.com/mattpocock/skills/issues/1594 (2026-12-13, on the user's instruction; re-checked at mattpocock `7dd7987` / addy `57d90c8`)
 
 ### F104 — implement-spec: fixed implementer and merger sub-agent roles
 - **File:** `implement-spec/SKILL.md:25-42` (`:29` implementer per ticket, `:34` merger per merge)
@@ -104,6 +106,7 @@ Drafts only: nothing here has been filed. Filing is node `25-file-upstream`, a p
 - **Fix:** "the codebase-design skill's vocabulary", to match `:13`.
 - **Local patch:** no
 - **File?** yes (internal inconsistency)
+- **Filed:** https://github.com/mattpocock/skills/issues/1595 (2026-12-13, on the user's instruction; re-checked at mattpocock `7dd7987` / addy `57d90c8`)
 
 ### F112 — retro: suggests editing `CLAUDE.md`/`AGENTS.md`, which may be symlinks
 - **File:** `retro/SKILL.md:20`, `:41`
@@ -125,6 +128,7 @@ Drafts only: nothing here has been filed. Filing is node `25-file-upstream`, a p
 - **Fix:** drop the bolded sentence and keep "Spend disproportionate effort here."
 - **Local patch:** no
 - **File?** yes
+- **Filed:** https://github.com/mattpocock/skills/issues/1596 (2026-12-13, on the user's instruction; re-checked at mattpocock `7dd7987` / addy `57d90c8`)
 
 ### F116 — to-spec: "LONG" and "extremely extensive" boosters
 - **File:** `to-spec/SKILL.md:33`, `:41`
@@ -146,6 +150,7 @@ Drafts only: nothing here has been filed. Filing is node `25-file-upstream`, a p
 - **Fix:** "Stage the files this skill created or changed; commit only if the user asked."
 - **Local patch:** no
 - **File?** yes
+- **Filed:** https://github.com/mattpocock/skills/issues/1597 (2026-12-13, on the user's instruction; re-checked at mattpocock `7dd7987` / addy `57d90c8`)
 
 ---
 
@@ -178,6 +183,7 @@ Drafts only: nothing here has been filed. Filing is node `25-file-upstream`, a p
 - **Fix:** "below" → "above".
 - **Local patch:** no
 - **File?** yes (trivial)
+- **Filed:** https://github.com/addyosmani/agent-skills/issues/857 (2026-12-13, on the user's instruction; re-checked at mattpocock `7dd7987` / addy `57d90c8`)
 
 ### F118 — ci-cd-and-automation, shipping-and-launch: gates and watch windows conflict
 - **File:** `ci-cd-and-automation/SKILL.md:43` (E2E "optional") vs `:54` ("**No gate can be skipped.**"); `ci-cd:241` (15-minute window) vs `shipping-and-launch/SKILL.md:233, 310` (`:235, 312` at HEAD; "the first hour"); canary ladders `ci-cd:216` (1/10/100%) vs `shipping:99, 127-133` (5/25/50/100%)
@@ -185,6 +191,7 @@ Drafts only: nothing here has been filed. Filing is node `25-file-upstream`, a p
 - **Fix:** mark E2E as configurable rather than a gate, or exempt it from "no gate can be skipped". Pick one post-deploy watch window, or have one skill defer to the other. Label the canary ladders as examples.
 - **Local patch:** no
 - **File?** yes
+- **Filed:** https://github.com/addyosmani/agent-skills/issues/858 (2026-12-13, on the user's instruction; re-checked at mattpocock `7dd7987` / addy `57d90c8`)
 
 ### F119 — observability-and-instrumentation: runbooks in `docs/runbooks/`
 - **File:** `skills/observability-and-instrumentation/SKILL.md:174`
@@ -199,6 +206,7 @@ Drafts only: nothing here has been filed. Filing is node `25-file-upstream`, a p
 - **Fix:** use `<owner>` and `<YYYY-MM-DD>` placeholders.
 - **Local patch:** no. `constraint-driven-development/workspace.patch` has `:137` only as context.
 - **File?** yes (low)
+- **Filed:** https://github.com/addyosmani/agent-skills/issues/859 (2026-12-13, on the user's instruction; re-checked at mattpocock `7dd7987` / addy `57d90c8`)
 
 ---
 
