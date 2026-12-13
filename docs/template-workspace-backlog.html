@@ -69,13 +69,13 @@
   <p class="lede">An adversarial pass over the template as a reusable, public starting point — plus a tracked
   backlog of the issues it surfaced. This file is the source of truth for template-improvement work; keep it current
   (see <a href="#maintaining">Maintaining this backlog</a>).</p>
-  <p class="meta">Reviewed 2026-06-24 · re-reviewed 2026-06-25 · Last updated 2026-12-08 · scope: all tracked files · repo: kashman001/ai-workspace-template (public)</p>
+  <p class="meta">Reviewed 2026-06-24 · re-reviewed 2026-06-25 · Last updated 2026-12-13 · scope: all tracked files · repo: kashman001/ai-workspace-template (public)</p>
 </div></header>
 
 <main class="wrap">
 
   <div class="scorecards">
-    <div class="sc"><div class="num">13</div><div class="lab">Open</div></div>
+    <div class="sc"><div class="num">16</div><div class="lab">Open</div></div>
     <div class="sc green"><div class="num">179</div><div class="lab">Resolved</div></div>
     <div class="sc blue"><div class="num">5</div><div class="lab">Decided</div></div>
     <div class="sc"><div class="num">0</div><div class="lab">Won't fix</div></div>
@@ -252,6 +252,30 @@
     <p><span class="k">Evidence</span> &mdash; 2026-12-13 (<code>work/harness-unhobbling</code> s5): A19c asserts <code>ps -eo args= | grep -c '[v]scode-chat-session.sh testproj'</code> is 0, which counts every such driver on the machine. Five worktree agents running <code>run-checks.sh</code> at once each saw <code>want [0] got [1]</code> or <code>[2]</code>; the same suite passes 116/0 when no other copy runs (clean <code>origin/main</code> and two PR branches).</p>
     <p><span class="k">Impact</span> &mdash; Parallel agents, or two checkouts on one host, get a red suite that is not a product bug, and A19c's real signal (the driver outlived its supervisor) is hidden.</p>
     <p><span class="k">Fix</span> &mdash; Count only drivers started by this run: match on the suite's own temp root in the driver's args, or record the driver PID and check that one. Then run two copies at once and see both pass.</p>
+  </div>
+
+  <div class="find low">
+    <h3><span class="id">L135</span> <code>check-drift.sh</code> SLASH_ALLOW is a hand-kept list of runtime built-ins
+      <span class="sev low">Low</span><span class="status open">Open</span><span class="area">scripts/check-drift.sh</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-12-13 (<code>work/harness-unhobbling</code> node 23, PR #104): class 8 flags a backticked <code>/name</code> that has no <code>.claude/commands/</code> wrapper and no <code>skills/</code> directory. Runtime built-ins (<code>/compact</code>, <code>/clear</code>, &hellip;) pass only because <code>SLASH_ALLOW</code> (<code>scripts/check-drift.sh:189</code>) names them.</p>
+    <p><span class="k">Impact</span> &mdash; A doc that mentions a new runtime built-in gets a DRIFT line until someone adds the name to the list. This is by design (an unknown name stays loud), but the list is upkeep.</p>
+    <p><span class="k">Fix</span> &mdash; Keep it as is unless the false positives become frequent. If they do, read each runtime's built-in list from one data file, with a reason per entry.</p>
+  </div>
+
+  <div class="find low">
+    <h3><span class="id">L136</span> <code>check-drift.sh</code> classes 7 and 8 match one line at a time
+      <span class="sev low">Low</span><span class="status open">Open</span><span class="area">scripts/check-drift.sh</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-12-13 (<code>work/harness-unhobbling</code> node 23, PR #104): class 7 (a copied WARN/STOP figure, <code>scripts/check-drift.sh:160</code>) and class 8 (backticked <code>/name</code>, <code>:186</code>) grep single lines.</p>
+    <p><span class="k">Impact</span> &mdash; A figure or command that wraps across a line break (&ldquo;WARN at<br>150K&rdquo;) is not checked, so that drift goes unreported.</p>
+    <p><span class="k">Fix</span> &mdash; Join each paragraph onto one line before matching, then plant a wrapped figure and see the check report it.</p>
+  </div>
+
+  <div class="find low">
+    <h3><span class="id">L137</span> No shellcheck pass over <code>scripts/</code>
+      <span class="sev low">Low</span><span class="status open">Open</span><span class="area">scripts/run-checks.sh</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-12-13 (<code>work/harness-unhobbling</code> node 23): <code>shellcheck</code> is not on the dev host, and neither <code>scripts/run-checks.sh</code> nor <code>.github/workflows/</code> runs it. PR #104 changed <code>check-drift.sh</code> with only <code>bash -n</code> and its tests to check it.</p>
+    <p><span class="k">Impact</span> &mdash; Quoting and portability bugs in the bash scripts reach <code>main</code> unless a test happens to hit them.</p>
+    <p><span class="k">Fix</span> &mdash; Add shellcheck as an optional dependency, and a check that runs it when it is present (skip and say so when absent), or run it in CI. Fix or suppress the first findings with a reason each.</p>
   </div>
 
   <!-- ========================= DECISIONS ========================= -->
@@ -455,6 +479,7 @@
       <tr><td>2026-12-07</td><td>L127 update: <code>scripts/remote-ide.sh</code> resolves folders with the external <code>env pwd -P</code> (physical path, on-disk case), so serve-web chats run workspace hooks. A wrong-case path made the agent host skip them (<code>work/ide-supervised-sessions</code> P16). <code>scripts/tests/test-remote-ide.sh</code> passes on macOS and in the Linux container. Scorecard unchanged.</td></tr>
       <tr><td>2026-12-08</td><td>Added <strong>L133</strong>: <code>linux-suites.sh</code> runs <code>su</code> as PID&nbsp;1, which never reaps orphans, so A28&rsquo;s killed fake supervisor stays a zombie and <code>kill -0</code> calls it alive (diagnosed in <code>work/ide-supervised-sessions</code> s5). Scorecard now 12/179/5/0/6.</td></tr>
       <tr><td>2026-12-13</td><td><code>work/harness-unhobbling</code> wave 4: added <strong>L134</strong> (A19c counts drivers host-wide; fails under parallel check runs). Fixed the maintenance tip&rsquo;s skill name (<code>to-issues</code> &rarr; <code>to-tickets</code>, finding F91). Untracked <code>scripts/__pycache__/*.pyc</code> (committed by mistake in PR #96; every check run rewrote them) and ignored <code>__pycache__/</code>. Scorecard now 13/179/5/0/6.</td></tr>
+      <tr><td>2026-12-13</td><td><code>work/harness-unhobbling</code> wave 5: added <strong>L135</strong> (SLASH_ALLOW is hand-kept), <strong>L136</strong> (drift classes 7 and 8 match single lines) and <strong>L137</strong> (no shellcheck pass), from PR #104. G9 follow-up: <code>onboard-repo.sh</code> no longer copies <code>.mcp.json</code> (the core set is empty and <code>setup.sh</code> already copies it), <code>.vscode/mcp.json.example</code> core emptied, TADR-0002 amended. Scorecard now 16/179/5/0/6.</td></tr>
     </tbody>
   </table>
 

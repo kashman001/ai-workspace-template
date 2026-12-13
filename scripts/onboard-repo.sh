@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # File: scripts/onboard-repo.sh
 # Purpose: Thin, idempotent mechanical half of repo onboarding — scaffold the
-#          registry entry, wire the graphify MCP server, stamp the repo-context
-#          doc templates with provenance, and (on --refresh) update the graph.
+#          registry entry, stamp the repo-context doc templates with provenance, and (on --refresh) update the graph.
 #          Judgement-heavy derivation of the docs is done by the agent following
 #          skills/onboard-repo/SKILL.md. Never fails onboarding just because
 #          graphify is absent; signals availability via a Status: line.
@@ -76,14 +75,6 @@ EOF
   echo "  registry: appended entry for $REPO"
 }
 
-wire_graphify_mcp() {
-  # Ensure a local .mcp.json exists (carries the graphify server entry from the example).
-  if [ ! -f .mcp.json ] && [ -f .mcp.json.example ]; then
-    cp .mcp.json.example .mcp.json
-    echo "  mcp: created .mcp.json from example (graphify server included)"
-  fi
-}
-
 refresh_graph() {
   # AST-only, no API cost. Only meaningful if a graph already exists.
   if command -v graphify >/dev/null 2>&1 && [ -f "$REPO_PATH/graphify-out/graph.json" ]; then
@@ -96,7 +87,6 @@ detect_graph() {
 }
 
 echo "Onboarding repo: $REPO  (path: $REPO_PATH, head: $SHA)"
-wire_graphify_mcp
 
 if [ "$REFRESH" = 1 ]; then
   if [ ! -d "$CTX_DIR" ]; then
