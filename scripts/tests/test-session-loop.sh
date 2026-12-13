@@ -70,6 +70,7 @@ set -u
 W="$STUB_MAIN/work/testproj"; REC="$W/session-state.json"; me="${TF_SESSION_SEQ:?}"
 printf 'project=%s loop=%s loopproj=%s\n' "${TF_SESSION_PROJECT:-}" "${TF_SESSION_LOOP:-}" "${TF_SESSION_LOOP_PROJECT:-}" > "$STUB_DIR/env-$me"
 printf '%s\n' "${CONTEXT_DUMB_ZONE_TOKENS:-}" > "$STUB_DIR/env-dumb-$me"
+printf "%s" "${TF_SESSION_KILL_AFTER:-}" > "$STUB_DIR/env-kill-$me"
 cp "$REC" "$STUB_DIR/seen-$me.json"
 now() { date -u +%FT%TZ; }
 edit() { session_record_update "$REC" true "$@" || { echo "stub: record edit failed" >&2; exit 9; }; }
@@ -569,6 +570,23 @@ SESSION_LOOP_ALARM=1 SESSION_LOOP_KILL_AFTER=0 \
   "$SL" testproj --max-sessions 1 --min-lifetime 0 --stall-limit 0 >"$TMP/out" 2>&1 </dev/null
 assert_eq "A3c: a child that staged nothing never pages staged_alive (the consumed staged block is not re-read stale)" \
   "$(grep -c 'page=staged_alive' "$NOTED" | tr -d ' ')" "0"
+echo "A5: interactive mode — silence neither pages nor kills (the human at the keyboard is the stall detector)"
+reset; seed sid-7 interactive; export STUB_BEHAVIOUR=sleep STUB_SLEEP=5
+SESSION_LOOP_ALARM=1 SESSION_LOOP_ALARM_MAX=1 SESSION_LOOP_KILL_AFTER=1 \
+  "$SL" testproj --max-sessions 1 --min-lifetime 0 --stall-limit 0 >"$TMP/out" 2>&1 </dev/null; RC=$?; OUT="$(cat "$TMP/out")"
+assert_eq "A5a: an interactive child silent past the limit runs to its own end" "$(verdicts)" "quit_plain seq=8"
+assert_eq "A5b: and draws no silent page" "$(grep -c 'page=silent' "$NOTED" | tr -d ' ')" "0"
+
+echo "A6: the silence limit is exported to the child (TF_SESSION_KILL_AFTER) only when the watchdog can kill"
+reset; export STUB_BEHAVIOUR=quit
+SESSION_LOOP_ALARM=900 SESSION_LOOP_KILL_AFTER=14400 \
+  "$SL" testproj --max-sessions 1 --min-lifetime 0 --stall-limit 0 >"$TMP/out" 2>&1 </dev/null
+assert_eq "A6a: the child sees the limit" "$(cat "$TMP/env-kill-8" 2>/dev/null)" "14400"
+reset; export STUB_BEHAVIOUR=quit
+TF_SESSION_KILL_AFTER=99 SESSION_LOOP_ALARM=900 SESSION_LOOP_KILL_AFTER=0 \
+  "$SL" testproj --max-sessions 1 --min-lifetime 0 --stall-limit 0 >"$TMP/out" 2>&1 </dev/null
+assert_eq "A6b: no kill configured, no limit exported (an inherited value is cleared)" "$(cat "$TMP/env-kill-8" 2>/dev/null)" ""
+
 reset; export STUB_BEHAVIOUR=sleep STUB_SLEEP=1
 t0="$(date +%s)"
 out="$(SESSION_LOOP_ALARM=20 "$SL" testproj --max-sessions 1 --min-lifetime 0 --stall-limit 0 2>&1 </dev/null)"
