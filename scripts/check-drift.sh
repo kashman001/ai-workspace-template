@@ -10,6 +10,10 @@
 #            4. docs/ entries not linked from docs/README.md
 #            5. vendored skills / references/ files (any upstream) pinned to an
 #               upstream commit older than VENDORED_MAX_AGE_DAYS (WARN)
+#            6. .claude/commands/ wrappers that restate their skill's steps
+#               instead of pointing at it (a list, a Phase/step sequence, a
+#               "Hard rules" copy, an arrowed flow, or a body over
+#               WRAPPER_MAX_LINES)
 #          DRIFT_ROOT overrides the workspace root, DRIFT_TODAY (YYYY-MM-DD)
 #          the date (tests).
 # See: docs/workspace-structure.md → "scripts/ — Bootstrap and Utility Scripts"
@@ -31,6 +35,12 @@ CONTEXT_MAX_BYTES=16000
 # provenance comments) get a refresh warning.
 VENDORED_MAX_AGE_DAYS=60
 TODAY="${DRIFT_TODAY:-$(date +%F)}"
+
+# A .claude/commands/ wrapper is a pointer to its skill: the $ARGUMENTS line,
+# the pointer, and any boundary rule (argument routing, a Claude-Code-only
+# step). Copies of a skill's steps drift (F20, F21); only Claude Code reads
+# the wrappers, so the skill is the source every runtime shares.
+WRAPPER_MAX_LINES=8
 
 # Paths that look dead but aren't — one per line, `path  # reason`. Prefix match.
 ALLOW='
@@ -105,5 +115,17 @@ if [ -n "$pinned" ]; then
   [[ "$pinned" < "$vcut" ]] &&
     warn "vendored skills pinned to an upstream commit from $pinned (${oldest#* }), over $VENDORED_MAX_AGE_DAYS days old — refresh: scripts/sync-vendored-skills.sh (see skills/vendored-skills.md)"
 fi
+
+# 6. Wrappers restating their skill (non-blank body lines after the frontmatter).
+for f in $(git ls-files '.claude/commands/*.md'); do
+  body=$(awk 'NR==1 && /^---$/ {fm=1; next} fm && /^---$/ {fm=0; next} !fm && NF' "$f")
+  why=""
+  grep -q -E '^[[:space:]]*([-*]|[0-9]+\.)[[:space:]]' <<< "$body" && why="a list"
+  grep -q -E 'Phase [0-9]|(steps|phases|loop) in order|Hard rules' <<< "$body" && why="${why:+$why, }a step sequence"
+  grep -q -E '→.*→' <<< "$body" && why="${why:+$why, }an arrowed flow"
+  n=$(grep -c . <<< "$body")
+  [ "$n" -gt "$WRAPPER_MAX_LINES" ] && why="${why:+$why, }$n lines (max $WRAPPER_MAX_LINES)"
+  [ -n "$why" ] && drift "$f restates its skill ($why) — make it a pointer to the skill plus boundary rules only"
+done
 
 exit "$fail"
