@@ -14,8 +14,9 @@ loads at any moment fits a realistic slice of the context budget. Like a
 map: earth view shows continents; street view shows houses. Top zoom = big
 picture and top-level architecture; maximum zoom = a single source file.
 
-Budget figures assume the ~200K usable window (`docs/context-budget.md`),
-of which product knowledge can claim only a fraction — the rest goes to the
+Budget figures assume the ~200K STOP threshold (`docs/context-budget.md` →
+"Thresholds"), less the session floor spent before any work. Product
+knowledge can claim only a fraction of what is left — the rest goes to the
 task conversation, tool results, and work-item state. Rule of thumb: **all
 always-loaded product context ≤ ~10K tokens; any single zoom-in ≤ ~15K.**
 
@@ -98,7 +99,7 @@ up, pointers down" extended from documents to computation.
 | Z2 | Module specialist | graphify explain/community output for the module | Design answers, invariants, seams |
 | Z3 | Reader/editor | Nothing standing — targeted reads only | Diffs, verified facts |
 
-The shipped `.claude/agents/repo-navigator` **is** the Z1 profile
+The shipped `.claude/agents/repo-navigator.md` **is** the Z1 profile
 (read-only tools, graph-first method, file:line returns); TADR-0002's
 asymmetric parent/child toolsets is the same principle applied to tools.
 Add profiles for other levels only when a product's size demands them.
