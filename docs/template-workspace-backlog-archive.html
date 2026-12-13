@@ -2737,6 +2737,15 @@
     <p><span class="fix">Fixed:</span> 2026-12-13 (branch <code>fix/l138-start-here</code>). A new <code>launcher_shape</code> gate in <code>launch-next-session.sh</code>, the last gate on both the session and supervisor paths, refuses a <code>next-session.md</code> with no <code>START HERE</code> heading. Test A10 plants a heading-less launcher and sees the refusal (it fails with the gate disabled); A11 passes a level-2 heading. The four suites&rsquo; stub launchers now carry the heading; the gate tables in <code>docs/context-budget.md</code> and <code>session-rollover</code> list the new code.</p>
   </div>
 
+  <div class="find low resolved" id="L139">
+    <h3><span class="id">L139</span> <code>doc-review</code> lenses were not isolated where no subagents run
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">skills/doc-review/SKILL.md</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-12-13 (node 28 review): PR #95 (F36/F37, Q6: the agent picks the count) dropped &ldquo;reviewers must never see each other&rsquo;s findings&rdquo;; Phase 1 now lets the agent fold lenses or run them &ldquo;yourself in turn&rdquo;.</p>
+    <p><span class="k">Impact</span> &mdash; In a runtime without subagents, later lenses read earlier findings, so the critiques anchor on each other. Those are the runtimes the vendor-neutral rule protects.</p>
+    <p><span class="k">Fix</span> &mdash; Keep the agent&rsquo;s choice of count, but require each lens to be written to disk before the next starts and the synthesis to note when lenses shared a context. Or decide it is acceptable and mark this Decided.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-13 (branch <code>fix/l139-doc-review-isolation</code>; option chosen by the user). Phase 1 now writes every reviewer&rsquo;s brief (document, audience model, its own mandate) to <code>.tmp/doc-review/</code> before any reviewer runs, starts each in a fresh context (a subagent or the runtime&rsquo;s headless CLI, serial or parallel), and leaves the findings files unread until Phase 2. With no fresh context the lenses run in turn and the verdict says they shared one. The agent still picks the lens count (Q6). <code>docs/operational-knowledge.md</code> records each runtime&rsquo;s subagent and headless call, checked against current docs.</p>
+  </div>
+
   <h2>Decisions</h2>
 
   <div class="find dec resolved">

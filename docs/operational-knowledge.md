@@ -630,3 +630,26 @@ discards the hooks. Bash's built-in `pwd` and `pwd -P` keep the case you typed;
 only the external `pwd -P` (`env pwd -P`, `/bin/realpath`) returns the on-disk
 case. Rule: build any folder path handed to VS Code with `env pwd -P`
 (`scripts/remote-ide.sh` does). Evidence: `work/ide-supervised-sessions/feasibility.md` P16.
+
+## Runtimes — every runtime has a fresh-context child; Gemini's is recent
+
+**Last confirmed:** 2026-12-13
+
+Skills that need blind reviewers (`doc-review` Phase 1) need a context that
+starts empty. All five runtimes now give one, as a subagent tool and as a
+headless call to their own CLI:
+
+| Runtime | Subagent (fresh context) | Headless call |
+|---|---|---|
+| Claude Code | Agent/Task tool | `claude -p "<prompt>"` |
+| Copilot (VS Code) | `runSubagent` tool, off until enabled in the tools picker or a custom agent's `tools:` | `copilot -p "<prompt>"` (Copilot CLI) |
+| OpenCode | Task tool; built-in `general` / `explore` run in child sessions with no prior context | `opencode run "<prompt>"` |
+| Codex CLI | subagents GA since 2026-03, on by default, spawned only when the prompt asks for them | `codex exec "<prompt>"` |
+| Gemini CLI | subagents since 2026-04 (`codebase_investigator`, `generalist`, custom `.gemini/agents/*.md`) | `gemini "<prompt>"` (positional; `-p` is deprecated) |
+
+Rule: on Codex, name subagents in the request or it runs everything in one
+context. On Gemini, check `/agents` lists subagents before relying on them:
+this Mac has 0.17.1, which may predate them; the headless call works on any
+version. Sources: code.visualstudio.com/docs/agents/subagents,
+opencode.ai/docs/agents, developers.openai.com/codex/subagents,
+geminicli.com/docs/core/subagents.
