@@ -6,7 +6,7 @@
 
 Apply Anthropic's "Unhobbling agent harnesses" guidance and the video's drift lesson to this template, in a way that holds for every runtime (Claude Code, Codex, Copilot, Gemini, OpenCode). The findings are approved. What's left: build the fix waves from them, land the fixes as small PRs, make drift detection recurring, then make sure the docs match the workspace's final state.
 
-## >>> START HERE <<<
+## >>> START HERE <<< — First actions
 
 1. `scripts/context-budget.sh register --project harness-unhobbling`
 2. `scripts/inbox.sh list --project harness-unhobbling`, and handle every pending entry first. A pending `steer` overrides this list.
