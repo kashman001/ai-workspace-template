@@ -1,7 +1,7 @@
 ---
 id: 15-g2-wrappers
 title: G2 — thin .claude/commands wrappers to pointers + wrapper-restates-steps check (F20–F22, Q5)
-status: doing
+status: done
 kind: work
 wave: 4
 blocked_by: [14-reconcile-w3]
@@ -26,3 +26,10 @@ From G3b's Log: `.claude/commands/doc-review.md` still describes the old doc-rev
 
 ## Log
 - s5 · started, tier standard
+- s5-a · F20/F21/F22 fixed — PR #101 (12 files, +66 −101): 10 wrappers → $ARGUMENTS line + "Run the x skill"; boundary rules kept: /decision `promote` routing, /plan first-word routing, checkpoint's Claude-only /compact line. Triage tracker block dropped (skill carries it). doc-review description → "independent reviewer lenses" (G3b follow-up).
+- s5-a · new check: check-drift.sh class 6 (list, step sequence, ≥2 arrows on a line, >8 body lines) + test-check-drift.sh D8; fail-then-pass: 10 DRIFT lines on old wrappers → exit 0
+- s5-a · run-checks 54/2 (check-dependencies host; A19c under concurrency, 116/0 once no other suite ran)
+- s5-a · follow-up → 23-drift-check: WRAPPER_MAX_LINES=8 because to-spec, wayfinder, create-work-item have 7-line bodies; thin those (move to-spec/wayfinder Claude-only tracker notes into the skills, vendor-neutral) then lower toward Q5's 2–3 lines
+- s5-a · stale (→ node 26): docs/workspace-structure.md:606, :674-685, :756 (check-drift classes lack class 6), :430-432 "Commands mirror" wording
+- s5 · verified: PR #101 base main at 3678d04, 12 files (10 G2 + check + test), Decision: line present; re-ran myself: check-drift on the branch with main's wrappers → 10 "restates its skill", branch as-is → exit 0, test-check-drift 42/0.
+- s5 · done
