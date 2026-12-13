@@ -145,7 +145,7 @@ number and no command in this column is an aspiration, not a constraint.
 | W1 | `no-explicit-any` | `src/legacy/**` | Rewrite tracked in ENG-441 | @addy | 2026-11-01 |
 ```
 
-Then add one line to `CONTEXT.md` (the workspace context file, which `AGENTS.md` and `CLAUDE.md` link to): `Read CONSTRAINTS.md before writing code. Do not weaken it to make a change pass.`
+Then add one line to the project's agent context file — `CONTEXT.md` in a single-repo workspace (which `AGENTS.md` and `CLAUDE.md` link to), or the repo's own `AGENTS.md`/`CLAUDE.md` for a product repo under `repos/`: `Read CONSTRAINTS.md before writing code. Do not weaken it to make a change pass.`
 
 ### Step 4: Install what each dimension needs
 
@@ -313,7 +313,7 @@ The skill was applied correctly when:
 - [ ] At least one constraint is external (not judged by this project's own tests)
 - [ ] Measured-only metrics record today's value and a direction
 - [ ] Exceptions have an owner and an expiry date
-- [ ] `CONTEXT.md` points at the file
+- [ ] The project's agent context file (`CONTEXT.md`, or the repo's own `AGENTS.md`/`CLAUDE.md` under `repos/`) points at the file
 - [ ] A trial run on the current branch produces no failures the user disagrees with
 - [ ] Each enforced command fails on a deliberate violation and scanner error, passes a clean control, and preserves the agreed severity threshold
 
