@@ -10,7 +10,7 @@ Apply Anthropic's "Unhobbling agent harnesses" guidance and the drift lesson to 
 
 1. `scripts/context-budget.sh register --project harness-unhobbling`
 2. `scripts/inbox.sh list --project harness-unhobbling`; handle every pending entry before the rest of START HERE. A pending `steer` overrides this list.
-3. Run `24-reconcile-w5` (`scripts/plan.sh start 24-reconcile-w5 --project=harness-unhobbling`). Nodes 21–23 are done and verified (Logs); #103, #104 merged. Its Goal carries a G9 follow-up: one small fix PR off `origin/main` for `scripts/onboard-repo.sh:80-83`, `.vscode/mcp.json.example:2`, and a TADR-0002 amendment. Add node 23's three proposed low backlog cards (its Log) the way #102 did. Merge PRs after `gh pr checks <n> --watch --required`, then `gh pr merge <n> --merge`.
+3. `24-reconcile-w5` is **doing** (session 6). Everything is done except the merge: the G9 follow-up PR #105 passed CI (run-checks, secret-scan), and #103/#104 are merged. If #105 is still open (`gh pr view 105 --json state`), it needs the user's merge: the session-6 agent's `gh pr merge 105 --merge` was refused by the auto-mode classifier. Once it is merged, tick node 24's three Acceptance boxes, log the merge, then `scripts/plan.sh check`, `scripts/plan.sh done 24-reconcile-w5 --project=harness-unhobbling`, `scripts/plan.sh sync --project=harness-unhobbling`.
 4. Then wave 6: `25-file-upstream` is the user's step (they file from `upstream-reports.md`; ask in the launcher, don't block on it). Dispatch `26-docs-accuracy` (its Goal lists every stale doc from waves 3–5).
 5. If the session hits WARN, roll over without asking: `ROLLOVER_RELAUNCH=auto` is set in this item's `context-budget.env` (user's standing instruction).
 
