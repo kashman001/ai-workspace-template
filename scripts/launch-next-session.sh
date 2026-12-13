@@ -29,7 +29,8 @@
 #          order they are checked: schema_mismatch, chain_closed,
 #          runtime_path_unsupported, supervised_stage_only, no_supervisor,
 #          owner_live, not_owner, worktree_unsynced, launcher_stale,
-#          launcher_unchanged, ledger_shape, ledger_seq_mismatch.
+#          launcher_unchanged, ledger_shape, ledger_seq_mismatch,
+#          launcher_shape.
 # The record is the only thing written. --emit leaves the successor's command
 # in `staged` (and prints it as `cmd: …`); the supervisor consumes it, the
 # turn-end self-kill (scripts/hooks/context-budget-hook-lib.sh) and the
@@ -395,6 +396,10 @@ if [ "$BY" = "session" ]; then
   [ -n "$TOP_N" ] || refuse ledger_shape "file=$HF — the top heading carries no session number"
   [ "$TOP_N" = "$SEEN_SEQ" ] || refuse ledger_seq_mismatch "ledger=$TOP_N seq=$SEEN_SEQ file=$HF — the top block must be this session's (#$SEEN_SEQ)"
 fi
+# The bootstrap prompt below sends the successor to START HERE, so the
+# launcher must carry that heading (create-work-item scaffold).
+grep -q -E '^#{1,6}[[:space:]].*START HERE' "$LAUNCHER" \
+  || refuse launcher_shape "file=$LAUNCHER — no START HERE heading; the successor's prompt says to continue from it, so add one (e.g. '## >>> START HERE <<< — First actions')"
 
 # ---- the successor's number and command ------------------------------------
 if [ "$SEEN_SEQ" = null ]; then

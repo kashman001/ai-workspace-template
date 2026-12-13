@@ -17,7 +17,7 @@ cp "$SRC_ROOT/scripts/lib/session-lib.sh" "$MAIN/scripts/lib/"
 cp "$SRC_ROOT/scripts/lib/copilot-rules.sh" "$MAIN/scripts/lib/"
 chmod +x "$MAIN/scripts/"*.sh
 printf 'ROLLOVER_RELAUNCH=manual\nROLLOVER_RUNTIME=claude\n' > "$MAIN/context-budget.env"
-echo "# launcher" > "$MAIN/work/testproj/next-session.md"
+echo "# launcher START HERE" > "$MAIN/work/testproj/next-session.md"
 git -C "$TMP" init -q
 git -C "$TMP" config user.email t@t; git -C "$TMP" config user.name t
 git -C "$TMP" add -A; git -C "$TMP" commit -qm init

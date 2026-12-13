@@ -2728,6 +2728,15 @@
     <p><span class="fix">Fixed:</span> 2026-12-13 (branch <code>fix/gitleaks-setup</code>). <code>setup.sh</code> warns right after enabling the hook when gitleaks is missing (checked in a sandboxed run with and without it). The registry template gains a <strong>Secret scan</strong> field; <code>onboard-repo</code> step 1 fills it from what the repo already has, never installing a hook, and step 8 reports <code>none found</code> and suggests gitleaks.</p>
   </div>
 
+  <div class="find low resolved" id="L138">
+    <h3><span class="id">L138</span> <code>--check</code> did not verify the launcher has a START HERE heading
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/launch-next-session.sh</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-12-13 (<code>work/harness-unhobbling</code> node 28 review): the bootstrap prompt says &ldquo;continue from **&gt;&gt;&gt; START HERE &lt;&lt;&lt;**&rdquo; (<code>launch-next-session.sh:410</code>), but 14 of the ~30 tracked <code>work/*/next-session.md</code> files have no such heading, and <code>--check</code> does not look for it.</p>
+    <p><span class="k">Impact</span> &mdash; Safe today: <code>session-rollover</code> step 5 and the <code>launcher_unchanged</code> refusal force a rewritten launcher before each launch. A launcher written by hand without the heading would send the successor to a heading that does not exist.</p>
+    <p><span class="k">Fix</span> &mdash; Have <code>--check</code> (and the emit path) refuse a launcher with no <code>START HERE</code> heading; plant one without it and see the refusal.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-13 (branch <code>fix/l138-start-here</code>). A new <code>launcher_shape</code> gate in <code>launch-next-session.sh</code>, the last gate on both the session and supervisor paths, refuses a <code>next-session.md</code> with no <code>START HERE</code> heading. Test A10 plants a heading-less launcher and sees the refusal (it fails with the gate disabled); A11 passes a level-2 heading. The four suites&rsquo; stub launchers now carry the heading; the gate tables in <code>docs/context-budget.md</code> and <code>session-rollover</code> list the new code.</p>
+  </div>
+
   <h2>Decisions</h2>
 
   <div class="find dec resolved">

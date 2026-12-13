@@ -16,7 +16,7 @@ cp "$SRC_ROOT/scripts/lib/copilot-rules.sh" "$MAIN/scripts/lib/" 2>/dev/null || 
 printf '#!/bin/sh\n' > "$MAIN/scripts/copilot.sh"   # the hand-start wrapper: never a rule
 chmod +x "$MAIN/scripts/"*.sh
 printf 'ROLLOVER_RELAUNCH=manual\nROLLOVER_RUNTIME=claude\n' > "$MAIN/context-budget.env"
-echo "# launcher" > "$MAIN/work/testproj/next-session.md"
+echo "# launcher START HERE" > "$MAIN/work/testproj/next-session.md"
 printf '%s\n' '.context-budget/' 'work/*/session-state.json' 'work/*/session-state.json.lock/' > "$MAIN/.gitignore"
 GITC() { git -c user.email=t@t -c user.name=t "$@"; }
 GITC -C "$MAIN" init -q -b main
@@ -78,7 +78,7 @@ seed() {  # $1=seq $2=owner-sid $3=pid $4=pid_start $5=launcher_hash
          + (if $pid == "" then {} else {pid:($pid|tonumber), pid_start:$ps} end)) end)}' > "$REC"
 }
 reset() { rm -f "$REC" "$HF" "$PROJ_DIR"/*.jsonl
-          echo "# launcher" > "$NEXTF"; seed 8 sid-me; ledger 8; }
+          echo "# launcher START HERE" > "$NEXTF"; seed 8 sid-me; ledger 8; }
 PROMPT='Work item testproj - rollover session #9. Read `work/testproj/next-session.md` and continue from **>>> START HERE <<<**.'
 
 # ---------------------------------------------------------------------------
@@ -89,7 +89,7 @@ assert_eq "E1a: register opened seq 8 from the ledger" "$(rec .seq)" "8"
 assert_eq "E1b: register filled session" "$(rec .session.session_id)" "sid-a"
 reg_at="$(rec .session.registered_at)"
 # The agent writes the two files: a new launcher and this session's ledger block.
-echo "# launcher for session 9" > "$NEXTF"; ledger 8
+echo "# launcher START HERE for session 9" > "$NEXTF"; ledger 8
 cp "$REC" "$TMP/rec.before"
 out=$(run_lns CLAUDE_CODE_SESSION_ID=sid-a "$LNS" testproj --check 2>&1); rc=$?
 assert_eq       "E2a: --check exit 0"           "$rc" "0"
@@ -296,11 +296,18 @@ rm -f "$MAIN/work/testproj/session_handoff.md"
 reset; printf '# Session Handoff — s8 (sNNN form)\n' > "$HF"
 out=$(as_me --check 2>&1); rc=$?
 assert_eq "A9: sNNN form passes" "$rc" "0"
+reset; printf '# launcher with no heading for the successor\n' > "$NEXTF"
+out=$(as_me --emit 2>&1); rc=$?
+assert_refused "A10 (launcher has no START HERE heading)" "$rc" "$out" launcher_shape
+assert_eq "A10b: nothing written" "$(rec .seq)" "8"
+reset; printf 'intro\n\n## >>> START HERE <<< — First actions\n' > "$NEXTF"
+out=$(as_me --check 2>&1); rc=$?
+assert_eq "A11: a level-2 START HERE heading passes" "$rc" "0"
 
 # ---------------------------------------------------------------------------
 echo "B: the supervisor's own bootstrap (strict parent == chain.supervisor.pid) is exempt from ownership"
 # Direct calls, never $(...): a command substitution puts a subshell between the
-# launcher and this shell, and the exemption keys on the strict parent.
+# launcher START HERE and this shell, and the exemption keys on the strict parent.
 reset; rm -f "$REC"; ledger 7; mk_sup "$$"
 run_lns "$LNS" testproj --emit >"$TMP/b1" 2>&1; rc=$?
 assert_eq "B1a: exit 0"                     "$rc" "0"
@@ -411,7 +418,7 @@ git -C "$MAIN" push -q -u origin main
 git -C "$MAIN" worktree add -q "$MAIN/wt" -b session-branch
 WLNS="$MAIN/wt/scripts/launch-next-session.sh"
 reset
-echo "# launcher v2" > "$MAIN/wt/work/testproj/next-session.md"
+echo "# launcher START HERE v2" > "$MAIN/wt/work/testproj/next-session.md"
 out=$(run_lns CLAUDE_CODE_SESSION_ID=sid-me "$WLNS" testproj --check 2>&1 </dev/null); rc=$?
 assert_refused "W1 (dirty worktree)" "$rc" "$out" worktree_unsynced
 GITC -C "$MAIN/wt" commit -qam "rollover: new launcher"
@@ -420,10 +427,10 @@ assert_refused "W2 (unpushed)" "$rc" "$out" worktree_unsynced
 git -C "$MAIN/wt" push -q origin session-branch:main
 out=$(run_lns CLAUDE_CODE_SESSION_ID=sid-me "$WLNS" testproj --check 2>&1 </dev/null); rc=$?
 assert_eq "W3a: --check from a worktree passes without pulling" "$rc" "0"
-assert_eq "W3b: main not pulled by --check" "$(cat "$NEXTF")" "# launcher"
+assert_eq "W3b: main not pulled by --check" "$(cat "$NEXTF")" "# launcher START HERE"
 out=$(run_lns CLAUDE_CODE_SESSION_ID=sid-me "$WLNS" testproj --emit 2>&1 </dev/null); rc=$?
 assert_eq "W4a: real launch from the worktree — exit 0"  "$rc" "0"
-assert_eq "W4b: main checkout ff-pulled"                 "$(cat "$NEXTF")" "# launcher v2"
+assert_eq "W4b: main checkout ff-pulled"                 "$(cat "$NEXTF")" "# launcher START HERE v2"
 assert_eq "W4c: record written in the main checkout"     "$(rec .seq)" "9"
 [ ! -f "$MAIN/wt/work/testproj/session-state.json" ] && ok "W4d: no record in the worktree" || bad "W4d: worktree record written"
 reset
@@ -432,7 +439,7 @@ out=$(run_lns CLAUDE_CODE_SESSION_ID=sid-me "$WLNS" testproj --check 2>&1 </dev/
 assert_refused "W5 (dirty main checkout)" "$rc" "$out" worktree_unsynced
 git -C "$MAIN" checkout -q -- work/testproj
 echo "# main-local" > "$NEXTF"; GITC -C "$MAIN" commit -qam "main-local"
-echo "# launcher v4" > "$MAIN/wt/work/testproj/next-session.md"; GITC -C "$MAIN/wt" commit -qam "rollover v4"
+echo "# launcher START HERE v4" > "$MAIN/wt/work/testproj/next-session.md"; GITC -C "$MAIN/wt" commit -qam "rollover v4"
 git -C "$MAIN/wt" push -q origin session-branch:main
 out=$(run_lns CLAUDE_CODE_SESSION_ID=sid-me "$WLNS" testproj --emit 2>&1 </dev/null); rc=$?
 assert_refused "W6 (diverged main: ff-only pull fails)" "$rc" "$out" worktree_unsynced
@@ -441,7 +448,7 @@ git -C "$MAIN" reset -q --hard origin/main
 
 echo "F: launcher_stale"
 reset
-echo "# launcher v5" > "$MAIN/wt/work/testproj/next-session.md"; GITC -C "$MAIN/wt" commit -qam "rollover v5"
+echo "# launcher START HERE v5" > "$MAIN/wt/work/testproj/next-session.md"; GITC -C "$MAIN/wt" commit -qam "rollover v5"
 out=$(as_me --check 2>&1 </dev/null); rc=$?
 assert_refused "F1 (newer launcher on an unmerged branch)" "$rc" "$out" launcher_stale
 out=$(as_me --check --skip-freshness 2>&1 </dev/null); rc=$?
@@ -450,7 +457,7 @@ git -C "$MAIN" checkout -q -- work/testproj; GITC -C "$MAIN" merge -q session-br
 reset
 out=$(as_me --check 2>&1 </dev/null); rc=$?
 assert_eq "F3: merged — passes" "$rc" "0"
-echo "# launcher v6" > "$MAIN/wt/work/testproj/next-session.md"; GITC -C "$MAIN/wt" commit -qam "rollover v6"
+echo "# launcher START HERE v6" > "$MAIN/wt/work/testproj/next-session.md"; GITC -C "$MAIN/wt" commit -qam "rollover v6"
 git -C "$MAIN/wt" push -q origin session-branch:main
 out=$(as_me --check 2>&1 </dev/null); rc=$?
 assert_refused "F4 (origin/main ahead)" "$rc" "$out" launcher_stale
@@ -459,7 +466,7 @@ reset
 out=$(as_me --check 2>&1 </dev/null); rc=$?
 assert_eq "F5: after the pull — passes" "$rc" "0"
 # VS Code agent-host checkpoints live under refs/agents/* (no branch): not a launcher edit.
-printf '# launcher ckpt\n' > "$TMP/ckpt.md"
+printf '# launcher START HERE ckpt\n' > "$TMP/ckpt.md"
 blob=$(git -C "$MAIN" hash-object -w "$TMP/ckpt.md")
 export GIT_INDEX_FILE="$TMP/ckpt.index"
 git -C "$MAIN" read-tree HEAD

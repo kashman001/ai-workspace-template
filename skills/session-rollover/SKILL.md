@@ -215,6 +215,7 @@ signal only arrives when you run `record` — in an extended discussion, run
    | `launcher_stale` | git holds a newer `next-session.md` than this checkout | merge/pull it, or `--skip-freshness` |
    | `launcher_unchanged` | step 5 not done | write the successor's launcher |
    | `ledger_shape` / `ledger_seq_mismatch` | step 4 not done, or the top block is not yours | fix the ledger block |
+   | `launcher_shape` | the launcher has no `START HERE` heading | add one, e.g. `## >>> START HERE <<< — First actions` |
 
    Then decide whether you are supervised — **from disk, not from the
    environment** (a forked agent does not inherit the env; the query reads the
