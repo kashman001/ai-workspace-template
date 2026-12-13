@@ -50,7 +50,7 @@ Wave 1 is research in parallel (the user runs the audits, agents do the manual p
 | 4 | 18-g7-ops-knowledge | work | standard | done |
 | 4 | 19-g8-plans-ceremony-zoom | work | standard | done |
 | 4 | 20-reconcile-w4 | reconcile | frontier | done |
-| 5 | 21-g9-mcp-config | work | standard | doing |
+| 5 | 21-g9-mcp-config | work | standard | done |
 | 5 | 22-gv-upstream-drafts | work | standard | done |
 | 5 | 23-drift-check | work | standard | doing |
 | 5 | 24-reconcile-w5 | reconcile | frontier | todo |
@@ -59,5 +59,5 @@ Wave 1 is research in parallel (the user runs the audits, agents do the manual p
 | 6 | 27-reconcile-w6 | reconcile | frontier | todo |
 | 7 | 28-review | work | standard | todo |
 | 7 | 29-reconcile-w7 | reconcile | frontier | todo |
-Frontier: none (21-g9-mcp-config doing, 23-drift-check doing). Remaining: 8 of 29. Sessions used: 3.
+Frontier: none (23-drift-check doing). Remaining: 7 of 29. Sessions used: 3.
 <!-- plan:end board -->
