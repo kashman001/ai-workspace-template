@@ -1,7 +1,7 @@
 ---
 id: 18-g7-ops-knowledge
 title: G7 — operational-knowledge.md (F82–F85, F87 :55)
-status: doing
+status: done
 kind: work
 wave: 4
 blocked_by: [14-reconcile-w3]
@@ -26,3 +26,8 @@ G5's canonical figure: ~55K, `docs/context-budget.md` → "## Thresholds" → "S
 
 ## Log
 - s5 · started, tier standard
+- s5-d · F82 drift-fix (session-keyed registry, read artifact=, pin with --session-id/--transcript); F83 cut (retired lock entry, TADR-0010); F84 worktree entry keeps only the pull rule; F85 path uses <cwd-slug>; F87 :55 points at context-budget.md "Session floor", no number — PR #97
+- s5-d · run-checks 54/2: check-dependencies (host), A19c failed under concurrent agent suites (also on 2 "solo" re-runs with other suites live); docs-only change, suite doesn't read it
+- s5-d · stale: work/harness-engineering/issues/03-promote-to-check.md:37 quotes the old heading (under work/, left). No backlog cards.
+- s5 · verified: PR #97 base main, cut from current origin/main, 1 file (+17 −74), Decision: line present, diff read (F87 pointer, cwd-slug, --session-id). A19c re-run alone at 20-reconcile-w4.
+- s5 · done

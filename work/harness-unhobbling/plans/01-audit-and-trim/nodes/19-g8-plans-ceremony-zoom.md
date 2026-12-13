@@ -1,7 +1,7 @@
 ---
 id: 19-g8-plans-ceremony-zoom
 title: G8 — plans.md, stakes-to-ceremony.md, zoom-model.md, backlog tip line (F86–F91)
-status: doing
+status: done
 kind: work
 wave: 4
 blocked_by: [14-reconcile-w3]
@@ -26,3 +26,8 @@ G5's canonical figure: ~55K, `docs/context-budget.md` → "## Thresholds" → "S
 
 ## Log
 - s5 · started, tier standard
+- s5-e · F86 plans.md Sizing: node room = WARN minus session floor, points at context-budget.md "Session floor", no number; F87 (plans.md part) same; F88 softened (code-review on risky node diffs + final diff); F89 zoom-model 200K = STOP threshold less floor; F90 .claude/agents/repo-navigator.md path — PR #100 (3 files, +11 −9)
+- s5-e · F91 not fixed here (backlog line): template-workspace-backlog.html:133 names `to-issues`, should be `to-tickets` → reconcile
+- s5-e · run-checks final 55/1 (check-dependencies host; vscode suite passed that run); earlier runs hit A19c under concurrency, and shared-scratchpad logs crossed between agents
+- s5 · verified: PR #100 base main at 3678d04, 3 files all G8, Decision: line present, diff read. Found while verifying: scripts/__pycache__/setup-vscode-rules.cpython-31{2,5}.pyc are tracked on main and checks rewrite them → candidate card at 20-reconcile-w4.
+- s5 · done

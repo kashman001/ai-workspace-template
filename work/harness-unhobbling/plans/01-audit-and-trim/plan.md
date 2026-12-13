@@ -44,11 +44,11 @@ Wave 1 is research in parallel (the user runs the audits, agents do the manual p
 | 3 | 12-g3b-workspace-skills | work | standard | done |
 | 3 | 13-gv-vendored-local | work | standard | done |
 | 3 | 14-reconcile-w3 | reconcile | frontier | done |
-| 4 | 15-g2-wrappers | work | standard | todo |
-| 4 | 16-g3a-lifecycle-skills | work | standard | todo |
-| 4 | 17-g6-structure-docs | work | standard | todo |
-| 4 | 18-g7-ops-knowledge | work | standard | todo |
-| 4 | 19-g8-plans-ceremony-zoom | work | standard | todo |
+| 4 | 15-g2-wrappers | work | standard | doing |
+| 4 | 16-g3a-lifecycle-skills | work | standard | doing |
+| 4 | 17-g6-structure-docs | work | standard | done |
+| 4 | 18-g7-ops-knowledge | work | standard | done |
+| 4 | 19-g8-plans-ceremony-zoom | work | standard | done |
 | 4 | 20-reconcile-w4 | reconcile | frontier | todo |
 | 5 | 21-g9-mcp-config | work | standard | todo |
 | 5 | 22-gv-upstream-drafts | work | standard | todo |
@@ -59,5 +59,5 @@ Wave 1 is research in parallel (the user runs the audits, agents do the manual p
 | 6 | 27-reconcile-w6 | reconcile | frontier | todo |
 | 7 | 28-review | work | standard | todo |
 | 7 | 29-reconcile-w7 | reconcile | frontier | todo |
-Frontier: 15-g2-wrappers, 16-g3a-lifecycle-skills, 17-g6-structure-docs, 18-g7-ops-knowledge, 19-g8-plans-ceremony-zoom. Remaining: 15 of 29. Sessions used: 3.
+Frontier: none (15-g2-wrappers doing, 16-g3a-lifecycle-skills doing). Remaining: 12 of 29. Sessions used: 3.
 <!-- plan:end board -->
