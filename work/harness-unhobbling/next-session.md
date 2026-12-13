@@ -4,37 +4,29 @@
 
 ## Mission
 
-Apply Anthropic's "Unhobbling agent harnesses" guidance and the video's drift lesson to this template, in a way that holds for every runtime (Claude Code, Codex, Copilot, Gemini, OpenCode). The findings are approved. What's left: build the fix waves from them, land the fixes as small PRs, make drift detection recurring, then make sure the docs match the workspace's final state.
+Apply Anthropic's "Unhobbling agent harnesses" guidance and the video's drift lesson to this template, for every runtime (Claude Code, Codex, Copilot, Gemini, OpenCode). Findings are approved and the fix waves (3–7) are planned. What's left: land the fixes as small PRs, make drift detection recurring, check the docs match, review.
 
 ## >>> START HERE <<< — First actions
 
 1. `scripts/context-budget.sh register --project harness-unhobbling`
-2. `scripts/inbox.sh list --project harness-unhobbling`, and handle every pending entry first. A pending `steer` overrides this list.
-3. Run `08-reconcile-w2` (plans skill → "Run a reconcile node" + "Replan"; `replan: structural`). Its node file has the full instructions:
-   - Wave 3: one fix node per group G1–G9 + GV from `findings.md` → "Fix groups", applying the "User answers". Each node's Acceptance includes updating the docs for its change, and each lands as a small PR with a `Decision:` trailer.
-   - Also in wave 3: a recurring drift-check node (including Q5's wrapper check).
-   - Then a docs-accuracy wave, then the code-review wave.
-   - Create the budget-probe work item (Q2).
-4. Retire the audit-session leftovers (the user approved): mark `work/docs-prompt-audit`, `work/harness-audit-scripts` and `work/vendored-prompt-audit` superseded, remove the root `audit/` copies (the originals are in `work/harness-unhobbling/audit/`), and move local commit b62ef3a off `main`. Show the user before deleting anything.
-5. Dispatch wave-3 nodes as parallel subagents. Groups never share a file. Backlog-card updates are applied one at a time at the reconcile.
+2. `scripts/inbox.sh list --project harness-unhobbling`; handle pending entries first. A pending `steer` overrides this list.
+3. Wave 3 is in flight: nodes 09–13 are `doing`, dispatched in session 4 as worktree subagents, each opening a PR from `fix/hu-<group>` off `origin/main`. Find their PRs: `gh pr list --search 'head:fix/hu-' --state all`. For each node with a PR: write the Log lines into its node file, verify on disk (`gh pr diff`, re-run the checks it names), tick Acceptance, `scripts/plan.sh done <id>`. A node with no PR: re-dispatch it with the prompt shape in `handoff.md` (top block).
+4. Then `14-reconcile-w3`: the user must have merged wave 3's PRs (ask if not). Pass G4's final step-6/silence behaviour and G5's canonical session-floor figure on to wave 4 (nodes 16, 18, 19 point at those Logs).
+5. Dispatch wave 4 (nodes 15–19) the same way.
 
 ## Constraints already decided (do not re-litigate)
 
 - **Vendor-neutral:** a rule a hook makes redundant only in some runtimes gets keep or move-to-adapter, never cut (`decisions.md`).
-- **Docs must match the final state:** each fix updates its own docs, and a dedicated docs-accuracy wave runs before code review (`decisions.md`).
-- **Q1–Q8 answered, the rest of the table approved:** `findings.md` → "User answers". Don't reopen them.
-- **Vendored skills:** fix through `workspace.patch` files or upstream reports, never in place. F94 (setup-matt-pocock-skills renaming CONTEXT.md) comes first.
-- STOP behaviour and thresholds stay as they are until the budget probe reports.
+- **Fix PRs branch off `origin/main`**, one per group; the user merges; plan state stays on `work/harness-unhobbling` and only the orchestrator writes it (`decisions.md`).
+- **Docs must match the final state:** each fix updates its own docs; wave 6 runs a docs-accuracy pass.
+- **Q1–Q8 answered, table approved:** `findings.md` → "User answers". Don't reopen.
+- **Vendored skills:** fix through `workspace.patch` or upstream reports, never in place. Upstream filing is a person's step (node 25).
+- STOP behaviour and thresholds stay until `work/budget-probe` reports.
 
 ## Do NOT reload
 
-- `audit/*.md` and `findings/0[2-5]-*.md`: already merged into `findings.md`. Open one only to check a specific row.
-- `source-notes.md` once you know the nine anti-patterns. Don't fetch the video or post again.
-
-## State snapshot
-
-- Branch `work/harness-unhobbling` (this item committed); `main` has unpushed local commit b62ef3a from the audit sessions.
-- The plan is at wave 2; frontier: `08-reconcile-w2`.
+- `audit/*.md` and `findings/0[2-5]-*.md`: merged into `findings.md`. Open one only to check a specific row.
+- `source-notes.md`. Don't fetch the video or post again.
 
 ## Position
 
@@ -45,7 +37,7 @@ Frontier: none (09-g1-context-md doing, 10-g4-scripts doing, 11-g5-context-budge
 
 ## Read these, in order
 
-1. `work/harness-unhobbling/findings.md` (User answers + Fix groups first)
-2. `work/harness-unhobbling/plans/01-audit-and-trim/nodes/08-reconcile-w2.md`
+1. `work/harness-unhobbling/plans/01-audit-and-trim/plan.md` (board + Replans)
+2. The frontier nodes' files
 3. `work/harness-unhobbling/decisions.md`
 4. `work/harness-unhobbling/handoff.md` (top block)
