@@ -5,8 +5,9 @@ Purpose: How the workspace measures each session's context from disk, warns, and
 
 # Context Budget — Measurement, Warning, and Rollover
 
-LLM performance degrades as context grows (the "dumb zone" — STOP at 200K by
-default) regardless of advertised window size. This workspace measures every agent session's live
+A long context costs more on every turn and, on some models, lowers quality
+(see "Thresholds" for what the probe found per model); the "dumb zone" STOP
+sits at 200K by default, well below advertised windows. This workspace measures every agent session's live
 context usage **exactly, from disk**, warns before the threshold, and rolls work
 over to a fresh session via a deliberate handoff instead of uncontrolled
 automatic compaction.
@@ -37,7 +38,7 @@ and reason codes), TADR-0012 (runtime contract).
 > the supervisor, the fleet verbs, the per-runtime hook matrix — is for
 > unattended chains and subagent fleets, safe to skip until you run those.
 
-> **Agents — don't read this file whole (~9K tokens).** Pick your section from
+> **Agents — don't read this file whole (~21K tokens).** Pick your section from
 > the index below, `grep -n '^## '` for its header, and Read with
 > offset/limit from there. The two Quickstarts immediately below cover the
 > common cases; go deeper only when a pointer names a specific section.
@@ -96,18 +97,13 @@ instruction, via the `SessionStart` hook in the committed `.claude/settings.json
 Copilot-in-VS-Code registers the same way via
 `.github/hooks/context-budget-vscode.json` →
 `context-budget-copilot-vscode-hook.sh` (pinning THIS session's transcript from
-the hook payload on the first `SessionStart`/`Stop`). **This auto-register is
-CONFIRMED working** (verified 2026-08-11, VS Code 1.132.0): `.github/hooks/` is
-a DEFAULT `chat.hookFilesLocations` location, so no settings entry is needed and
-the hook loads and fires on every session. The earlier s78/s79 "DEAD END"
-finding was a false negative — the hook fired, but a pre-register
-`[ -f "$cs" ]` guard skipped registration when SessionStart fires seconds before
-VS Code creates the `chatSessions/<sid>.jsonl` token file. Fixed by moving the
-registration block above the measurement guard (commit 27010c7;
-`register` handles a missing artifact as `method=deferred`). Manual registration
-(fix-B prefixed form below) is retained only as a fallback for hook-less
-contexts (e.g. hooks disabled by enterprise policy). Full evidence:
-`work/context-decay/copilot-vscode-hook-research-findings.md`.
+the hook payload on the first `SessionStart`/`Stop`). `.github/hooks/` is a
+default `chat.hookFilesLocations` location, so no settings entry is needed and
+the hook fires on every session. `SessionStart` can fire before VS Code creates
+the `chatSessions/<sid>.jsonl` token file; `register` records that as
+`method=deferred` and measures once the file exists. Manual registration
+(fix-B prefixed form below) stays as the fallback for hook-less contexts (e.g.
+hooks disabled by enterprise policy).
 Copilot CLI registers by mechanism too, in a trusted folder only (untrusted
 folders load no repo hooks): `.github/hooks/context-budget.json` →
 `context-budget-copilot-hook.sh` registers on `sessionStart` from the payload
@@ -117,18 +113,14 @@ Unregistered sessions still measure — `check` falls back to
 newest-mtime discovery — but only registration pins the exact artifact, which
 is what keeps concurrent sessions from reading each other's counts.
 
-> **⚠️ Copilot VS Code — the `record`/`check` reading can lag the TRUE count by
-> a wide margin under tool-heavy sessions.** Confirmed 2026-08-11 (R11 s84 +
-> s85): `method=exact` returned a flat `52480` (34%) for an entire wave-scale
-> session (30 sub-agents) while the real count was `232996` (155%, past STOP) —
-> the transcript token file (`chatSessions/<sid>.jsonl`) flushes on the runtime's
-> own cadence, not per turn, so mid-session `record` readings can badly
-> under-report and a wave-scale phase can silently blow past STOP unnoticed. The
-> **`Stop`-event hook is the authoritative STOP signal** (it fires with the
-> settled count and blocks completion); do NOT trust a low mid-session `record`
-> value to mean you have headroom. Practical rule: at a wave-scale boundary,
-> roll over on the WORK-UNIT boundary regardless of the reported %, and have the
-> user confirm the number against the VS Code UI if it matters.
+> **Copilot VS Code — mid-session readings can be far below the true count.**
+> The `chatSessions/<sid>.jsonl` token file flushes on the runtime's own
+> cadence, not per turn; one tool-heavy session (30 sub-agents) read a flat 52K
+> while it was at 233K, past STOP. The `Stop`-event hook carries the settled
+> count and blocks completion, so it is the reliable STOP signal; a low
+> mid-session `record` value does not mean you have room. After a large
+> fan-out, roll over at the work-unit boundary whatever `record` reports, and
+> have the user check the number in the VS Code UI when it matters.
 
 ## Quickstart — agent
 
@@ -139,9 +131,11 @@ is what keeps concurrent sessions from reading each other's counts.
 - **Every work-unit boundary:** `scripts/context-budget.sh record --label
   "<skill>: <unit> done"` — measures, appends to the ledger, and returns the
   status via exit code.
-- **Exit 1 (WARN):** finish the current unit's bookkeeping, then ask the user
-  whether to roll over; if declined, write ahead incrementally (see "Rollover
-  trigger policy"). **Exit 2 (STOP):** finish only the current atomic step,
+- **Exit 1 (WARN):** finish the current work unit only if it is small, then
+  ask the user whether to roll over under `ROLLOVER_RELAUNCH=manual` or `off`;
+  under `auto`, roll over without asking. If the user declines, write ahead
+  incrementally (see "Rollover trigger policy"; the canonical wording is
+  `skills/session-rollover/SKILL.md` → "When to invoke"). **Exit 2 (STOP):** finish only the current atomic step,
   then run `skills/session-rollover/SKILL.md` — no ask. Never start a new work
   unit in WARN/STOP state.
 - **Dispatching a long-running subagent:** `scripts/fleet.sh
@@ -219,13 +213,25 @@ Code compacts 1M-window models near 367K; Codex reportedly near 245K.
 
 Raised from 120K/150K on 2026-12-06. A live recall probe found no drop for
 Opus 5.5 from 50K to 300K or Sonnet 5.5 at 150K and 300K (its only sizes), sessions here already spend
-50–58K just starting, and the old 150K < ~200K constraint lapsed when Claude
+about 55K just starting (see "Session floor" below), and the old 150K < ~200K constraint lapsed when Claude
 Code moved to 1M windows. Decision: TADR-0016; evidence and its limits:
 `work/context-decay/threshold-research.md`. **Keep the old 120000/150000 in a
 per-item `context-budget.env`** when the session model is Haiku 5.5 (the only
 model that degraded in the probe), or when Claude Code runs with
 `CLAUDE_CODE_DISABLE_1M_CONTEXT=1` or behind a gateway capped at 200K
 (compaction is back near 200K).
+
+**Session floor — about 55K tokens.** This is the canonical figure; other docs
+point here rather than carry their own. A session spends about 55K before any
+work: the harness system prompt, tool schemas, skill and agent listings, and
+the always-loaded `CONTEXT.md`. Measured as the first main-session assistant
+turn in 41 Claude Code transcripts of this workspace (Opus 5.5, Nov–Dec 2026):
+median 55.1K, range 50–60K (`work/context-decay/threshold-research.md`,
+2026-12-06). So a session has roughly 105K of working room below the shared
+WARN (160K) and 145K below STOP (200K). The floor is per runtime, model and
+machine: other runtimes have not been measured, and adding a skill, MCP server
+or `CONTEXT.md` line raises it. Re-measure with `scripts/context-experiment.sh`
+(Claude Code) and update this paragraph.
 
 How the per-item file combines with the shared one. For each value:
 environment variable > `work/<item>/context-budget.env` > `context-budget.env`
@@ -255,7 +261,7 @@ considered and ruled YAGNI (2026-08-06): thresholds encode where the model
 degrades, roles differ only in the *response* to crossing. Revisit only if
 dispatch records show mid-task `ROLLOVER_NEEDED` closures clustering in one
 role class, or pre-WARN degradation attributable to a role. Full reasoning:
-`repos/ai-workspace-template/work/automatic-session-rollover/issues/08-per-role-thresholds.md`.
+`work/automatic-session-rollover/issues/08-per-role-thresholds.md`.
 
 ## Rollover trigger policy (hybrid: WARN asks, STOP goes)
 
@@ -267,8 +273,9 @@ role class, or pre-WARN degradation attributable to a role. Full reasoning:
 Who decides that a rollover happens, and when:
 
 - **WARN (≥160K) asks — under `ROLLOVER_RELAUNCH=manual` or `off`** (the
-  root default is `manual`). The agent finishes the current work unit, then
-  asks the user "roll over now?". Under `auto` it rolls over without asking.
+  root default is `manual`). The agent finishes the current work unit only
+  if it is small (a doc edit, a review pass, bookkeeping), then asks the user
+  "roll over now?". Under `auto` it rolls over without asking.
   Either way the **dying agent conducts the rollover itself** — mandatory,
   because the reflect step routes conversation-only state to disk and only the
   dying context has it.
@@ -561,16 +568,20 @@ mechanism here is inert and plain `claude` behaves exactly as before.
 
 **Knobs** live in `context-budget.env`; a committed `work/<proj>/context-budget.env`
 overrides per work item, the same precedence `ROLLOVER_RELAUNCH` uses.
+"Shipped" is the value the root `context-budget.env` sets; "Unset" is what the
+script falls back to when no env file sets the knob. The watchdog is on only
+because the env file turns it on: a per-item or pruned env that drops
+`SESSION_LOOP_ALARM` or `SESSION_LOOP_KILL_AFTER` turns that part off.
 
-| Knob | Default | Guards |
-| --- | --- | --- |
-| `SESSION_LOOP_MAX_SESSIONS` | 10 | chain cap |
-| `SESSION_LOOP_MIN_LIFETIME` | 60 | a first-turn spurious STOP (`staged_invalid` leg lifetime) |
-| `SESSION_LOOP_STALL_LIMIT` | 3 | a chain changing only bookkeeping (`stall`); off in interactive mode |
-| `SESSION_LOOP_ALARM` | 900 | seconds between liveness checks on a running child; a tick pages only when the transcript has gone silent |
-| `SESSION_LOOP_ALARM_MAX` | 3600 | ceiling on the alarm interval, which doubles after each silent page |
-| `SESSION_LOOP_KILL_AFTER` | 14400 | seconds of transcript silence after which the child is killed (0 = off) |
-| `SESSION_LOOP_NOTIFY` | `scripts/session-loop-notify.sh` | a command run with every halt, verdict and page as `$1` (desktop notification where available) |
+| Knob | Shipped | Unset | Guards |
+| --- | --- | --- | --- |
+| `SESSION_LOOP_MAX_SESSIONS` | 10 | 10 | chain cap |
+| `SESSION_LOOP_MIN_LIFETIME` | 60 | 60 | a first-turn spurious STOP (`staged_invalid` leg lifetime) |
+| `SESSION_LOOP_STALL_LIMIT` | 3 | 3 | a chain changing only bookkeeping (`stall`); off in interactive mode |
+| `SESSION_LOOP_ALARM` | 900 | 0 (off) | seconds between liveness checks on a running child; a tick pages only when the transcript has gone silent |
+| `SESSION_LOOP_ALARM_MAX` | 3600 | 3600 | ceiling on the alarm interval, which doubles after each silent page |
+| `SESSION_LOOP_KILL_AFTER` | 14400 | 0 (off) | seconds of transcript silence after which a hands-off child is killed (0 = off) |
+| `SESSION_LOOP_NOTIFY` | `scripts/session-loop-notify.sh` | none | a command run with every halt, verdict and page as `$1` (desktop notification where available) |
 
 **The watchdog** identifies the child from the record (`session.pid`, a child of
 this supervisor) and ages its transcript (`session.artifact`). Each tick lands in
@@ -579,15 +590,21 @@ verdict, never a kill), `blocked` (past STOP with nothing staged — the chain i
 stranded until the session stages or quits), `staged_alive` (staged and still
 running two ticks later — the turn-end hook did not fire), `silent` (nothing
 written for the interval; kills at `SESSION_LOOP_KILL_AFTER`). A child seen
-writing again resets the interval. Silence pages fire in hands-off mode only;
-in interactive mode the human at the keyboard is the stall detector.
+writing again resets the interval.
+
+**One rule for silence: the `silent` page and the kill apply in hands-off mode
+only.** In interactive mode the human at the keyboard is the stall detector, so
+a child waiting for an answer is never paged or killed for silence. The
+supervisor exports the kill limit to a hands-off child and its launch prompt
+states it, so the agent knows that one silent stretch longer than the limit
+ends the session.
 
 **A usage-limit wait looks like silence.** Chain children are interactive
 (`claude --name … "<prompt>"`, no `-p`), so Claude Code's auto-wait for a
 usage-limit reset can run in them; if it writes nothing to the transcript, a
 wait longer than `SESSION_LOOP_KILL_AFTER` (4h as shipped in
-`context-budget.env`; unset means no limit) is killed as `silent`, in either
-mode. Unverified: whether the wait writes to the transcript. For an
+`context-budget.env`; unset means no limit) in a hands-off child is killed as
+`silent`. Unverified: whether the wait writes to the transcript. For an
 overnight chain on a plan near its limit, raise `SESSION_LOOP_KILL_AFTER` (or
 set 0) in the work item's `context-budget.env`. Backlog L96.
 
@@ -905,7 +922,7 @@ fine given the WARN→STOP margin.
 | Claude Code | `~/.claude/projects/<cwd-slug>/$CLAUDE_CODE_SESSION_ID.jsonl` when that var is set (transcript basename = session id), else newest `.jsonl` in the slug dir (slug = cwd with `/` and `.` → `-`) | last main-chain `message.usage` sum of input + cache-read + cache-creation tokens; sidechain (sub-agent) rows excluded — they have their own windows | exact (verified 2026-07-22, this workspace) |
 | Codex | `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl` — pinned to `rollout-*-<id>.jsonl` when `$CODEX_THREAD_ID` is set (exported to every shell Codex spawns; equals the rollout UUID), else cwd-filtered newest-mtime fallback | last `last_token_usage.total_tokens` | exact (verified 2026-07-22, origin workspace); pin live-verified 2026-07-23 |
 | Copilot VS Code | **Hook route (preferred, CONFIRMED working 2026-08-11):** the agent-mode hooks derive the `chatSessions/<id>.jsonl` path from the hook payload's `transcript_path` + `session_id` (`…/GitHub.copilot-chat/transcripts/<id>.jsonl` → `../../../chatSessions/<id>.jsonl`) and pass it as `--transcript` — no env var, works from the unsandboxed hook process; `.github/hooks/` is a default `chat.hookFilesLocations` location so the hook loads and auto-registers with no settings entry. **Terminal route (fallback):** `$VSCODE_TARGET_SESSION_LOG` when set (Copilot terminal sessions export it — on current builds a `debug-logs/<id>` dir whose basename is the session id), mapped to `~/Library/Application Support/<app>/User/workspaceStorage/<hash>/chatSessions/<id>.jsonl` (`<app>` = Code, Code - Insiders, VSCodium; `<hash>` found by grepping the workspace path in `workspace.json`) — deterministic, so it pins the live session even when a sibling's log is newer. Falls back to newest-mtime only when the var is unset (older builds), which can race. **Builds on the Copilot CLI runtime:** the payload's `transcript_path` is `~/.copilot/session-state/<id>/events.jsonl` and is used as is; the agent shell exports `$COPILOT_AGENT_SESSION_ID` (not `$VSCODE_TARGET_SESSION_LOG`), and discovery pins `${COPILOT_HOME:-~/.copilot}/session-state/$COPILOT_AGENT_SESSION_ID/events.jsonl` | last `"promptTokens":N` (chatSessions) or, in session-state `events.jsonl`, `"inputTokens":N` / `session.usage_checkpoint` `"prompt_tokens":N` (VS Code on the CLI runtime writes only the latter) — read the same way as Copilot CLI, flat `grep -o`, since these files reach 4–5MB with multi-MB single-line records and jq times out; all exact | exact (verified 2026-07-23, origin workspace; chatSessions promptTokens re-confirmed live 2026-08-06 on VS Code 1.132.0; `prompt_tokens` verified 2026-10-18 on real VS Code transcripts — before, they fell back to an estimate ~30% low) |
-| Copilot CLI | root `${COPILOT_HOME:-~/.copilot}`; `session-state/<id>/events.jsonl` pinned via `$COPILOT_AGENT_SESSION_ID` (CLI ≥1.0.29, exported to shell commands), else newest-mtime across `session-state/` then legacy `history-session-state/` | last of `promptTokens`/`input_tokens`/`inputTokens`/`prompt_tokens`, each line cut at its first `"…Metrics":` key first — checkpoint and shutdown lines carry session-cumulative `inputTokens` there (before 2026-10-18 these were read, overcounting mid-session); else estimate | exact (verified 2026-08-05 against a live CLI 1.0.78 session in the `ai-workspace-template` deployment — 73.0k UI match; evidence: `repos/ai-workspace-template/work/automatic-session-rollover/smoke-test-copilot.md`. In this workspace, the V9d chain runs (`work/v9d-chain-probe/results.md`) registered live Copilot CLI sessions and wrote exact `copilot-cli` ledger rows). Turn 1 of a new chat (VS Code agent mode included) is always `method=estimate`, about 10K tokens low: the system prompt and tools are not in `events.jsonl`, and the first `prompt_tokens` is written at turn end. It is exact from turn 2 (2026-10-18 probe: 33,151 estimate vs 42,785 exact). Accepted: turn 1 sits far below WARN. |
+| Copilot CLI | root `${COPILOT_HOME:-~/.copilot}`; `session-state/<id>/events.jsonl` pinned via `$COPILOT_AGENT_SESSION_ID` (CLI ≥1.0.29, exported to shell commands), else newest-mtime across `session-state/` then legacy `history-session-state/` | last of `promptTokens`/`input_tokens`/`inputTokens`/`prompt_tokens`, each line cut at its first `"…Metrics":` key first — checkpoint and shutdown lines carry session-cumulative `inputTokens` there (before 2026-10-18 these were read, overcounting mid-session); else estimate | exact (verified 2026-08-05 against a live CLI 1.0.78 session in the `ai-workspace-template` deployment — 73.0k UI match; evidence: `work/automatic-session-rollover/smoke-test-copilot.md`. In this workspace, the V9d chain runs (`work/v9d-chain-probe/results.md`) registered live Copilot CLI sessions and wrote exact `copilot-cli` ledger rows). Turn 1 of a new chat (VS Code agent mode included) is always `method=estimate`, about 10K tokens low: the system prompt and tools are not in `events.jsonl`, and the first `prompt_tokens` is written at turn end. It is exact from turn 2 (2026-10-18 probe: 33,151 estimate vs 42,785 exact). Accepted: turn 1 sits far below WARN. |
 | Gemini CLI | workspace `.gemini/telemetry.log` (local OTLP export, wired in tracked `.gemini/settings.json`), else `~/.gemini/tmp/<hash>/logs.json` | last response's input tokens from the telemetry log (`input_token_count` or OTel `gen_ai.usage.input_tokens`); chat logs carry no token counts → bytes÷4. The telemetry log is shared append-only across sessions, so `register` resets it — a new session never reads the previous session's counts | exact when the telemetry log has data (**unverified** against a live session); estimate otherwise |
 | Antigravity (`agy`) | `${ANTIGRAVITY_APP_DATA_DIR:-~/.gemini/antigravity-cli}/brain/<id>/.system_generated/logs/transcript_full.jsonl`, pinned by `$ANTIGRAVITY_CONVERSATION_ID` (or the hook payload's `conversationId` + `transcriptPath`); no id var → no discovery, never a newest-mtime guess | last `PLANNER_RESPONSE` `input_tokens` + `cache_read_tokens`, via jq (tool output in `content` can quote those keys) | exact (fixture-verified; a real probe transcript measured 24,065 tokens, cache 90%; no live run yet against the committed `.agents/hooks.json`) |
 
@@ -926,7 +943,7 @@ Windows `%APPDATA%/Code/…`); BSD `stat -f` already falls back to GNU `stat -c`
 replace the `osascript` notification in `watch` with `notify-send` or equivalent.
 
 **Remaining limitation — gemini only.** The session-keyed registry (see
-"Multi-session model" above; shipped 2026-08-05) lets concurrent sessions of
+"Session registration" below) lets concurrent sessions of
 any runtime coexist in one workspace, each measuring its own artifact. Gemini
 is the exception: its exact counts come from the shared workspace telemetry
 log, which is architecturally single-session-per-workspace. `register` guards
@@ -1133,7 +1150,7 @@ data (token growth per workflow phase, hot workflows, estimate-mode accuracy):
 
 ```json
 {"ts":"2026-07-22T12:00:00Z","runtime":"claude","session":"<file>","tokens":91000,
- "method":"exact","threshold":150000,"status":"OK","cache_read_share":0.93,
+ "method":"exact","threshold":200000,"status":"OK","cache_read_share":0.93,
  "label":"onboard-repo: step 4 done"}
 ```
 
@@ -1149,15 +1166,14 @@ the field existed lack it. `check`/`record` show the same number as `cache=NN%`
 The ledger is **gitignored** (machine-local telemetry, same class as
 `.gemini/telemetry.log` and the session record): hook appends would
 otherwise dirty the tree every session. It is not regenerable — when mining it
-for analysis, commit a deliberate dated snapshot (as
-`work/context-decay/ledger-analysis.md` did here), never the live append-file.
+for analysis, commit a deliberate dated snapshot, never the live append-file.
 
 ## Known limitations
 
 - Copilot **VS Code** measurement (`copilot_vscode_measure`) was live-verified
   2026-08-06 (VS Code 1.132.0, chatSessions `promptTokens`), along with the
   agent-mode hooks and `code chat` seeded launch
-  (`repos/ai-workspace-template/work/automatic-session-rollover/issues/01-vscode-agent-mode-hooks.md`).
+  (`work/automatic-session-rollover/issues/01-vscode-agent-mode-hooks.md`).
   The CLI adapter was live-verified 2026-08-05 (template deployment; see the
   adapter table above).
 - Gemini CLI: the tracked `.gemini/settings.json` enables local-file telemetry
