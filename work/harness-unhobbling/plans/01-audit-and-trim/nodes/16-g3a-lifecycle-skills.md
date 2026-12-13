@@ -1,11 +1,11 @@
 ---
 id: 16-g3a-lifecycle-skills
 title: G3a — checkpoint, session-rollover, create-work-item, work-directory-conventions.md (F23–F30)
-status: todo
+status: doing
 kind: work
 wave: 4
 blocked_by: [14-reconcile-w3]
-sessions: []
+sessions: [5]
 ---
 
 ## Goal
@@ -26,3 +26,4 @@ From G4's Log (final behaviour, PR #96): session-rollover :288 quotes the old "F
 - [ ] One PR open against `main` from a branch cut from `origin/main`, `Decision:` trailer in the commit, URL in the Log
 
 ## Log
+- s5 · started, tier standard

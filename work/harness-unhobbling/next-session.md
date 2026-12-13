@@ -10,9 +10,9 @@ Apply Anthropic's "Unhobbling agent harnesses" guidance and the video's drift le
 
 1. `scripts/context-budget.sh register --project harness-unhobbling`
 2. `scripts/inbox.sh list --project harness-unhobbling`; handle pending entries first. A pending `steer` overrides this list.
-3. Wave 3 work is done: nodes 09–13 `done`, PRs #92–#95 merged; #96 (G4) was set to merge once its required checks passed — confirm `gh pr view 96`; if it failed, fix on `fix/hu-g4-scripts` and merge. Clean up the five `.claude/worktrees/agent-*` worktrees and their `worktree-agent-*` branches (the fix branches are on origin).
-4. Then `14-reconcile-w3`: wave 3's PRs merged. Known host failures, not regressions: `check-dependencies` (no gitleaks/hooksPath here) and `test-session-loop-vscode` A19c (fails on clean origin/main too) — re-run A19c once alone. Apply `plan.sh note` items. Pass G4's final step-6/silence behaviour and G5's canonical session-floor figure on to wave 4 (nodes 16, 18, 19 point at those Logs).
-5. Dispatch wave 4 (nodes 15–19) the same way.
+3. Wave 3 is closed: `14-reconcile-w3` done, PRs #92–#96 merged (#96 at 3678d04), worktrees cleaned.
+4. Wave 4 (nodes 15–19) dispatched in session 5 as five worktree subagents on branches `fix/hu-g2-wrappers`, `fix/hu-g3a-lifecycle-skills`, `fix/hu-g6-structure-docs`, `fix/hu-g7-ops-knowledge`, `fix/hu-g8-plans-ceremony-zoom`. Any node still `doing` with no PR: check its branch on origin (`gh pr list --head <branch>`); re-dispatch if nothing landed. For each returned node: verify on disk (PR diff, base, `Decision:` trailer, files in-group), write its Log, `plan.sh done`; then wait for required checks and merge (`gh pr checks <n> --watch --required`, `gh pr merge <n> --merge`).
+5. Then `20-reconcile-w4`, then dispatch wave 5 (21–23).
 
 ## Constraints already decided (do not re-litigate)
 

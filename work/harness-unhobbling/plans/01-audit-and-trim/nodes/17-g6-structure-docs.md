@@ -1,11 +1,11 @@
 ---
 id: 17-g6-structure-docs
 title: G6 — structure docs (F68–F79)
-status: todo
+status: doing
 kind: work
 wave: 4
 blocked_by: [14-reconcile-w3]
-sessions: []
+sessions: [5]
 ---
 
 ## Goal
@@ -25,3 +25,4 @@ Also from G1's Log: `docs/workspace-structure.html:1377-1389` carries the same o
 - [ ] One PR open against `main` from a branch cut from `origin/main`, `Decision:` trailer in the commit, URL in the Log
 
 ## Log
+- s5 · started, tier standard

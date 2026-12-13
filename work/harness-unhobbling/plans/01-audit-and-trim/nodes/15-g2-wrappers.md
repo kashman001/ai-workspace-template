@@ -1,11 +1,11 @@
 ---
 id: 15-g2-wrappers
 title: G2 — thin .claude/commands wrappers to pointers + wrapper-restates-steps check (F20–F22, Q5)
-status: todo
+status: doing
 kind: work
 wave: 4
 blocked_by: [14-reconcile-w3]
-sessions: []
+sessions: [5]
 ---
 
 ## Goal
@@ -25,3 +25,4 @@ From G3b's Log: `.claude/commands/doc-review.md` still describes the old doc-rev
 - [ ] One PR open against `main` from a branch cut from `origin/main`, `Decision:` trailer in the commit, URL in the Log
 
 ## Log
+- s5 · started, tier standard

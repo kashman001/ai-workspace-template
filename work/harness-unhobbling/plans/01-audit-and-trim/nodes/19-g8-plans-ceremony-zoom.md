@@ -1,11 +1,11 @@
 ---
 id: 19-g8-plans-ceremony-zoom
 title: G8 — plans.md, stakes-to-ceremony.md, zoom-model.md, backlog tip line (F86–F91)
-status: todo
+status: doing
 kind: work
 wave: 4
 blocked_by: [14-reconcile-w3]
-sessions: []
+sessions: [5]
 ---
 
 ## Goal
@@ -25,3 +25,4 @@ G5's canonical figure: ~55K, `docs/context-budget.md` → "## Thresholds" → "S
 - [ ] One PR open against `main` from a branch cut from `origin/main`, `Decision:` trailer in the commit, URL in the Log
 
 ## Log
+- s5 · started, tier standard

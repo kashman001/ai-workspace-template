@@ -1,11 +1,11 @@
 ---
 id: 18-g7-ops-knowledge
 title: G7 — operational-knowledge.md (F82–F85, F87 :55)
-status: todo
+status: doing
 kind: work
 wave: 4
 blocked_by: [14-reconcile-w3]
-sessions: []
+sessions: [5]
 ---
 
 ## Goal
@@ -25,3 +25,4 @@ G5's canonical figure: ~55K, `docs/context-budget.md` → "## Thresholds" → "S
 - [ ] One PR open against `main` from a branch cut from `origin/main`, `Decision:` trailer in the commit, URL in the Log
 
 ## Log
+- s5 · started, tier standard
