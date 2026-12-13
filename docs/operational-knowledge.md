@@ -23,7 +23,7 @@ to add one (same section → "Promote a repeat to a check").
 Incident narratives — how a failure unfolded, not just the rule it left behind —
 live in `docs/postmortems/` (see its README for the threshold and workflow).
 
-## context-budget.sh — concurrent sessions clobber the registry (measure the wrong session)
+## context-budget.sh — a command can measure the wrong session
 
 **Last confirmed:** 2026-09-21
 
@@ -31,15 +31,12 @@ live in `docs/postmortems/` (see its README for the threshold and workflow).
 
 **Symptom:** `record`/`check` report far fewer tokens than the in-band hook
 (e.g. 47K OK vs 128K WARN), citing another session's artifact. **Cause:** the
-registry is one file per *runtime* (`.context-budget/session-claude.json`);
-any concurrent same-runtime session in this workspace (including a
-background agent) overwrites it at register, and non-register commands
-prefer the registry over re-discovery. **Rule:** if another session may have
-registered since yours did, pass your own transcript explicitly
-(`--transcript "$HOME/.claude/projects/<slug>/<session-id>.jsonl"`), or
-re-run `register` (it always re-discovers and `CLAUDE_CODE_SESSION_ID` pins
-your own artifact). Root fix (session-keyed state) is designed in
-`work/automatic-session-rollover/relaunch-analysis.md`.
+registry is session-keyed (`.context-budget/sessions/<runtime>-<session-id>.json`),
+so a concurrent session no longer overwrites yours; a mismatch means the
+command resolved a different session — the runtime's session-id variable is
+unset, or the transcript was re-keyed (next entries). **Rule:** read
+`artifact=` in the output; if it is not yours, pass `--session-id <own id>`
+or `--transcript <own transcript>`.
 
 ## Claude Code — /context under-reports by ~10K until the first real message
 
@@ -52,7 +49,7 @@ its listing attachments — deferred-tool roster, skill listing, MCP server
 instructions, agent listing — *with the first real user message*, not at
 session start; `/context` is a local command and doesn't trigger them.
 **Rule:** treat post-first-message numbers as the session's true floor
-(~44.7K on this machine, 2026-08-06); `scripts/context-budget.sh` measures
+(the figure is `docs/context-budget.md` → "Session floor"); `scripts/context-budget.sh` measures
 from the transcript artifact, which includes the materialized attachments,
 so its numbers are the trustworthy ones — WARN/STOP sit ~10K closer than a
 pre-message `/context` suggests.
@@ -65,8 +62,8 @@ pre-message `/context` suggests.
 
 Claude Code stores the live transcript under `~/.claude/projects/<cwd-slug>/<session-id>.jsonl`,
 keyed by the session's cwd. `EnterWorktree` changes the cwd, so the transcript
-**moves** to `…-experiments-ai-workspace-template--claude-worktrees-<name>/`.
-Consequences (observed 2026-08-05, session 7):
+**moves** to `<cwd-slug>--claude-worktrees-<name>/`.
+Consequences:
 
 - A `context-budget.sh register` done before entering the worktree stores an
   artifact path that goes stale; resolve-self finds the file missing and falls
@@ -246,30 +243,16 @@ session, serve it first: `python3 -m http.server <port> --bind 127.0.0.1`
 from the file's directory, then navigate to `http://127.0.0.1:<port>/…`.
 Kill the server when done (it's a background task otherwise).
 
-## Worktree-isolated sessions vs. the main checkout — runtime state diverges
+## Worktree-isolated sessions vs. the main checkout — tracked files lag until a pull
 
 **Last confirmed:** 2026-09-21
 
-> **Superseded by fix (2026-08-06, session 19, issue 05):** coordination
-> scripts now anchor `WORKSPACE_ROOT` to the repository (`git rev-parse
-> --git-common-dir`), so registry/locks/ledger written from a worktree land
-> in the main checkout, and `launch-next-session.sh` invoked from a worktree
-> syncs the main checkout and launches from it. See
-> `docs/context-budget.md` → "Worktrees". The first bullet below still
-> applies to *tracked* files (scripts, hooks): ship, then pull.
-
-Background/worktree sessions push tracked work to `origin/main` while the
-MAIN checkout stays behind and holds all machine-local runtime state
-(`.context-budget/` registry, `work/*/session-state.json` records, ledger,
-live `.claude/settings.json` references). Two consequences,
-both hit twice (sessions 15 and 16):
-
-- Anything the user's live session executes (statusline script, hooks) only
-  updates after `git pull --ff-only` in the main checkout — ship, then have
-  the user pull.
-- Never auto-relaunch a rollover successor from inside a worktree: its
-  registry/locks are worktree-local and die with it. Launch the successor
-  from the main checkout after pulling. *(Retired by the fix above.)*
+Coordination state is anchored to the repository (`docs/context-budget.md` →
+"Worktrees"), so the registry, records and ledger written from a worktree land
+in the main checkout. Tracked files are different: a worktree session pushes
+to `origin/main` while the main checkout stays behind, so anything the user's
+live session executes (statusline script, hooks) updates only after
+`git pull --ff-only` in the main checkout — ship, then have the user pull.
 
 ## Local-only work items vanish in worktrees — share them in, don't copy back
 
@@ -421,46 +404,6 @@ means the run did **not** cover the exit mechanism.
 
 Every other suite in the same batch reported correctly, so the signature
 identifies this suite, not the runner.
-
-## A fork leaves the work-item lock naming the pre-fork session id
-
-**Last confirmed:** 2026-09-21
-
-> **Retired (Stage 4, TADR-0010):** the lock is gone. The record
-> (`work/<project>/session-state.json`) names the owner, liveness is the
-> owner's process id, and a forked session simply runs
-> `register --project <project>` (it adopts the slot when the old process is
-> gone, `--takeover` when it is not). Kept for the attach-session history.
-
-`work/<project>/.active-session` was written once, at `register`. A
-`SessionStart:fork` re-keys the session (see the transcript section above) and
-`record` self-heals onto the new id — but **the lock does not**. It goes on
-naming the pre-fork id for the rest of the work item.
-
-Two consequences, and only one of them is a bug:
-
-- **`attach-session.sh` printed a dead id.** The lock is its *first* resolution
-  step, so it short-circuited past the step that matches the launcher's
-  `-n "<project> #<N>"` naming — the one step that would have found the live
-  session. Observed 2026-08-27: `role=primary live=yes locked=yes` and a
-  `claude --resume <pre-fork-id>` for a session that was no longer the live
-  transcript. Fixed the same day: the script now follows the fork, identifying
-  it as the `claude agents --json` entry sharing the locked session's exact
-  `name` with a strictly later `startedAt`.
-- **A successor contending for the lock is refused as `auxiliary`.** This one is
-  *not* a bug. The lock's liveness test is the holder's artifact age against
-  `CONTEXT_LOCK_STALE_SECS` (default 10800), and just after a fork the holder
-  genuinely was writing moments ago. When you know the holder has finished, take
-  the lock deliberately rather than waiting three hours:
-
-  ```
-  scripts/context-budget.sh register --project <project> --takeover
-  ```
-
-  It stamps the old holder `superseded` and returns `role=primary`. Reach for it
-  when the holder's transcript has stopped growing **and** its `claude agents
-  --json` state is `done`. Do *not* reach for it because a session reads
-  `blocked` — that means waiting on a human, and the human is coming back.
 
 ## `git -c credential.helper=...` APPENDS — a background push still hangs
 
