@@ -76,9 +76,8 @@ sessions. Full roles + write discipline: `docs/work-directory-conventions.md`.
 Scaffold a new one with `skills/create-work-item/SKILL.md` (Claude Code:
 **`/create-work-item <name>`**).
 
-A helper session beside a running loop starts with `scripts/inbox.sh brief <item>` (`docs/inbox.md`).
-
-The workspace board — every item's status, owner, plan, and what needs you — is `scripts/board.sh` (`--needs-me`, `--write-readme` regenerates the `work/README.md` table).
+A helper session beside a running loop starts with `scripts/inbox.sh brief <item>`
+(`docs/inbox.md`). Every item's status and what needs you: `scripts/board.sh`.
 
 ## Plans
 
@@ -98,7 +97,7 @@ Capture the **why** behind decisions — code records *what* exists, not *how it
 got there*; intent is unrecoverable after the fact unless written down as you
 decide. Three tiers by permanence, captured cheap and promoted upward:
 
-- **Tier 1 — commit trailer** (always; no-git workspaces: N/A — capture starts at
+- **Tier 1 — commit trailer** (every non-trivial commit; no-git workspaces: N/A — capture starts at
   Tier 2, dated): a one-line `Decision:` reason in the commit body.
 - **Tier 2 — decision note** (for any choice with a rejected alternative): appended to
   `work/<project-name>/decisions.md`. Ephemeral, per-project, cheap — the wide net.
@@ -137,8 +136,8 @@ non-engineers to drive (`docs/for-non-engineers.md`). Adding a capability:
 **Vendored engineering set** (Matt Pocock, MIT) — `tdd`, `grill-with-docs`,
 `diagnosing-bugs`, `implement`, `code-review` and the rest also ship in
 `skills/`; one-liners, slash map, refresh, and license:
-`skills/vendored-skills.md`. Run `setup-matt-pocock-skills` once per repo
-before the tracker-dependent ones. The same catalog lists the **Addy Osmani
+`skills/vendored-skills.md`. The tracker config ships (local markdown under
+`work/`); run `setup-matt-pocock-skills` only to switch trackers. The same catalog lists the **Addy Osmani
 lifecycle set** (`security-and-hardening`, `shipping-and-launch`,
 `doubt-driven-development`, …) and the **pstack** skills (`unslop`, `why`,
 `blast-radius`, `create-verification-skill`, …), all agent-agnostic.
@@ -159,8 +158,6 @@ GitHub identities) is `docs/service-access.md` → "GitHub — repo-scoped acces
   low confidence → `scripts/jev.sh` (`skills/jev/SKILL.md`). Never for prose
   or extraction. No key (`scripts/jev.sh --check` exits 3) → do it the
   current way.
-- **Remote IDE (iPad).** This host's VS Code in Safari over Tailscale HTTPS,
-  opened with `scripts/rcode` → `docs/runbooks/remote-ide.md`.
 
 ## First-run Setup
 
@@ -197,16 +194,15 @@ lacks the backlog update, add it while incorporating the change.
 
 Behavioral guidance that reduces common AI coding mistakes:
 
-1. **Think before coding.** Before answering, say what you'd need to know to
-   answer well and name any assumptions you'd otherwise make silently; ask when
-   uncertain; surface tradeoffs instead of quietly picking. For trivial changes
-   (a typo, an obvious one-liner), use judgement rather than full ceremony.
+1. **Think before coding.** When the request is ambiguous or a wrong
+   assumption would be costly, name it and ask; surface tradeoffs instead of
+   quietly picking.
 2. **Simplicity first.** Minimum code that solves the problem. No
    speculative features, no abstractions for single-use code.
 3. **Surgical changes.** Touch only what's required. Don't refactor
    adjacent code or "improve" formatting outside the task scope.
-4. **Goal-driven execution.** Define verifiable success criteria; loop
-   until verified. Report only the commands you actually ran; pending is
+4. **Goal-driven execution.** Define verifiable success criteria and work
+   until they pass; if repeated attempts fail, stop and report the blocker. Report only the commands you actually ran; pending is
    pending and a skip is a skip, never a pass. A new check counts only once
    seen to fail on a bad case.
 
@@ -214,8 +210,8 @@ Behavioral guidance that reduces common AI coding mistakes:
 
 Rules for keeping the LLM context window healthy across long sessions:
 
-1. **Disk is the source of truth.** Always re-read files before asserting
-   facts about them; conversation memory may be compacted.
+1. **Disk is the source of truth.** Re-read a file before asserting facts
+   about it after compaction or when it may have changed.
 2. **Demand-load, don't pre-load.** Skills list reads for orientation but
    load files only when the workflow reaches a step that needs them.
 3. **Use targeted reads.** `Grep` for specific lines or `Read` with
@@ -232,7 +228,8 @@ Rules for keeping the LLM context window healthy across long sessions:
 Every always-on tool and doc taxes every session; load capabilities on demand.
 **CLI-first**: a CLI on `PATH` (`gh`, `graphify`) beats an MCP server.
 `.mcp.json` carries only the core set; heavier servers load per session from
-`mcp-fragments/`; tool-heavy work goes to a narrowed child (`.claude/agents/`).
+`mcp-fragments/`; tool-heavy work can go to a narrowed child agent where the
+runtime has one (Claude Code: `.claude/agents/`).
 Detail and per-runtime commands: `docs/mcp-setup.md`, `mcp-fragments/README.md`.
 
 Keep this file and the `MEMORY.md` index free of dates, status, and counters
@@ -241,28 +238,28 @@ Keep this file and the `MEMORY.md` index free of dates, status, and counters
 
 ## Context Budget — Measure, Don't Guess
 
-LLM quality degrades as context grows, regardless of advertised window
-size. You **cannot introspect your own usage** — the numbers live on disk;
-never estimate them. Thresholds are in `context-budget.env`.
+Quality declines gradually as context grows, and auto-compaction swaps a
+deliberate hand-off for a lossy summary, so sessions roll over at set
+thresholds (TADR-0016). You **cannot introspect your own usage** — the
+numbers live on disk; never estimate them. Thresholds: `context-budget.env`
+(a work item's own copy overrides it).
 
-- Session start: `scripts/context-budget.sh register` (Claude Code and Copilot
-  VS Code: the `SessionStart` hook already ran it — register by hand only if
-  hooks are disabled).
-- Every work-unit boundary: `scripts/context-budget.sh record --label "<what just finished>"`,
-  then act on the exit code. `1` (WARN, ≥160K) — wrap up the unit, then ask the
-  user whether to roll over (`session-rollover`; declined = write ahead to disk).
-  `2` (STOP, ≥200K) — finish only the current atomic step and roll over
-  immediately, no ask.
+- Session start: hooks register you in Claude Code, Codex, Copilot CLI,
+  Copilot VS Code and Antigravity. Gemini, OpenCode and hook-less runs
+  (untrusted Codex, Copilot CLI outside `trustedFolders`) run
+  `scripts/context-budget.sh register` by hand. On a work item, run
+  `register --project <item>`: without it the item's thresholds don't apply
+  and its launcher refuses `not_owner`.
+- Every work-unit boundary: `scripts/context-budget.sh record --label "<what just finished>"`.
+  The label feeds the budget ledger, and the exit code is your signal when no
+  hook has spoken. `1` (WARN) — finish the unit only if small, then roll over
+  per `session-rollover` (it asks unless `ROLLOVER_RELAUNCH=auto`; declined =
+  write ahead to disk). `2` (STOP) — finish only the current atomic step and
+  roll over immediately, no ask. A hook's WARN/STOP message means the same.
 - Long-running subagent: open a dispatch record first —
   `docs/context-budget.md` → "Dispatching long-running children".
-
-**`ROLLOVER_RELAUNCH=auto` (in `context-budget.env`, or a work item's own
-copy) is standing authorization to launch the successor — do not ask, and do
-not stop to be told.** Needing the user's input is expressed by rolling over
-with `--loop-mode interactive`, never by declining to launch. Before
-concluding you *cannot* launch, run
-`scripts/launch-next-session.sh <project> --dry-run`. Details:
-`skills/session-rollover/SKILL.md` step 6.
+- `ROLLOVER_RELAUNCH=auto` authorizes launching the successor without asking:
+  `skills/session-rollover/SKILL.md` step 6.
 
 Sessions end via `session-rollover` (continue) or `checkpoint` (stop) — see
 "How a session ends: two doors" in `docs/work-directory-conventions.md`. Full
