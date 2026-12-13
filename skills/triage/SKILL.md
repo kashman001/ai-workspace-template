@@ -13,9 +13,8 @@ frontmatter and this comment, re-copies the upstream body + support files,
 and bumps the pinned commit).
 This workspace's tracker wiring lives in docs/agents/issue-tracker.md: the
 canonical role names below are used verbatim as Status:/category lines on
-work/<effort>/issues/ files — no label mapping. Step 4's /grilling and
-/domain-modeling are optional global toolchain skills (install pointers:
-docs/recommended-tooling.md); skip that step if they're absent.
+work/<effort>/issues/ files — no label mapping. Step 4's grilling and
+domain-modeling skills are vendored in skills/.
 -->
 
 # Triage
