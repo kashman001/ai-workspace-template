@@ -10,9 +10,10 @@ Apply Anthropic's "Unhobbling agent harnesses" guidance and the video's drift le
 
 1. `scripts/context-budget.sh register --project harness-unhobbling`
 2. `scripts/inbox.sh list --project harness-unhobbling`; handle pending entries first. A pending `steer` overrides this list.
-3. Wave 3 is closed: `14-reconcile-w3` done, PRs #92–#96 merged (#96 at 3678d04), worktrees cleaned.
-4. Wave 4 (nodes 15–19) dispatched in session 5 as five worktree subagents on branches `fix/hu-g2-wrappers`, `fix/hu-g3a-lifecycle-skills`, `fix/hu-g6-structure-docs`, `fix/hu-g7-ops-knowledge`, `fix/hu-g8-plans-ceremony-zoom`. Any node still `doing` with no PR: check its branch on origin (`gh pr list --head <branch>`); re-dispatch if nothing landed. For each returned node: verify on disk (PR diff, base, `Decision:` trailer, files in-group), write its Log, `plan.sh done`; then wait for required checks and merge (`gh pr checks <n> --watch --required`, `gh pr merge <n> --merge`).
-5. Then `20-reconcile-w4`, then dispatch wave 5 (21–23).
+3. Waves 3 and 4 are closed: PRs #92–#101 merged; `20-reconcile-w4` done. **PR #102** (backlog L134 + F91 + untrack `scripts/__pycache__/*.pyc`) is open: its auto-merge was refused by the permission classifier, so ask the user to merge it (or approve the merge) if it's still open.
+4. Wave 5 (nodes 21–23) dispatched in session 5 as worktree subagents: 21 → branch `fix/hu-g9-mcp-config` (PR), 22 → branch `hu-upstream-drafts` (one commit adding `work/harness-unhobbling/upstream-reports.md`; cherry-pick it onto `work/harness-unhobbling`, no PR), 23 → `fix/hu-drift-check` (PR). For any node still `doing` with nothing reported: look on origin (`gh pr list --head <branch>`, `git ls-remote origin <branch>`); re-dispatch if nothing landed. Verify each on disk (diff, base, `Decision:` line, in-group files; for 23, re-run each new check against its planted bad case), write its Log, `plan.sh done`, then merge PRs after `gh pr checks <n> --watch --required`.
+5. Then `24-reconcile-w5`. Wave 6: `25-file-upstream` is a person's step (the user files `upstream-reports.md`); `26-docs-accuracy` carries a long follow-up list in its Goal.
+6. A19c in `test-session-loop-vscode.sh` counts drivers host-wide (L134): it fails whenever parallel agents run checks. Re-run alone before calling it a regression.
 
 ## Constraints already decided (do not re-litigate)
 
@@ -31,8 +32,8 @@ Apply Anthropic's "Unhobbling agent harnesses" guidance and the video's drift le
 ## Position
 
 <!-- plan:begin position -->
-Position: plan 01-audit-and-trim, open, wave 4 of 7, done 19/29, doing 0, todo 10, blocked 0, dropped 0, sessions 3.
-Frontier: 20-reconcile-w4. Remaining: 10 of 29 — wave 4: 20-reconcile-w4 todo.
+Position: plan 01-audit-and-trim, open, wave 5 of 7, done 20/29, doing 0, todo 9, blocked 0, dropped 0, sessions 3.
+Frontier: 21-g9-mcp-config, 22-gv-upstream-drafts, 23-drift-check. Remaining: 9 of 29 — wave 5: 21-g9-mcp-config todo, 22-gv-upstream-drafts todo, 23-drift-check todo, 24-reconcile-w5 todo.
 <!-- plan:end position -->
 
 ## Read these, in order

@@ -1,11 +1,11 @@
 ---
 id: 22-gv-upstream-drafts
 title: GV-upstream — draft the upstream reports for vendored findings (no filing)
-status: todo
+status: doing
 kind: work
 wave: 5
 blocked_by: [20-reconcile-w4]
-sessions: []
+sessions: [5]
 ---
 
 ## Goal
@@ -19,3 +19,4 @@ Draft one upstream report per `work/harness-unhobbling/findings.md` row with ver
 - [ ] Nothing filed
 
 ## Log
+- s5 · started, tier standard

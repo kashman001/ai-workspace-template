@@ -1,11 +1,11 @@
 ---
 id: 21-g9-mcp-config
 title: G9 — move graphify out of core MCP into mcp-fragments/ (F92)
-status: todo
+status: doing
 kind: work
 wave: 5
 blocked_by: [20-reconcile-w4]
-sessions: []
+sessions: [5]
 ---
 
 ## Goal
@@ -24,3 +24,4 @@ Land it as one small PR to `main`: work in an isolated worktree on a branch `fix
 - [ ] One PR open against `main` from a branch cut from `origin/main`, `Decision:` trailer in the commit, URL in the Log
 
 ## Log
+- s5 · started, tier standard
