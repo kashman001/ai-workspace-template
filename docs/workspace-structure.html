@@ -6,7 +6,7 @@
 <title>Dev-AI Workspace Structure — ai-workspace-template guide</title>
 <link rel="stylesheet" href="kit/kit.css">
 <script src="kit/kit.js" defer></script>
-<!-- source-md-sha1: 9d1bd5b4aa720e9863785dfe62e1aa0daf976be6 -->
+<!-- source-md-sha1: a820152598864451cc67acca4b45a132d2f8d9bb -->
 </head>
 <body class="doc">
 <main>
@@ -562,11 +562,14 @@ agents won't find it:</p>
 <ol type="1">
 <li><strong>Commands mirror</strong> — add
 <code>.claude/commands/&lt;name&gt;.md</code> (frontmatter:
-<code>description</code>, <code>argument-hint</code>; body: one
-paragraph delegating to <code>skills/&lt;name&gt;/SKILL.md</code>). Copy
-an existing one as the pattern. This gives Claude Code the
-<code>/&lt;name&gt;</code> shortcut; other runtimes read the skill via
-<code>CONTEXT.md</code>.</li>
+<code>description</code>, <code>argument-hint</code>; body: the
+<code>$ARGUMENTS</code> line and a pointer to
+<code>skills/&lt;name&gt;/SKILL.md</code>, plus any Claude-Code-only
+boundary rule — at most 4 non-blank lines, no lists or step sequences;
+<code>check-drift.sh</code> flags a wrapper that restates its skill).
+Copy <code>.claude/commands/checkpoint.md</code> as the pattern. This
+gives Claude Code the <code>/&lt;name&gt;</code> shortcut; other
+runtimes read the skill via <code>CONTEXT.md</code>.</li>
 <li><strong><code>CONTEXT.md</code> listing</strong> — one line in its
 "Workspace Skills" section (name, one-line trigger/description). This
 list is hand-maintained; a skill absent from it is invisible to every
@@ -733,7 +736,7 @@ their network access. Note in the registry which is canonical.</li>
 ├── check-service-access.sh        # Credential/service access preflight checker
 ├── check-repo-context.sh          # Warn-only repo context freshness check
 ├── check-ledger.py                # Work-item ledger shape validation (newest-first, well-formed blocks)
-├── check-drift.sh                 # Staleness sweep: dead doc paths, aged gotchas, CONTEXT.md size, docs index
+├── check-drift.sh                 # Staleness sweep: dead doc paths, aged gotchas, CONTEXT.md size, docs index, vendored age, wrappers, copied figures, slash commands
 ├── check-plans.sh                 # Run plan.sh check on every committed plan
 ├── check-skill-descriptions.sh    # Model-invoked skill descriptions stay under a byte budget
 ├── run-checks.sh                  # Run every tests/ suite and check-* script; --fast for pre-commit
@@ -818,10 +821,21 @@ ADRs are history; known false alarms live in the script's
 <code>docs/operational-knowledge.md</code> entries past their 6-month
 review age, <code>CONTEXT.md</code> over 16,000 bytes (~4K tokens, the
 Z0 target; when over, move content to its proper home first, then
-condense, and raise the limit only with a stated reason), and
-<code>docs/</code> entries missing from <code>docs/README.md</code>.
-Checkpoint step 1 runs it; CI runs it on every push and weekly. Tested
-by <code>scripts/tests/test-check-drift.sh</code>.</li>
+condense, and raise the limit only with a stated reason),
+<code>docs/</code> entries missing from <code>docs/README.md</code>,
+vendored skills pinned to an upstream commit over 60 days old
+(<code>WARN</code>), <code>.claude/commands/</code> wrappers that
+restate their skill (a list, a step sequence, an arrowed flow, or a body
+over <code>WRAPPER_MAX_LINES</code>, 4), a
+<code>WARN</code>/<code>STOP</code> threshold written as
+<code>NNNK</code> or a "session floor" figure that disagrees with its
+canonical home (<code>context-budget.env</code>;
+<code>docs/context-budget.md</code> → "Session floor"), and backticked
+<code>/&lt;name&gt;</code> commands that resolve to no wrapper and no
+skill (runtime built-ins in <code>SLASH_ALLOW</code>). The last two skip
+ADRs and vendored files. Checkpoint step 1 runs it; CI runs it on every
+push and weekly. Tested by
+<code>scripts/tests/test-check-drift.sh</code>.</li>
 <li><code>check-plans.sh</code> — runs <code>plan.sh check</code> on
 every committed plan
 (<code>work/&lt;item&gt;/plans/NN-&lt;slug&gt;/</code>; older flat
@@ -1006,7 +1020,7 @@ freshness</td>
 <tr>
 <td><code>scripts/check-drift.sh</code></td>
 <td>Dead doc paths, aged gotchas, <code>CONTEXT.md</code> size, docs
-index</td>
+index, vendored age, wrappers, copied figures, slash commands</td>
 <td>Check</td>
 <td>Script</td>
 <td>Gate (full only, and weekly); checkpoint step 1</td>

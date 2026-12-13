@@ -12,7 +12,9 @@ Refresh: scripts/sync-vendored-skills.sh (adapted class — it preserves the
 frontmatter and this comment, re-copies the upstream body + support files,
 and bumps the pinned commit).
 This repo's tracker wiring for the skill lives in docs/agents/issue-tracker.md
-("Wayfinding operations" — maps under work/<effort>/).
+("Wayfinding operations" — maps under work/<effort>/). A resolved ticket is a
+Tier-2 decision there ("Decision-log tie-in"); promote a lasting one to an ADR
+with the decision-log skill.
 -->
 
 A loose idea has arrived, too big for one agent session, and wrapped in fog: the way from here to the **destination** isn't visible yet. Wayfinding is about finding that way, not charging at the destination. This skill charts the way as a **shared map** on the repo's issue tracker, then works its **decision tickets** (questions whose resolution is a decision, not slices of a build to execute) one at a time until the route is clear.

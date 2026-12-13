@@ -5,7 +5,6 @@ argument-hint: "[app or repo name]"
 
 Create verification skill: **$ARGUMENTS**
 
-Execute the **create-verification-skill** skill defined in
-`skills/create-verification-skill/SKILL.md` — follow its workflow with the
-arguments above. Vendored from pstack (cursor/plugins); see
-`skills/vendored-skills.md` for the full set.
+Execute the **create-verification-skill** skill defined in `skills/create-verification-skill/SKILL.md` — follow its
+workflow with the arguments above. Vendored from pstack (cursor/plugins);
+see `skills/vendored-skills.md` for the full set.
