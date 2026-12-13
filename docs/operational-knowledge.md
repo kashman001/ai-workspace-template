@@ -318,14 +318,15 @@ which passed a "looks fine" glance:
   see a heading swallowed by a comment or a surrounding block; the count can.
   Run it with `> file 2>&1; echo $?` — piping through `tail` masks the exit code.
 - **A patch script must assert its insertion point as strictly as its content.**
-  Anchor on a line-anchored pattern (`^# Session Handoff — <n>`), never a bare
-  substring that also appears in prose or comments.
+  Anchor on the purpose comment's closing `-->` line
+  (`docs/work-directory-conventions.md` → "Writing a ledger block"), never on a
+  block heading or a bare substring that also appears in prose or comments.
 - **Check the archive after any rotation.** Whoever moves blocks into
   `handoff-archive.md` — once the script, now the agent by hand — can leave a
   bad first line. Verify it is a real numbered heading before committing the
   rollover.
 
-**Related:** `skills/session-rollover/SKILL.md` → Verification; the standing fix
+**Related:** `skills/session-rollover/SKILL.md` → step 4's Done-when; the standing fix
 suggestion is to have `check-ledger.py` assert the block numbers form an
 unbroken descending run, which would have caught failure 1 immediately.
 

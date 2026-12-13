@@ -145,7 +145,7 @@
   <div class="card bad">
     <h3>Rollover <small>the work continues</small></h3>
     <p>Triggered by WARN or STOP. The <strong>ending</strong> session does the hand-off itself, because only it still has the conversation. It moves conversation-only state to disk, prunes, replaces <code>next-session.md</code>, adds a ledger block, then starts or prepares the next session.</p>
-    <p>If you say no at WARN, <strong>write-ahead mode</strong> turns on: between WARN and STOP (about 30K tokens) the agent saves state at each natural pause, so the rollover at STOP loses almost nothing.</p>
+    <p>If you say no at WARN, <strong>write-ahead mode</strong> turns on: between WARN and STOP (about 40K tokens) the agent saves state at each natural pause, so the rollover at STOP loses almost nothing.</p>
     <p class="meta">skills/session-rollover/SKILL.md</p>
   </div>
   <div class="card info">

@@ -87,8 +87,11 @@ Which skills a change needs at all: `docs/stakes-to-ceremony.md`.
   a Markdown file.
 - **retro** *(slash)* — retrospective on a session: suggest improvements to
   the agent's environment (navigation, checks, standards, steering files).
-- **setup-matt-pocock-skills** *(slash)* — one-time per-repo config (issue
-  tracker, triage labels, domain docs) the engineering skills consume.
+- **setup-matt-pocock-skills** *(slash, patched)* — one-time per-repo config
+  (issue tracker, triage labels, domain docs) the engineering skills consume.
+  The patch says `CONTEXT.md` is the master context file, not a legacy
+  glossary to rename; edits a symlink's target, never the symlink path; and
+  lets existing `docs/agents/` output win over the seed templates.
 - **tdd** — red-green-refactor, one vertical slice at a time.
 - **to-spec** *(slash, adapted)* — conversation → spec at `work/<effort>/spec.md`.
 - **to-tickets** *(slash, adapted)* — plan/spec → tracer-bullet tickets.
@@ -175,8 +178,9 @@ Don't re-add it on a refresh.
   quality bar into `CONSTRAINTS.md` and flags changes that quietly lower it
   (suppressions, skipped tests, lowered thresholds); own
   `references/floor-guard.md`. The patch points its "add a line" step and
-  checklist at `CONTEXT.md` instead of the `AGENTS.md`/`CLAUDE.md` symlinks,
-  and shortens the description to its real triggers. Its `/build`, `/test`,
+  checklist at the project's agent context file — `CONTEXT.md` in a
+  single-repo workspace, or the repo's own `AGENTS.md`/`CLAUDE.md` under
+  `repos/` — and shortens the description to its real triggers. Its `/build`, `/test`,
   `/review`, `/ship` table names phases, not commands that exist here.
 
 Not vendored from this pack: its slash commands (the skills trigger by
@@ -208,7 +212,8 @@ small patch.
 - **blast-radius** *(adapted, patched)* — what a change could break beyond
   the diff, and proof of the one fact that makes it safe by running real
   code. The patch drops the `how`/`arena` references: use the repo's own
-  navigation, and a second model as in `doubt-driven-development`.
+  navigation, and a fresh agent, or with the user's go-ahead a second model
+  as in `doubt-driven-development`.
 - **why** *(adapted, rewritten)* — traces the commits, PRs, tickets, docs and
   chat behind a piece of code into a cited answer graded by confidence, after
   first checking `docs/adr/` and `decisions.md`; `references/epistemics.md`

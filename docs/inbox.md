@@ -129,7 +129,7 @@ helper to read code in the main checkout.
 ## What the loop does with entries
 
 Every loop session checks the inbox at start, as its own step. The launcher
-template in `skills/session-rollover/SKILL.md` puts it in First actions right
+template in `skills/session-rollover/SKILL.md` puts it in START HERE right
 after `register`, and the step is never skipped:
 
 ```

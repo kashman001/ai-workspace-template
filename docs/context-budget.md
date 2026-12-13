@@ -425,8 +425,11 @@ past), `session` empties, and:
   the login and the connected servers); choose a fresh process when it needs a
   different fragment or runtime.
 
-The bootstrap prompt is built in one place and is verbatim (TADR-0003):
-`Work item <p> - rollover session #<n>. Read work/<p>/next-session.md and continue from **First actions**.`
+The bootstrap prompt is built in one place and is verbatim (TADR-0003, as
+amended):
+``Work item <p> - rollover session #<n>. Read `work/<p>/next-session.md` and continue from **>>> START HERE <<<**.``
+A hands-off successor staged under a supervisor that kills on silence gets one
+more sentence: `The supervisor ends this hands-off session if its transcript is silent for <N>s.`
 Claude successors also get `--name "<p> #<n>"`, so session titles read as
 work item + lineage number. Vendor flags live only in the script.
 
@@ -595,9 +598,10 @@ writing again resets the interval.
 **One rule for silence: the `silent` page and the kill apply in hands-off mode
 only.** In interactive mode the human at the keyboard is the stall detector, so
 a child waiting for an answer is never paged or killed for silence. The
-supervisor exports the kill limit to a hands-off child and its launch prompt
-states it, so the agent knows that one silent stretch longer than the limit
-ends the session.
+supervisor exports the kill limit as `TF_SESSION_KILL_AFTER` to every child it
+starts (only while the watchdog both runs and kills), and only a hands-off
+child's launch prompt states it, so the agent knows that one silent stretch
+longer than the limit ends the session.
 
 **A usage-limit wait looks like silence.** Chain children are interactive
 (`claude --name … "<prompt>"`, no `-p`), so Claude Code's auto-wait for a
@@ -741,7 +745,7 @@ what a one-line message cannot carry.
 | What you see | What it means | What to do |
 | --- | --- | --- |
 | `successor: NOT STAGED — this chain continues only if you stage one.`, from `record` or `register` | nothing is staged and this session is already at WARN or STOP under a live supervisor | stage one — the exact command is printed on the next line — or quit deliberately to end the chain |
-| `CONTEXT BUDGET STOP: … It is not finished until step 6 has staged your successor` (and the same clause at WARN) | the rollover is complete when the successor is staged, not when the handoff is written | run `skills/session-rollover/SKILL.md` through its closing step: a bare `--emit` |
+| `CONTEXT BUDGET STOP: … It is not finished until step 6 has staged or launched your successor` (and the same clause at WARN) | the rollover is complete when the successor is staged or launched, not when the handoff is written | run `skills/session-rollover/SKILL.md` through step 6: under a supervisor, a bare `--emit` as the session's last act; otherwise launch as step 6 says |
 | a page `blocked` — past its context budget with no successor staged | the chain is stranded; the supervisor will not invent a successor | finish the rollover (its closing step stages one) or quit deliberately |
 | a page `staged_alive` — staged a successor and still running | the turn-end hook did not end the session that staged | check the runtime's turn-end hook wiring ("Vendor hook deployments") |
 | `refused reason=not_owner` at `--emit` | this session is not the record's owner (never registered, or already rolled over) | `scripts/context-budget.sh register --project <p>`, then stage again |
@@ -967,9 +971,9 @@ No single mechanism covers every runtime, so four layers overlap:
    into `settings.local.json`, or each copy fires once per event). Full
    per-runtime wiring/channel/friction breakdown: "Vendor hook deployments"
    below.
-2. **Mandatory checkpoints in long-running skills (all runtimes):** `onboard-repo`
-   and `rlm` carry a measured-checkpoint clause — `record` at every phase
-   boundary and act on the exit code.
+2. **Measured checkpoints in long-running skills (all runtimes):** `onboard-repo`
+   records once per repo and `rlm` once per loop phase, then acts on the exit
+   code — the only budget signal where no hook has spoken.
 3. **Polling watcher (hook-less runtimes):** `watch` posts an OS notification on
    status escalation.
 4. **Standing instruction:** the "Context Budget" section in `CONTEXT.md`
@@ -1151,7 +1155,7 @@ data (token growth per workflow phase, hot workflows, estimate-mode accuracy):
 ```json
 {"ts":"2026-07-22T12:00:00Z","runtime":"claude","session":"<file>","tokens":91000,
  "method":"exact","threshold":200000,"status":"OK","cache_read_share":0.93,
- "label":"onboard-repo: step 4 done"}
+ "label":"onboard-repo: api-service done"}
 ```
 
 `cache_read_share` is the share of the measured context read from the prompt

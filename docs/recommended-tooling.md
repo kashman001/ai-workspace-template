@@ -416,8 +416,9 @@ graphify explain "SessionStore"
 
 **Query it from an MCP-capable agent (optional):** the package ships a
 `graphify-mcp` stdio server that exposes the graph as MCP tools. This template
-pre-wires it in `.mcp.json.example` and `.vscode/mcp.json.example` (see
-`docs/mcp-setup.md`); the `onboard-repo` workflow copies `.mcp.json` for you.
+ships it as the opt-in fragment `mcp-fragments/graphify.json`, loaded per
+session or merged into `.mcp.json` for a durable opt-in (see
+`docs/mcp-setup.md`); the core `.mcp.json.example` wires no server.
 For a multi-repo workspace, point the server at a specific graph via
 `"args": ["repos/<name>/graphify-out/graph.json"]`. The Gemini/OpenCode hooks
 remain the query path for those runtimes.

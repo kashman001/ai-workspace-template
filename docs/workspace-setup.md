@@ -108,7 +108,7 @@ What each local file is for:
 
 ```bash
 gh auth status                                    # global: GitHub auth
-claude mcp list                                   # local:  core MCP (graphify) visible to Claude Code
+claude mcp list                                   # local:  only the MCP servers you opted into
 scripts/mcp/youtube-transcript.sh                 # local:  starts the YouTube MCP server
 ./scripts/check-workspace-structure.sh            # local:  symlinks resolve, dirs present
 ```
