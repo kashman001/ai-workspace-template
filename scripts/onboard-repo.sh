@@ -69,6 +69,7 @@ add_registry_entry() {
 - **Language / stack**: <languages + frameworks>
 - **Build / test / run**: \`<build>\` / \`<test>\` / \`<run>\`
 - **Network**: <none special / VPN required / SSH key X>
+- **Secret scan**: <workspace hook / repo hook (gitleaks, …) / CI job / none found> — what the repo already has; onboarding records it, never installs one
 - **Location**: \`$REPO_PATH\`
 - **Covered by context docs**: yes — \`docs/repo-context/$REPO/\` (code-structure.md, design.md, api.md)
 - **Tier**: <primary | optional>

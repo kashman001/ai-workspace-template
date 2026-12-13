@@ -2721,6 +2721,13 @@
     <p><span class="fix">Fixed:</span> 2026-12-13 (branch <code>fix/hu-review</code>). The mode switch also strips the sentence from <code>.staged.command</code>. Tests P4i&ndash;P4k in <code>test-session-loop.sh</code>; P4j fails without the fix.</p>
   </div>
 
+  <div class="find low resolved" id="L141">
+    <h3><span class="id">L141</span> gitleaks was weakly surfaced at setup and absent from repo onboarding
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/setup.sh &middot; skills/onboard-repo</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-12-13: a long-lived clone had no gitleaks and no <code>core.hooksPath</code> until <code>run-checks.sh</code> failed <code>check-dependencies.sh</code>. <code>setup.sh</code> enabled the hook and its dependency report said only &ldquo;blocks commits that carry a secret&rdquo;, while the hook refuses every commit without gitleaks. <code>core.hooksPath</code> is per repo, so product repos under <code>repos/</code> get no scan, and <code>/onboard-repo</code> never asked.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-13 (branch <code>fix/gitleaks-setup</code>). <code>setup.sh</code> warns right after enabling the hook when gitleaks is missing (checked in a sandboxed run with and without it). The registry template gains a <strong>Secret scan</strong> field; <code>onboard-repo</code> step 1 fills it from what the repo already has, never installing a hook, and step 8 reports <code>none found</code> and suggests gitleaks.</p>
+  </div>
+
   <h2>Decisions</h2>
 
   <div class="find dec resolved">

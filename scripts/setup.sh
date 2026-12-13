@@ -38,6 +38,8 @@ done
 if [ "$(git -C "$ROOT" config core.hooksPath)" != "scripts/git-hooks" ]; then
   git -C "$ROOT" config core.hooksPath scripts/git-hooks && log "enabled pre-commit hook (core.hooksPath=scripts/git-hooks)"
 fi
+command -v gitleaks >/dev/null 2>&1 \
+  || log "WARNING: gitleaks not found — the pre-commit hook refuses every commit until it is installed (docs/runbooks/dependencies.md)"
 
 # 2. repos/README.md → ../docs/repos-registry.md
 mkdir -p repos

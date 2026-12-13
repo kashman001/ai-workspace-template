@@ -26,6 +26,7 @@ discoverable from inside `repos/`.
 - **Language / stack**: <languages + frameworks>
 - **Build / test / run**: `<build>` / `<test>` / `<run>`
 - **Network**: <none special / VPN required / SSH key X>
+- **Secret scan**: <workspace hook / repo hook (gitleaks, …) / CI job / none found> — what the repo already has; onboarding records it, never installs one
 - **Location**: `repos/<repo-name>/` (or "workspace root" for single-repo; a local path for a non-hosted repo)
 - **Covered by context docs**: not yet — once onboarded, `docs/repo-context/<repo-name>/` holds `code-structure.md`, `design.md`, `api.md`
 - **Read first**: <optional hint, e.g. "its AGENTS.md before changing it"; omit if none>
