@@ -1033,6 +1033,19 @@ cmd_register() {
     # Children never own a work item (fleet is its own module): only a
     # top-level registration binds.
     bind_work_item
+    # SessionStart also fires on resume/compact (the claude hook's matcher is
+    # `*`) with no binding input. Keep a manual binding while the item still
+    # names this session as its open owner; never carry one forward otherwise.
+    if [ -z "$BOUND" ]; then
+      local prev prec
+      prev=$(jq -r '.project // empty' "$STATE_DIR/sessions/$RUNTIME-$SESSION_ID.json" 2>/dev/null)
+      if [ -n "$prev" ]; then
+        prec="$(record_path "$prev")"
+        [ "$(record_owner "$prec")" = "$RUNTIME-$SESSION_ID" ] \
+          && jq -e '.session.ended == null' "$prec" >/dev/null 2>&1 \
+          && BOUND="$prev"
+      fi
+    fi
   fi
   # The per-session measurement record: what check/record measure from, what
   # the launcher, the supervisor and fleet.sh read. `project` names the item

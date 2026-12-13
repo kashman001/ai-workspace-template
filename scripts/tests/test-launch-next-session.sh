@@ -79,7 +79,7 @@ seed() {  # $1=seq $2=owner-sid $3=pid $4=pid_start $5=launcher_hash
 }
 reset() { rm -f "$REC" "$HF" "$PROJ_DIR"/*.jsonl
           echo "# launcher" > "$NEXTF"; seed 8 sid-me; ledger 8; }
-PROMPT='Work item testproj - rollover session #9. Read `work/testproj/next-session.md` and continue from **First actions**.'
+PROMPT='Work item testproj - rollover session #9. Read `work/testproj/next-session.md` and continue from **>>> START HERE <<<**.'
 
 # ---------------------------------------------------------------------------
 echo "E: the end-to-end slice — register, write the two files, --check, --emit, successor registers"

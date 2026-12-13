@@ -1,8 +1,21 @@
 # TADR-0003: Automate the rollover→relaunch handoff with a workspace script, not vendor prompt mechanisms
 
-- Status: accepted
+- Status: accepted — amended 2026-12-12 (bootstrap prompt wording)
 - Date: 2026-08-05
 - Deciders: Kashif + Claude Code session (automatic-session-rollover project)
+
+> **Amendment (2026-12-12, harness-unhobbling F31/F51).** The prompt now ends
+> "continue from **>>> START HERE <<<**." in place of "**First actions**". The
+> scaffold (`create-work-item`) writes a `## >>> START HERE <<<` heading in
+> every launcher, and most live launchers had no "First actions" section, so
+> the old prompt sent successors to a heading that wasn't there. The wording
+> stays load-bearing and lives only in `scripts/launch-next-session.sh`. One
+> conditional sentence may follow it: a hands-off successor staged under a
+> supervisor whose watchdog kills silent sessions is told the limit ("The
+> supervisor ends this hands-off session if its transcript is silent for
+> Ns."), read from `TF_SESSION_KILL_AFTER`, which `session-loop.sh` exports.
+> Rejected: making the scaffold add a "First actions" section, which would
+> leave every existing launcher broken until rewritten.
 
 ## Context
 

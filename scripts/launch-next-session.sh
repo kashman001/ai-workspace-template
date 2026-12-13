@@ -11,10 +11,10 @@
 #          process). The prompt wording is load-bearing and lives ONLY here.
 # Usage:   launch-next-session.sh <project>
 #            [--runtime claude|codex|gemini|opencode|copilot|copilot-cli|copilot-vscode]
-#            [--emit [<abs-path>] [--loop-mode interactive|handsoff] [--loop-reason <text>]]
+#            [--emit [--loop-mode interactive|handsoff] [--loop-reason <text>]]
 #            [--clear] [--check] [--dry-run] [--skip-freshness]
 #          --emit:  stage the successor's command for a supervisor (write the
-#                   record's `staged`, spawn nothing).
+#                   record's `staged`, spawn nothing). Takes no path argument.
 #          --clear: in-place relaunch (TADR-0009, claude-only) — the successor is
 #                   THIS process after /clear; the prompt travels in
 #                   launch.pending.prompt.
@@ -405,8 +405,18 @@ if [ "$SEEN_SEQ" = null ]; then
 else
   LAST_SEQ="$SEEN_SEQ"; SEQ=$((SEEN_SEQ + 1))
 fi
-# The canonical bootstrap prompt (TADR-0003: wording is load-bearing, verbatim).
-PROMPT="Work item $PROJECT - rollover session #$SEQ. Read \`work/$PROJECT/next-session.md\` and continue from **First actions**."
+# The canonical bootstrap prompt (TADR-0003 as amended: wording is load-bearing,
+# verbatim). START HERE is the heading every launcher carries (create-work-item).
+PROMPT="Work item $PROJECT - rollover session #$SEQ. Read \`work/$PROJECT/next-session.md\` and continue from **>>> START HERE <<<**."
+# A supervisor that kills silent hands-off sessions exports its limit
+# (session-loop.sh); a hands-off successor is told it, an interactive one is
+# never killed for silence and is told nothing. The copilot-vscode driver has no
+# watchdog (session-loop.sh), so it is told nothing either.
+case "${TF_SESSION_KILL_AFTER:-}" in
+  ''|0|*[!0-9]*) ;;
+  *) [ -n "$EMIT" ] && [ "$LOOP_MODE" = handsoff ] && [ "$RUNTIME" != copilot-vscode ] \
+       && PROMPT="$PROMPT The supervisor ends this hands-off session if its transcript is silent for ${TF_SESSION_KILL_AFTER}s." ;;
+esac
 # The env pair leads the command: how an attached successor finds its number.
 CMD=("TF_SESSION_PROJECT=$PROJECT" "TF_SESSION_SEQ=$SEQ")
 case "$RUNTIME" in

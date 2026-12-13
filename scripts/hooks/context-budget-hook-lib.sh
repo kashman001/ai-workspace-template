@@ -88,18 +88,20 @@ budget_hook_check() {
 # finds nothing, and reports a clean shutdown).
 #
 # WARN gains the step-6 clause only, not the invariant — WARN is not the moment
-# to stage. Known cost, stated rather than hidden: the hook is runtime-side and
-# project-agnostic, with no access to the record's `staged` or supervision
-# state at message time, so a session deliberately ENDING the chain (H3) still reads
-# "stage your successor" at STOP. Making the hook project-aware is not worth a
-# new dependency for a prose nudge; context-budget.sh's successor_advisory is
-# the leg that IS two-sided.
+# to stage. The hook is runtime-side and project-agnostic, with no access to
+# the record's supervision state at message time, so the staging clause is
+# conditional in the text itself and names step 6's own `supervised` query
+# (harness-unhobbling F48): an unsupervised session (ROLLOVER_RELAUNCH=manual is
+# the default) launches instead, and staging there would write a `staged` block
+# nothing consumes. A session deliberately ENDING the chain (H3) still reads
+# "staged or launched" at STOP; context-budget.sh's successor_advisory is the
+# leg that IS two-sided.
 budget_hook_message() {
   local status="$1" tokens="$2" threshold="$3"
   if [ "$status" = "STOP" ]; then
-    echo "CONTEXT BUDGET STOP: this session is at $tokens tokens, past the $threshold-token dumb-zone threshold. Finish the current atomic step only, then tell the user and run the session-rollover workflow (skills/session-rollover/SKILL.md). It is not finished until step 6 has staged your successor: run the launcher with a BARE --emit — never a path you computed yourself — and that is the last thing you do in this session. Do not start new work in this session."
+    echo "CONTEXT BUDGET STOP: this session is at $tokens tokens, past the $threshold-token dumb-zone threshold. Finish the current atomic step only, then tell the user and run the session-rollover workflow (skills/session-rollover/SKILL.md). It is not finished until step 6 has staged or launched your successor. Under a supervisor (step 6's supervised query exits 0 or 2), stage it with a bare --emit, no path argument, as the last thing you do in this session; otherwise launch it as step 6 says. Do not start new work in this session."
   else
-    echo "CONTEXT BUDGET WARN: this session is at $tokens tokens, approaching the $threshold-token dumb-zone threshold. Wrap up the current work unit and avoid loading large files; prepare to run the session-rollover workflow (skills/session-rollover/SKILL.md) soon — it is not finished until step 6 has staged your successor. Mention this warning to the user in your next reply."
+    echo "CONTEXT BUDGET WARN: this session is at $tokens tokens, approaching the $threshold-token dumb-zone threshold. Wrap up the current work unit and avoid loading large files; prepare to run the session-rollover workflow (skills/session-rollover/SKILL.md) soon — it is not finished until step 6 has staged or launched your successor. Mention this warning to the user in your next reply."
   fi
 }
 

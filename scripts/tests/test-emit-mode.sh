@@ -27,7 +27,7 @@ REC="$MAIN/work/testproj/session-state.json"
 SEQF="$MAIN/work/testproj/.session-seq"
 EMITF="$MAIN/work/testproj/.next-command"
 LOOPF="$MAIN/work/testproj/.session-loop"
-unset TF_SESSION_PROJECT TF_SESSION_SEQ TF_SESSION_LOOP TF_SESSION_LOOP_PROJECT
+unset TF_SESSION_PROJECT TF_SESSION_SEQ TF_SESSION_LOOP TF_SESSION_LOOP_PROJECT TF_SESSION_KILL_AFTER
 
 PASS=0; FAIL=0
 ok()  { PASS=$((PASS+1)); echo "  ok: $1"; }
@@ -37,7 +37,7 @@ assert_contains() { case "$2" in *"$3"*) ok "$1" ;; *) bad "$1 (no [$3] in [$2])
 assert_same() { cmp -s "$2" "$3" && ok "$1" || bad "$1 (record changed)"; }
 reason_of() { printf '%s\n' "$1" | sed -n 's/.*launch-next-session: refused reason=\([a-z_]*\).*/\1/p' | head -1; }
 run_lns() { env -u CLAUDE_CODE_SESSION_ID -u CODEX_THREAD_ID -u OPENCODE_SESSION_ID \
-  -u COPILOT_AGENT_SESSION_ID -u VSCODE_TARGET_SESSION_LOG -u TF_SESSION_LOOP \
+  -u COPILOT_AGENT_SESSION_ID -u VSCODE_TARGET_SESSION_LOG -u TF_SESSION_LOOP -u TF_SESSION_KILL_AFTER \
   -u ROLLOVER_RELAUNCH -u ROLLOVER_RUNTIME "$@"; }
 as_me() { run_lns CLAUDE_CODE_SESSION_ID=sid-me "$LNS" testproj "$@"; }
 rec() { jq -r "$1" "$REC" 2>/dev/null; }
@@ -119,7 +119,22 @@ case "$line" in "TF_SESSION_PROJECT=testproj TF_SESSION_SEQ=8 claude "*) ok "E5a
   *) bad "E5a: no env pair prefix ([$line])" ;; esac
 got="$(eval "set -- $(printf '%s' "$line" | sed 's/^TF_SESSION_PROJECT=testproj TF_SESSION_SEQ=8 claude //')"; echo "$*")"
 assert_contains "E5b: the bootstrap prompt survived quoting" "$got" "rollover session #8"
-assert_contains "E5c: the launcher wording is verbatim"     "$got" "continue from **First actions**"
+assert_contains "E5c: the launcher wording is verbatim"     "$got" "continue from **>>> START HERE <<<**"
+# The supervisor's silence limit (TF_SESSION_KILL_AFTER, exported by
+# session-loop.sh) is stated in a hands-off successor's prompt, and only there:
+# interactive sessions are never killed for silence.
+reset
+out="$(run_lns TF_SESSION_KILL_AFTER=14400 CLAUDE_CODE_SESSION_ID=sid-me "$LNS" testproj --emit --loop-mode handsoff 2>/dev/null)"
+assert_contains "E5d: a hands-off successor's prompt states the silence limit" "$out" "transcript is silent for 14400s."
+assert_contains "E5d2: and the staged command carries it" "$(rec .staged.command)" "14400s."
+reset
+out="$(run_lns TF_SESSION_KILL_AFTER=14400 CLAUDE_CODE_SESSION_ID=sid-me "$LNS" testproj --emit --loop-mode interactive 2>/dev/null)"
+case "$out" in *"silent for"*) bad "E5e: an interactive successor's prompt names a silence limit" ;;
+  *) ok "E5e: an interactive successor's prompt names no silence limit" ;; esac
+reset
+out="$(as_me --emit --loop-mode handsoff 2>/dev/null)"
+case "$out" in *"silent for"*) bad "E5f: no limit exported, yet the prompt names one" ;;
+  *) ok "E5f: no limit exported, no sentence" ;; esac
 
 echo "E6: ROLLOVER_RELAUNCH=auto emits the same foreground command"
 printf 'ROLLOVER_RELAUNCH=auto\nROLLOVER_RUNTIME=claude\n' > "$MAIN/context-budget.env"
