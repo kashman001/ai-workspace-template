@@ -24,3 +24,9 @@
 **Decision:** The 11 fix groups plus the drift check span waves 3–5 (`PLAN_WAVE_MAX=6` counts the reconcile), ordered by the Fix groups dependencies. GV becomes a local-patch node (wave 3, F94 first), an upstream-drafts node (wave 5) and a `hitl` filing node (wave 6). The drift check extends `scripts/check-drift.sh` (already in CI and weekly) rather than adding a new mechanism.
 **Why:** Filing an issue publishes to someone else's repo, so a person does it. `check-drift.sh` already runs on a schedule, so extending it makes the check recurring for free.
 **Rejected:** Raising the wave limit (the rule says split the wave instead). A GV node that files upstream on its own. A separate scheduled audit for drift, which would be a second mechanism to maintain.
+
+## 2026-12-13 — onboard-repo drops its MCP step instead of pointing it at the graphify fragment
+
+**Decision:** `scripts/onboard-repo.sh` no longer touches MCP config (PR #105). It used to copy `.mcp.json` from the example and print "graphify server included".
+**Why:** After PR #103 the core set is empty and graphify-mcp is opt-in through `mcp-fragments/graphify.json`. `setup.sh` already copies `.mcp.json`, so the copy step only repeated it with a false message, and onboarding a repo shouldn't opt anyone into a server.
+**Rejected:** Making onboarding merge the graphify fragment into `.mcp.json`. That would undo the opt-in from PR #103 for anyone who onboards a repo.

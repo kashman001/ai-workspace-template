@@ -23,7 +23,7 @@ From wave 4 (PRs #97–#101), stale outside their groups:
 
 From node 22: `skills/code-review/workspace.patch` names `Upstream: mattpocock/skills#1242`, closed not_planned and unrelated to the word cap, so `sync-vendored-skills.sh` will wrongly hint the patch can go. Fix the `Upstream:` line (see `upstream-reports.md` F103).
 
-From G9 (PR #103): `docs/template-usage.md:107` "core server set only (graphify)"; `docs/setup-guide.html:19`, `:138`, `:293` call graphify the core MCP; `docs/recommended-tooling.md:418-420` says `.mcp.json.example` pre-wires it and onboard-repo copies it.
+From G9 (PR #103): `docs/template-usage.md:107` "core server set only (graphify)"; `docs/setup-guide.html:19`, `:138`, `:293` call graphify the core MCP; `docs/recommended-tooling.md:418-420` says `.mcp.json.example` pre-wires it and onboard-repo copies it. Since PR #105 onboard-repo has no MCP step at all, so docs that say it wires graphify are stale too (`skills/onboard-repo/SKILL.md:55` "or the graphify MCP tools" is still true when the fragment is loaded). PR #105 also added backlog L135–L137; the backlog is current through wave 5.
 
 ## Acceptance
 
