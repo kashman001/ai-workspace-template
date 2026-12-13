@@ -399,9 +399,11 @@ runs the launcher. The launcher checks both files itself; a failed gate is
 | `launcher_unchanged` | `next-session.md` is absent or its hash equals the one recorded at registration — write the successor's launcher first |
 | `ledger_shape` | no `handoff.md`, no `# Session Handoff` heading, or no number in the top heading |
 | `ledger_seq_mismatch` | the top ledger block is not this session's number |
+| `launcher_shape` | `next-session.md` has no `START HERE` heading, which the successor's prompt sends it to — add one (e.g. `## >>> START HERE <<< — First actions`) |
 
-The artefact gates (the last four) are skipped for the supervisor's own
-bootstrap, which has no dying session. `jq_missing` is refused before anything
+The artefact gates (`launcher_unchanged` through `ledger_seq_mismatch`) are
+skipped for the supervisor's own bootstrap, which has no dying session;
+`launcher_shape` runs on both paths. `jq_missing` is refused before anything
 is read. Then one atomic write: `seq` advances by one, `launch` records who
 launched, how, and the predecessor (`rolled_over` for the owner that rolled;
 `abandoned` or `stopped` for a dead owner the supervisor's bootstrap steps
@@ -790,7 +792,7 @@ pending entries — a backup signal; the launcher's inbox step is the mechanism
 | register, binding outcomes (info) | `opened`, `filled`, `refreshed`, `adopted`, `minted`, `takeover`; a kept slot is `owner_live`, or `supervised` (a live supervisor refuses any change of owner but its own child's) |
 | discovery without a runtime id var (every command that resolves its own session) | `ambiguous_artifact` (several live transcripts or registered sessions for this cwd; pass `--session-id` or `--transcript`) |
 | release and close | `not_owner`, `ledger_shape`, `ledger_seq_mismatch` |
-| launcher gates, in order | `chain_closed`, `runtime_path_unsupported`, `supervised_stage_only`, `no_supervisor`, `owner_live`, `not_owner`, `worktree_unsynced`, `launcher_stale`, `launcher_unchanged`, `ledger_shape`, `ledger_seq_mismatch` (plus `schema_mismatch` and `jq_missing` first) |
+| launcher gates, in order | `chain_closed`, `runtime_path_unsupported`, `supervised_stage_only`, `no_supervisor`, `owner_live`, `not_owner`, `worktree_unsynced`, `launcher_stale`, `launcher_unchanged`, `ledger_shape`, `ledger_seq_mismatch`, `launcher_shape` (plus `schema_mismatch` and `jq_missing` first) |
 | supervisor start | `relaunch_off`, `chain_closed`, `supervisor_live`, `stage_failed` (the bootstrap launcher refused without a code), `staged_invalid` (leg spent), `plan_invalid` (legs unresolved, ambiguous) |
 | supervisor verdicts | `staged`, `quit_plain`, `quit_stop`, `cap`, `plan_closed` |
 | supervisor broken | `rc_nonzero`, `logout`, `staged_invalid` (legs seq, staged, predecessor, by, lifetime), `no_own_measurement`, `stall`, `plan_invalid` (legs sync, check) |

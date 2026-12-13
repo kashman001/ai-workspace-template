@@ -25,7 +25,7 @@ cp "$SRC_ROOT"/scripts/hooks/context-budget-* "$SRC_ROOT"/scripts/hooks/ide-sess
 cp "$SRC_ROOT"/.github/hooks/*.json "$MAIN/.github/hooks/"
 chmod +x "$MAIN/scripts/"*.sh "$MAIN/scripts/hooks/"*.sh
 printf 'ROLLOVER_RELAUNCH=manual\nROLLOVER_RUNTIME=claude\n' > "$MAIN/context-budget.env"
-echo "# launcher" > "$MAIN/work/testproj/next-session.md"
+echo "# launcher START HERE" > "$MAIN/work/testproj/next-session.md"
 echo "# testproj" > "$MAIN/work/testproj/README.md"
 printf '%s\n' 'work/*/session-state.json*' 'work/*/.session-loop*' 'work/*/.ide-session/' \
   'work/*/.interactive' 'work/*/.hands-off' '.context-budget/' > "$MAIN/.gitignore"
@@ -119,7 +119,7 @@ pretool() {  # <sid>
     | "$H/ide-session-pretool-hook.sh" >> "$FAKE_DIR/pretool-out-$seq.log" 2>/dev/null
 }
 stage() {  # [launcher args]
-  printf '# launcher (session %s, %s)\n' "$seq" "$RANDOM$RANDOM" > "$W/next-session.md"
+  printf '# launcher START HERE (session %s, %s)\n' "$seq" "$RANDOM$RANDOM" > "$W/next-session.md"
   printf '# Session Handoff — session %s\n' "$seq" > "$W/handoff.md"
   COPILOT_AGENT_SESSION_ID="$sid" "$M/scripts/launch-next-session.sh" testproj --emit --skip-freshness "$@" \
     > "$FAKE_DIR/launcher-$seq.log" 2>&1
@@ -182,7 +182,7 @@ reset() {
     "$TMP"/code-calls.log "$TMP"/code-env.log "$TMP"/hook-out-* "$TMP"/pretool-out-* "$TMP"/launcher-* \
     "$TMP"/bind-* "$TMP"/stop-* "$TMP"/stop1.json "$TMP"/bound.json "$TMP"/bound-seen "$TMP"/foreign-stop-seen "$TMP"/dup-stop-seen "$TMP"/fake.log \
     "$MAIN/.context-budget/sessions/"* "$MAIN/.context-budget/"hook-*
-  echo "# launcher" > "$W/next-session.md"
+  echo "# launcher START HERE" > "$W/next-session.md"
   seed; : > "$NOTED"
   export FAKE_CODE=quit; unset FAKE_DELAY
 }

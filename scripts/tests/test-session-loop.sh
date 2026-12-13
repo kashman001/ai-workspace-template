@@ -19,7 +19,7 @@ cp "$SRC_ROOT/scripts/session-loop.sh" "$SRC_ROOT/scripts/launch-next-session.sh
 cp "$SRC_ROOT/scripts/lib/session-lib.sh" "$MAIN/scripts/lib/"
 chmod +x "$MAIN/scripts/"*.sh
 printf 'ROLLOVER_RELAUNCH=manual\nROLLOVER_RUNTIME=claude\n' > "$MAIN/context-budget.env"
-echo "# launcher" > "$MAIN/work/testproj/next-session.md"
+echo "# launcher START HERE" > "$MAIN/work/testproj/next-session.md"
 echo "# testproj" > "$MAIN/work/testproj/README.md"
 # The live-session ignores the real workspace carries: a stub doing `git add -A`
 # must not commit the record or the supervisor's files, or every session would
@@ -100,7 +100,7 @@ bump() {  # $1 = delta, $2 = disposition, $3 = staged.by ("" = nothing staged)
 case "${STUB_BEHAVIOUR:-quit}" in
   stage|stage-commit|stage-bookkeeping|stage-plan|stage-edit|stage-inbox-add|stage-inbox-close)
     register
-    printf '# launcher (session %s, %s)\n' "$me" "$RANDOM$RANDOM" > "$W/next-session.md"
+    printf '# launcher START HERE (session %s, %s)\n' "$me" "$RANDOM$RANDOM" > "$W/next-session.md"
     # stage-plan keeps the launcher's position markers: what the supervisor's `plan.sh sync` writes between
     [ "$STUB_BEHAVIOUR" = stage-plan ] && printf '\n<!-- plan:begin position -->\n<!-- plan:end position -->\n' >> "$W/next-session.md"
     printf '# Session Handoff — session %s\n' "$me" > "$W/handoff.md"
@@ -157,7 +157,7 @@ seed() {   # $1 = staged.by (default sid-7), $2 = launch.mode (default handsoff)
 reset() {
   rm -f "$LOOPF" "$W/.next-command" "$W/.session-loop.log" "$W/context-budget.env" "$W/handoff.md" "$W/.interactive" \
         "$TMP"/env-* "$TMP"/seen-* "$TMP"/launcher-* "$TMP"/transcript-*
-  echo "# launcher" > "$W/next-session.md"
+  echo "# launcher START HERE" > "$W/next-session.md"
   git -C "$MAIN" checkout -q -- . 2>/dev/null; git -C "$MAIN" clean -qfd 2>/dev/null
   seed; : > "$NOTED"
   export STUB_BEHAVIOUR=quit; unset STUB_SLEEP STUB_TOKENS
@@ -440,7 +440,7 @@ mkplan() {   # $1 plan status; $2 $3 $4 status of 01-work / 02-ask / 03-reconcil
   mknode 01-work "$2" work '[]'
   mknode 02-ask "$3" hitl '[]' "${5:-}"
   mknode 03-reconcile "$4" reconcile '[01-work, 02-ask]'
-  printf '# launcher\n\n<!-- plan:begin position -->\n<!-- plan:end position -->\n' > "$W/next-session.md"
+  printf '# launcher START HERE\n\n<!-- plan:begin position -->\n<!-- plan:end position -->\n' > "$W/next-session.md"
 }
 
 echo "P1: chain.plan — the loop knows its plan, or knows it has none"
