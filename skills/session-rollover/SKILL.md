@@ -67,13 +67,14 @@ signal only arrives when you run `record` — in an extended discussion, run
    `git status --short` (untracked/uncommitted `work/` state that never gets
    committed silently strands the next session) and
    `grep -n '^# Session Handoff' work/<project>/handoff.md`. If the ledger holds
-   more than two blocks, move the older ones to the top of
+   more than one block, move all but the newest to the top of
    `work/<project>/handoff-archive.md` (newest-on-top there too) — you own the
    archive step. Your own session number is the one in your bootstrap prompt;
    the record (`work/<project>/session-state.json`, field `seq`) holds the same
    number, and `scripts/launch-next-session.sh <project> --check` will tell you
    if the two files you are about to write disagree with it.
-   *Done when:* `handoff.md` holds at most two blocks before you add yours.
+   *Done when:* `handoff.md` holds at most one block before you add yours, so
+   two stay live after.
 
 2. **Reflect — route conversation-only learnings to disk.** Anything learned this
    session that lives only in conversation is unrecoverable after rollover. Route

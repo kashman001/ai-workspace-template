@@ -493,7 +493,12 @@ while :; do
       elif [ "$mode" != interactive ] \
            && plan_sh frontier --json 2>/dev/null | jq -e 'length > 0 and all(.kind == "hitl")' >/dev/null 2>&1; then
         mode=interactive
-        rec_write true '.launch.mode = "interactive"' >/dev/null || say "warning: could not record the interactive mode"
+        # The staged prompt was written for a hands-off session: drop its
+        # silence-kill sentence (launch-next-session.sh), as an interactive
+        # session is never killed for silence. The command is printf %q text.
+        rec_write true '.launch.mode = "interactive"
+          | if .staged.command then .staged.command |= sub("\\\\ The\\\\ supervisor\\\\ ends\\\\ this\\\\ hands-off\\\\ session\\\\ if\\\\ its\\\\ transcript\\\\ is\\\\ silent\\\\ for\\\\ [0-9]+s\\."; "") else . end' >/dev/null \
+          || say "warning: could not record the interactive mode"
         say "plan $PLAN: every node on the frontier is hitl — session #$seq_after will be interactive"
       fi
     fi

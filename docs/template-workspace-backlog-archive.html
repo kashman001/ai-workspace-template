@@ -2713,6 +2713,14 @@
     <p><span class="k">Fixed:</span> 2026-11-28 &mdash; <code>onboard-repo</code> (8 steps), <code>checkpoint</code> (5) and <code>doc-review</code> (2 phases) now carry Done-when lines. Audit of the rest: <code>research-wave</code> and <code>plans</code> already had them; <code>session-rollover</code> and <code>create-work-item</code> meet the bar through a <code>## Verification</code> section; <code>to-spec</code>, <code>to-tickets</code>, <code>triage</code>, <code>wayfinder</code> and <code>writing-for-agents</code> are vendored and left alone (<code>writing-for-agents</code> already requires a completion criterion per step). The &ldquo;43 of 52&rdquo; figure overcounted: many were vendored or use a Verification section.</p>
   </div>
 
+  <div class="find low resolved" id="L140">
+    <h3><span class="id">L140</span> An interactive successor was told it would be killed for silence
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/session-loop.sh</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-12-13 (<code>work/harness-unhobbling</code> node 28 review): <code>launch-next-session.sh</code> adds the silence-kill sentence to a hands-off successor&rsquo;s staged prompt; <code>session-loop.sh</code> can then switch that launch to interactive (frontier all hitl) without touching the staged command.</p>
+    <p><span class="k">Impact</span> &mdash; A session that must wait for a person is told it will be ended for silence, which pushes it not to wait. The watchdog never kills an interactive session, so the sentence is also false.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-13 (branch <code>fix/hu-review</code>). The mode switch also strips the sentence from <code>.staged.command</code>. Tests P4i&ndash;P4k in <code>test-session-loop.sh</code>; P4j fails without the fix.</p>
+  </div>
+
   <h2>Decisions</h2>
 
   <div class="find dec resolved">

@@ -523,6 +523,17 @@ assert_eq "P4c: the record says interactive"              "$(rec '.launch.mode')
 [ -f "$TMP/env-9" ] && bad "P4d: session 9 ran without the pause" || ok "P4d: session 9 waited at the pause"
 assert_eq "P4e: leaving at the pause is not a close"      "$(rec '.chain.closed')" "null"
 assert_contains "P4f: sync rendered the board between children" "$(cat "$W/plans/01-demo/plan.md")" "| 1 | 02-ask | hitl |"
+reset; mkplan open done todo todo; export STUB_BEHAVIOUR=stage-plan
+SESSION_LOOP_ALARM=900 SESSION_LOOP_KILL_AFTER=14400 run --max-sessions 3
+assert_eq "P4i: with a silence limit, still interactive"  "$(rec '.launch.mode')" "interactive"
+case "$(rec '.staged.command')" in
+  *silent*) bad "P4j: the interactive successor's prompt still names the silence kill" ;;
+  *'START\ HERE'*) ok "P4j: the silence-kill sentence is dropped, the prompt kept" ;;
+  *) bad "P4j: the staged prompt was damaged: $(rec '.staged.command')" ;;
+esac
+reset; mkplan open todo todo todo; export STUB_BEHAVIOUR=stage-plan
+SESSION_LOOP_ALARM=900 SESSION_LOOP_KILL_AFTER=14400 run --max-sessions 1
+assert_contains "P4k: a hands-off successor keeps the sentence" "$(rec '.staged.command')" "silent\\ for\\ 14400s."
 reset; mkplan open todo todo todo; export STUB_BEHAVIOUR=stage-plan
 run --max-sessions 2
 assert_eq "P4g: a work node on the frontier keeps hands-off" "$(verdicts)" "staged seq=8 staged seq=9 cap seq=10"

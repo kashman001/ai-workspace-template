@@ -166,7 +166,8 @@ The `graphify-mcp` stdio server (from `uv tool install "graphifyy[mcp]"`) serves
 queries without MCP (`CONTEXT.md` → "graphify"), so the server is an opt-in fragment,
 `mcp-fragments/graphify.json`: Claude Code loads it with
 `--mcp-config mcp-fragments/graphify.json`, or merge its entry into `.mcp.json`
-for every session. `.vscode/mcp.json.example` still pre-stages it under `servers`.
+for every session. `.vscode/mcp.json.example` keeps its core empty; for VS Code,
+copy the fragment's entry under `servers` there.
 
 - **Single-repo:** default args (`[]`) serve `graphify-out/graph.json` in the cwd.
 - **Multi-repo:** set `"args": ["repos/<name>/graphify-out/graph.json"]` per repo.
