@@ -1,6 +1,6 @@
 ---
 plan: 01-audit-and-trim
-status: open
+status: closed
 replan: structural   # 08-reconcile-w2 adds the fix waves from approved findings
 default_tier: standard
 ---
@@ -57,7 +57,7 @@ Wave 1 is research in parallel (the user runs the audits, agents do the manual p
 | 6 | 25-file-upstream | hitl | frontier | done |
 | 6 | 26-docs-accuracy | work | standard | done |
 | 6 | 27-reconcile-w6 | reconcile | frontier | done |
-| 7 | 28-review | work | standard | todo |
-| 7 | 29-reconcile-w7 | reconcile | frontier | todo |
-Frontier: 28-review. Remaining: 2 of 29. Sessions used: 4.
+| 7 | 28-review | work | standard | done |
+| 7 | 29-reconcile-w7 | reconcile | frontier | done |
+Frontier: none. Remaining: 0 of 29. Sessions used: 5.
 <!-- plan:end board -->
