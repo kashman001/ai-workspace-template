@@ -32,8 +32,8 @@ Apply Anthropic's "Unhobbling agent harnesses" guidance and the video's drift le
 ## Position
 
 <!-- plan:begin position -->
-Position: plan 01-audit-and-trim, open, wave 5 of 7, done 20/29, doing 0, todo 9, blocked 0, dropped 0, sessions 3.
-Frontier: 21-g9-mcp-config, 22-gv-upstream-drafts, 23-drift-check. Remaining: 9 of 29 — wave 5: 21-g9-mcp-config todo, 22-gv-upstream-drafts todo, 23-drift-check todo, 24-reconcile-w5 todo.
+Position: plan 01-audit-and-trim, open, wave 5 of 7, done 21/29, doing 2, todo 6, blocked 0, dropped 0, sessions 3.
+Frontier: none (21-g9-mcp-config doing, 23-drift-check doing). Remaining: 8 of 29 — wave 5: 21-g9-mcp-config doing, 23-drift-check doing, 24-reconcile-w5 todo.
 <!-- plan:end position -->
 
 ## Read these, in order

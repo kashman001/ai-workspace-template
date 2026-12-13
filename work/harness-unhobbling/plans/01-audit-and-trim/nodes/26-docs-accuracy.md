@@ -21,6 +21,8 @@ From wave 4 (PRs #97–#101), stale outside their groups:
 - `docs/inbox.md:132` "First actions" → START HERE; `docs/context-budget.md:429` old bootstrap prompt; `docs/operational-knowledge.md:338` anchors ledger patches on `^# Session Handoff`, conflicting with the new `-->` insert rule in work-directory-conventions.md; `scripts/check-ledger.py:9` and `scripts/tests/test-check-ledger.py:8` cite a section "handoff.md — the ledger" that is really "Ledger (`handoff.md`)" (G3a)
 - `docs/workspace-structure.md:606`, `:674-685`, `:756` list check-drift classes without class 6 (wrappers), and `:430-432` "Commands mirror" still says one delegating paragraph — should be pointer + boundary rules, enforced by check-drift (G2; check against node 23's PR, which also edits this doc)
 
+From node 22: `skills/code-review/workspace.patch` names `Upstream: mattpocock/skills#1242`, closed not_planned and unrelated to the word cap, so `sync-vendored-skills.sh` will wrongly hint the patch can go. Fix the `Upstream:` line (see `upstream-reports.md` F103).
+
 ## Acceptance
 
 - [ ] Every doc listed by a fix node's Log checked, and each doc touching a changed behaviour read against the code
