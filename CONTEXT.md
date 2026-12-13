@@ -148,7 +148,10 @@ lifecycle set** (`security-and-hardening`, `shipping-and-launch`,
 External services: `docs/service-access.md`; MCP setup: `docs/mcp-setup.md`.
 Credentials live in the OS keychain — never in tracked files or `.env`. Never write
 credentials (kubeconfigs, tokens, secret dumps) under the workspace, even in ignored `.tmp/` —
-use a temp dir outside it; commits are secret-scanned by `scripts/git-hooks/pre-commit`. The
+use a temp dir outside it; commits are secret-scanned by `scripts/git-hooks/pre-commit`. An
+agent never reads a secret value into its own context (no `scripts/secret.sh get`, no
+`security … -w`): run a script that uses it and prints nothing — `docs/service-access.md` →
+"Secrets and agents". The
 `gh` CLI login covers every GitHub repo; the one exception (a machine with two
 GitHub identities) is `docs/service-access.md` → "GitHub — repo-scoped access".
 
