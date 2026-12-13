@@ -183,7 +183,8 @@ store, so shared secrets stay in the team vault (below).
   `jev-api-key` or `github-<owner>-<repo>-token` — is looked up verbatim
   (macOS: under any account), read-only: `set` and `list` cover only the
   prefix. macOS prints non-printable raw data as hex (`security -w`).
-- **List:** `scripts/secret.sh list` (prefix names and last-change times, no values).
+- **List:** `scripts/secret.sh list` (prefix names and last-change times, no values);
+  `scripts/secret.sh prefix` prints the prefix in force.
 - **Agents:** never run `get` at the prompt — see "Secrets and agents" below.
 
 Record each name your workspace uses here, never who holds it:
@@ -191,6 +192,31 @@ Record each name your workspace uses here, never who holds it:
 | Name | What it is for | How to get your own value | Read by |
 |---|---|---|---|
 | `<prefix>/<area>/<name>` | | | |
+
+### Cluster logins — `scripts/kube-to-secret-store.py`
+
+Cloud CLIs and cluster tools write a kubeconfig login (client certificate and
+key, or a token) into the file in plain text, where any backup, sync or stray
+`cat` copies it. `python3 scripts/kube-to-secret-store.py [--kubeconfig FILE]
+[--dry-run]` moves each such login into the store as a ready-made
+`ExecCredential` under `<prefix>/kube/<user, lowercased>`, reads it back, and
+replaces the entry with an `exec` entry that runs `secret.sh get <name>` — so
+kubectl still works and the file holds no secret. It uses only kubectl's local
+`config` commands (no cluster contact) and never prints a value.
+
+- Re-run it after anything that writes a plain login back (a "get
+  credentials" command, a tool regenerating its kubeconfig); users already on
+  `exec` are skipped. A backup made beforehand holds the plain login: delete
+  it once the converted file works.
+- The `exec` entry names the script's absolute path: if the workspace moves,
+  re-point it (`kubectl config set-credentials <user> --exec-command=…`).
+- `scripts/check-service-access.sh` warns about any file still holding a
+  plain login (warning only; values never printed). It scans `.kube/config`
+  under `$HOME`; to scan more, set `KUBECONFIG_SCAN` (space-separated paths
+  under `$HOME`, globs allowed), or put a `KUBECONFIG_SCAN=` line in
+  `secret.env`.
+- Not on Windows: its store holds about 1.9 KB, too small for a certificate
+  login; the check skips the scan there.
 
 ## Secrets and agents
 

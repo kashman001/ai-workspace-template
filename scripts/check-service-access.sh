@@ -157,6 +157,36 @@ else
   echo "  – jev key absent (optional)"
 fi
 
+# --- Plain cluster logins in kubeconfig files (warning only) -------------------
+# Cloud CLIs and cluster tools write a login (cert, key, token) into a kubeconfig in
+# plain text; scripts/kube-to-secret-store.py moves it into the OS store
+# (docs/service-access.md, "Cluster logins"). Counts credential keys only — never
+# prints a value, never contacts a cluster. Not a service: status unchanged.
+# Files scanned: KUBECONFIG_SCAN (space-separated paths under $HOME, globs allowed),
+# else a KUBECONFIG_SCAN= line in secret.env (read, never sourced), else .kube/config.
+# Skipped on Windows, whose store is too small for a cluster login.
+if [ "$OS" != Windows ]; then
+  scan="${KUBECONFIG_SCAN:-}"
+  if [ -z "$scan" ] && [ -f secret.env ]; then
+    scan="$(sed -n 's/^KUBECONFIG_SCAN=//p' secret.env | tail -1 | tr -d "\"'\r")"
+  fi
+  [ -n "$scan" ] || scan=".kube/config"
+  plain_kube=0
+  set -f; pats=($scan); set +f    # split on spaces; globs expand below, under $HOME
+  for pat in "${pats[@]}"; do
+    for kf in "$HOME"/$pat; do
+      [ -f "$kf" ] || continue
+      n=$(grep -cE '^[[:space:]]*(client-certificate-data|client-key-data|token):' "$kf" 2>/dev/null)
+      [ "${n:-0}" -gt 0 ] || continue
+      plain_kube=$((plain_kube+1))
+      rel=${kf#"$HOME"/}     # not ${kf/#$HOME/~}: bash 5 tilde-expands the replacement
+      echo "  ! plain cluster login in ~/$rel ($n credential lines)" >&2
+      echo "    fix: python3 scripts/kube-to-secret-store.py --kubeconfig \"\$HOME/$rel\"" >&2
+    done
+  done
+  [ "$plain_kube" -gt 0 ] || echo "  ✓ no plain cluster login in kubeconfig files"
+fi
+
 # --- cache (gitignored) so agents don't re-discover the commands ---
 cat > .service-access.local.json <<JSON
 {
