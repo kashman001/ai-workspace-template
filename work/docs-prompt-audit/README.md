@@ -1,6 +1,6 @@
 # Docs prompt audit — dated-pattern audit of `docs/` (minus `docs/archive/`)
 
-**Status:** In progress — partial report written; 47 files still to read
+**Status:** Superseded by work/harness-unhobbling (findings merged into its `findings.md`; audit copies in its `audit/`). Retired.
 
 Created by: free session — the `/claude-api prompt-audit` run on `docs/` hit context STOP mid-audit.
 

@@ -12,3 +12,15 @@
 **Decision:** Add a dedicated docs-accuracy wave after the fix wave and before code review, and require each fix node to update the docs for its own change.
 **Why:** The user asked that the docs match the workspace's final state. Drift was the main finding of this audit, and parallel fixes across 11 groups are themselves a source of new drift.
 **Rejected:** Relying on each fix node alone. A per-node update can't see a doc that a different group's change made stale.
+
+## 2026-12-12 — Each fix PR branches off origin/main
+
+**Decision:** Every fix node works in an isolated worktree on `fix/hu-<group>` cut from `origin/main`, opens its own PR, and the user merges it. Plan state stays on `work/harness-unhobbling`; the orchestrator writes the Log lines there. Each wave is blocked on the previous reconcile, which confirms the wave's PRs are merged, so the next wave branches off a `main` that has them.
+**Why:** The user's choice (session 4). It keeps each PR small and free of the work item's files, and it suits the cross-group dependencies (G3a needs G4's wording, G6 needs G1, G7/G8 need G5's figure).
+**Rejected:** Merging `work/harness-unhobbling` to main first, which delays every fix behind an item-files PR. Stacking all fixes on the work branch, which gives one large PR instead of small ones.
+
+## 2026-12-12 — Wave 3 split into waves 3–5; GV split three ways
+
+**Decision:** The 11 fix groups plus the drift check span waves 3–5 (`PLAN_WAVE_MAX=6` counts the reconcile), ordered by the Fix groups dependencies. GV becomes a local-patch node (wave 3, F94 first), an upstream-drafts node (wave 5) and a `hitl` filing node (wave 6). The drift check extends `scripts/check-drift.sh` (already in CI and weekly) rather than adding a new mechanism.
+**Why:** Filing an issue publishes to someone else's repo, so a person does it. `check-drift.sh` already runs on a schedule, so extending it makes the check recurring for free.
+**Rejected:** Raising the wave limit (the rule says split the wave instead). A GV node that files upstream on its own. A separate scheduled audit for drift, which would be a second mechanism to maintain.

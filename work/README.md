@@ -23,6 +23,7 @@ excluded by rule, not by oversight.
 |---|---|---|
 | [`automatic-session-rollover`](automatic-session-rollover/README.md) | close the manual relaunch gap in the rollover pipeline | Dormant — shipped and merged; decision map fully drained |
 | [`backlog-sweep`](backlog-sweep/README.md) | close the open template backlog cards that an agent can close | Closed — plan 01-open-cards closed; L99 pruned, L100 kept |
+| [`budget-probe`](budget-probe/README.md) | does context-budget WARN/STOP make sessions roll over before the room runs out? | Scaffolded — start logging rollovers; nothing to change yet |
 | [`clear-session-loop`](clear-session-loop/README.md) | research whether `/clear` can drive the session loop, then spec it | Finished (2026-10-15, s6) — S13 shipped (L90), S4 retired, `/clear` probe FAIL ×2 → docs say "press `/clear`, then type `go`" (L92); follow-up L91 open |
 | [`concurrent-sessions`](concurrent-sessions/README.md) | research whether several sessions can be active in one work item at once | Finished (2026-11-26, s8) — inbox + helper role shipped (S1–S12), live trial passed; found M52 (`checkpoint` skips `close`) |
 | [`context-decay`](context-decay/README.md) | measure each session's context from disk, warn early, roll over by handoff | Closed — s23 (2026-12-06): thresholds raised to WARN 160K / STOP 200K (TADR-0016), per-item thresholds made real; PRs #78 and #79 merged. Leftovers: "Left open" below |
@@ -30,11 +31,11 @@ excluded by rule, not by oversight.
 | [`context-memory-hardening`](context-memory-hardening/README.md) | Ship the accepted context/memory-engineering recommendations | Finished — tickets 01–05 done (L49, L50, M43, L51 resolved; D5 decided as ADR-0013); follow-up L52 on the backlog |
 | [`deep-seek-harness-eval`](deep-seek-harness-eval/README.md) | What this template can learn from DeepSeek Harness | Finished (2026-10-08, s3) — all seven recommendations accepted, filed as backlog cards M46, M47, L66–L70 |
 | [`devex-review`](devex-review/README.md) | persona-based developer-experience review of this template workspace | Complete — all review findings carded and fixed (final package: M23 + L35) |
-| [`docs-prompt-audit`](docs-prompt-audit/README.md) | dated-pattern audit of `docs/` (minus `docs/archive/`) | Audit complete — `audit/docs.md` (28 proposed edits, 9 flags); awaiting your pick of hunks |
+| [`docs-prompt-audit`](docs-prompt-audit/README.md) | dated-pattern audit of `docs/` (minus `docs/archive/`) | Superseded by work/harness-unhobbling (findings merged into its `findings.md`; audit copies in its `audit/`). Retired. |
 | [`external-tools-review`](external-tools-review/README.md) | evaluate four outside tools for what this template could adopt | Scaffolded — research tracks T1–T4 next (s1) |
 | [`feedback-intake`](feedback-intake/README.md) | Route production/user signal into discovery (the N7→N1 edge) | Scaffolded — design work not started |
 | [`git-bash-support`](git-bash-support/README.md) | run the workspace scripts on Windows without WSL | Scaffolded — not started |
-| [`harness-audit-scripts`](harness-audit-scripts/README.md) | finish the `/claude-api harness-audit` report | Done — `audit/harness.md` is complete (F1–F8, two proposed hunks). Report only; nothing applied. |
+| [`harness-audit-scripts`](harness-audit-scripts/README.md) | finish the `/claude-api harness-audit` report | Superseded by work/harness-unhobbling (findings merged into its `findings.md`; audit copies in its `audit/`). Retired. |
 | [`harness-engineering`](harness-engineering/README.md) | Make the template's checks run themselves and keep up with drift | Finished 2026-10-08 — all 5 tickets done; follow-ups L64, L65 |
 | [`harness-unhobbling`](harness-unhobbling/README.md) | Apply Anthropic's "Unhobbling agent harnesses" guidance to the template | Active — plan 01-audit-and-trim, wave 2: waiting on the user to approve findings.md |
 | [`html-kit`](html-kit/README.md) | A shared HTML kit so agents write content-only pages | Reopened 2026-10-21 for L103 (guide generator onto the kit); plans 01–04 closed, kit adopted in `docs/kit/` (TADR-0015) |
@@ -53,6 +54,6 @@ excluded by rule, not by oversight.
 | [`template-maintenance`](template-maintenance/README.md) | ongoing backlog, skill-sync and feature work on the template itself | Standing — nothing queued; L105 waits for a red run |
 | [`usage-scenarios`](usage-scenarios/README.md) | scenario catalog for evaluating the workspace template | Maintenance mode — mission complete; catalog kept accurate |
 | [`v9d-chain-probe`](v9d-chain-probe/README.md) | Throwaway work item for probe V9d: a live, supervised two-session chain on Codex and on Copilot CLI (`scripts/session-loop.sh --runtime <rt>`). Results go in `results.md`. Runbook: `runbook.md`. | — |
-| [`vendored-prompt-audit`](vendored-prompt-audit/README.md) | prompt-audit of the vendored skills | Complete — full read done; report + proposed diff in `audit/vendored.md` (31 findings). Remaining: the user picks which hunks to land as `workspace.patch` hunks. |
+| [`vendored-prompt-audit`](vendored-prompt-audit/README.md) | prompt-audit of the vendored skills | Superseded by work/harness-unhobbling (findings merged into its `findings.md`; audit copies in its `audit/`). Retired. |
 | [`workspace-board`](workspace-board/README.md) | one view of every work item, its session and what needs you | Active — stage 1 board shipped (board.sh); stage 2 waits on the node-15 decisions |
 <!-- board:end items -->

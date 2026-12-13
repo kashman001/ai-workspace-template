@@ -11,15 +11,11 @@ default_tier: standard
 
 Find every instruction, skill rule, doc and script prompt in the template that is one of the post's nine anti-patterns or has drifted from another file or the code (`work/harness-unhobbling/source-notes.md`), give each one a verdict the user approves, then land the fixes as small PRs and make drift detection recurring.
 
-Wave 1 is research in parallel (the user runs the audits, agents do the manual passes and the ledger question). Wave 2 is the user's approval. Wave 3 (fixes) and the review wave are added by `08-reconcile-w2`.
+Wave 1 is research in parallel (the user runs the audits, agents do the manual passes and the ledger question). Wave 2 is the user's approval. Waves 3–5 land the fixes as small PRs off `origin/main` (one per fix group), plus the recurring drift check; wave 6 files upstream reports (a person) and runs the docs-accuracy pass; wave 7 is code review.
 
 ## Not yet specified
 
-- Wave 3 fix nodes: their number and file groups come from `findings.md` (added by `08-reconcile-w2`).
-- Whether the budget-ledger result becomes its own work item (decided at `06-reconcile-w1`).
-- The form of the recurring drift check (scheduled audit, `run-checks.sh` rule, or pre-commit) is decided once we've seen the kinds of drift found.
-- Budget-ledger probe: recommend its own work item (findings.md, Budget-ledger outcome); decide at 07-approve-verdicts.
-- The user's audit sessions created work/docs-prompt-audit, work/harness-audit-scripts, work/vendored-prompt-audit and commit b62ef3a on main; superseded by this item — retire once the user agrees.
+- How many fix PRs a wave produces if a group splits at rollover (local replan at that reconcile).
 
 ## Out of scope
 
@@ -28,6 +24,8 @@ Wave 1 is research in parallel (the user runs the audits, agents do the manual p
 - Evals with scored before/after runs: most of the template's instructions have no ground-truth answer. The ledger analysis is the one measured question.
 
 ## Replans
+
+- 2026-12-12 (08-reconcile-w2): added waves 3–7 — fix groups G1–G9 + GV across waves 3–5 (wave limit 6, Fix-groups dependency order), GV split into local patch / upstream drafts / hitl filing, recurring drift check extending `check-drift.sh`, docs-accuracy wave 6, review wave 7 (base f8e3e64). Budget probe spun out to `work/budget-probe`. Structural replan.
 
 <!-- plan:begin board -->
 | Wave | Node | Kind | Tier | Status |
@@ -39,6 +37,27 @@ Wave 1 is research in parallel (the user runs the audits, agents do the manual p
 | 1 | 05-budget-ledger | work | standard | done |
 | 1 | 06-reconcile-w1 | reconcile | frontier | done |
 | 2 | 07-approve-verdicts | hitl | frontier | done |
-| 2 | 08-reconcile-w2 | reconcile | frontier | todo |
-Frontier: 08-reconcile-w2. Remaining: 1 of 8. Sessions used: 1.
+| 2 | 08-reconcile-w2 | reconcile | frontier | done |
+| 3 | 09-g1-context-md | work | standard | doing |
+| 3 | 10-g4-scripts | work | standard | doing |
+| 3 | 11-g5-context-budget-doc | work | standard | doing |
+| 3 | 12-g3b-workspace-skills | work | standard | doing |
+| 3 | 13-gv-vendored-local | work | standard | doing |
+| 3 | 14-reconcile-w3 | reconcile | frontier | todo |
+| 4 | 15-g2-wrappers | work | standard | todo |
+| 4 | 16-g3a-lifecycle-skills | work | standard | todo |
+| 4 | 17-g6-structure-docs | work | standard | todo |
+| 4 | 18-g7-ops-knowledge | work | standard | todo |
+| 4 | 19-g8-plans-ceremony-zoom | work | standard | todo |
+| 4 | 20-reconcile-w4 | reconcile | frontier | todo |
+| 5 | 21-g9-mcp-config | work | standard | todo |
+| 5 | 22-gv-upstream-drafts | work | standard | todo |
+| 5 | 23-drift-check | work | standard | todo |
+| 5 | 24-reconcile-w5 | reconcile | frontier | todo |
+| 6 | 25-file-upstream | hitl | frontier | todo |
+| 6 | 26-docs-accuracy | work | standard | todo |
+| 6 | 27-reconcile-w6 | reconcile | frontier | todo |
+| 7 | 28-review | work | standard | todo |
+| 7 | 29-reconcile-w7 | reconcile | frontier | todo |
+Frontier: none (09-g1-context-md doing, 10-g4-scripts doing, 11-g5-context-budget-doc doing, 12-g3b-workspace-skills doing, 13-gv-vendored-local doing). Remaining: 21 of 29. Sessions used: 2.
 <!-- plan:end board -->
