@@ -1,6 +1,6 @@
 # harness-unhobbling — Apply Anthropic's "Unhobbling agent harnesses" guidance to the template
 
-**Status:** Active — plan 01-audit-and-trim, wave 2: waiting on the user to approve findings.md
+**Status:** Active — plan 01-audit-and-trim, wave 5: fix PRs #92–#104 merged; next 24-reconcile-w5
 
 Created by: free session — the user asked how the learnings from "You Can Finally Stop Babysitting Claude" (The AI Automators, 2026-12-11) and the Anthropic post it covers can be used in this workspace
 

@@ -37,7 +37,7 @@ excluded by rule, not by oversight.
 | [`git-bash-support`](git-bash-support/README.md) | run the workspace scripts on Windows without WSL | Scaffolded — not started |
 | [`harness-audit-scripts`](harness-audit-scripts/README.md) | finish the `/claude-api harness-audit` report | Superseded by work/harness-unhobbling (findings merged into its `findings.md`; audit copies in its `audit/`). Retired. |
 | [`harness-engineering`](harness-engineering/README.md) | Make the template's checks run themselves and keep up with drift | Finished 2026-10-08 — all 5 tickets done; follow-ups L64, L65 |
-| [`harness-unhobbling`](harness-unhobbling/README.md) | Apply Anthropic's "Unhobbling agent harnesses" guidance to the template | Active — plan 01-audit-and-trim, wave 2: waiting on the user to approve findings.md |
+| [`harness-unhobbling`](harness-unhobbling/README.md) | Apply Anthropic's "Unhobbling agent harnesses" guidance to the template | Active — plan 01-audit-and-trim, wave 5: fix PRs #92–#104 merged; next 24-reconcile-w5 |
 | [`html-kit`](html-kit/README.md) | A shared HTML kit so agents write content-only pages | Reopened 2026-10-21 for L103 (guide generator onto the kit); plans 01–04 closed, kit adopted in `docs/kit/` (TADR-0015) |
 | [`ide-supervised-sessions`](ide-supervised-sessions/README.md) | run supervised session chains in an IDE chat agent (Copilot Chat in VS Code first) | Scaffolded — scope and feasibility of a supervised loop for an IDE chat agent |
 | [`jev-integration`](jev-integration/README.md) | Evaluate and (if it fits) integrate TypeSafe's Jev model into this template | Finished (2026-09-27, s16) — shipped gated on a key, plan closed 18/18, spec approved, tickets 01–07 resolved |
