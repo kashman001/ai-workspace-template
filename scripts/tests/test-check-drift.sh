@@ -6,7 +6,9 @@
 #          warned), gotchas past review age, an oversize CONTEXT.md, and docs/
 #          entries missing from docs/README.md, and (as a warning, DRIFT_TODAY
 #          fixing the date) vendored skills or references/ files pinned over
-#          60 days ago, from any upstream, naming the oldest. One line
+#          60 days ago, from any upstream, naming the oldest, and
+#          .claude/commands/ wrappers that restate their skill (a list, a
+#          step sequence, an arrowed flow, or a long body). One line
 #          per finding, exit 1 if any failure; warnings alone exit 0.
 set -u
 SRC_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -34,6 +36,8 @@ clean() {
   printf '#!/usr/bin/env bash\n' > "$1/scripts/run.sh"
   printf '# foo\nUse `skills/foo/SKILL.md`, `docs/<name>.md`, `work/NN-x.md`, `skills/*/SKILL.md`.\nVendored from `skills/engineering/tdd/`.\n' > "$1/skills/foo/SKILL.md"
   printf '`docs/nowhere.md`\n' > "$1/work/x/notes.md"
+  mkdir -p "$1/.claude/commands"
+  printf -- '---\ndescription: x\n---\n\nFoo: **$ARGUMENTS**\n\nRun the **foo** skill: `skills/foo/SKILL.md`.\nSee `docs/zoom-model.md` → "Z0".\n' > "$1/.claude/commands/foo.md"
   git -C "$1" init -q && git -C "$1" add -A
 }
 
@@ -117,6 +121,30 @@ assert_eq "D7 exit" "$rc" "0"
 assert_contains "D7 names the oldest pin" "$out" "2025-12-01"
 assert_contains "D7 names the oldest file" "$out" "references/security-checklist.md"
 assert_eq "D7 one line" "$(printf '%s\n' "$out" | grep -c 'scripts/sync-vendored-skills.sh')" "1"
+
+echo "D8: wrappers restating their skill — one DRIFT per wrapper, naming why"
+clean "$TMP/f"
+W="$TMP/f/.claude/commands"
+wrap() { printf -- '---\ndescription: x\n- not: a list\n---\n\nX: **$ARGUMENTS**\n\nRun the **foo** skill: `skills/foo/SKILL.md`.\n%s\n' "$2" > "$W/$1.md"; }
+wrap list '- step one'
+wrap numbered '1. step one'
+wrap phases 'Follow Phase 0 then Phase 1.'
+wrap order 'Follow its steps in order.'
+wrap hard 'Hard rules from the skill: never X.'
+wrap arrows 'Do (a → b → c).'
+wrap long "$(printf 'line %s\n' 1 2 3 4 5 6 7)"
+git -C "$TMP/f" add -A
+out="$(DRIFT_ROOT="$TMP/f" bash "$CD" 2>&1)"; rc=$?
+assert_eq "D8 exit" "$rc" "1"
+assert_contains "D8 list" "$out" "commands/list.md restates its skill (a list)"
+assert_contains "D8 numbered list" "$out" "commands/numbered.md restates its skill (a list)"
+assert_contains "D8 Phase sequence" "$out" "commands/phases.md restates its skill (a step sequence)"
+assert_contains "D8 steps in order" "$out" "commands/order.md restates its skill (a step sequence)"
+assert_contains "D8 Hard rules copy" "$out" "commands/hard.md restates its skill (a step sequence)"
+assert_contains "D8 arrowed flow" "$out" "commands/arrows.md restates its skill (an arrowed flow)"
+assert_contains "D8 long body" "$out" "commands/long.md restates its skill (9 lines (max 8))"
+assert_absent "D8 thin wrapper with one reference arrow passes" "$out" "commands/foo.md"
+assert_eq "D8 one line per wrapper" "$(printf '%s\n' "$out" | grep -c 'restates its skill')" "7"
 
 echo
 echo "check-drift: $PASS passed, $FAIL failed"
