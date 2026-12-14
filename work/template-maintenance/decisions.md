@@ -256,3 +256,10 @@ holder never refreshed.
 **Why:** The user's choice. A brief written after reading earlier findings leaks them even into an isolated subagent. Almost every runtime can get a fresh context, natively or through its headless CLI.
 **Rejected:** Writing each lens to disk while staying in one context, which records the findings but doesn't isolate them. Marking L139 Decided as acceptable, which hides the quality drop in the runtimes TADR-0017 protects. Restoring "never see each other" alone, which a single context cannot meet.
 **Promote?:** no.
+
+## 2026-12-14 — L147: bookkeeping-only changes run a light CI path
+
+**Decision:** A `scope` job classifies the change with `scripts/ci-change-scope.sh` (allowlist: `work/<item>/` `handoff.md`, `handoff-archive.md`, `next-session.md`, `decisions.md`). On `light`, `run-checks` still runs but only `check-ledger.py`; the three secret-store jobs skip by `if:`; `secret-scan` always runs. A missing or failed scope means `full`; the weekly run is always full.
+**Why:** The user asked to stop spending the full suite on bookkeeping; only `check-ledger.py` reads those files. A job skipped by `if:` satisfies a required check, so the ruleset needs no change.
+**Rejected:** `paths-ignore` on the trigger (required checks never report, so the PR can't merge, and the ruleset has no bypass actors). A denylist of code paths (a new file kind would skip CI silently). The ledger check in a separate non-required job (a failure wouldn't block the merge). Gating with plain `needs:` (a failed scope job would skip, so pass, every gated check).
+**Promote?:** no.

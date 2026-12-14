@@ -1,4 +1,8 @@
 # Runs every workspace check (scripts/run-checks.sh, full tier) on push, PR, and weekly.
+# A change that touches only work-item bookkeeping (scripts/ci-change-scope.sh says
+# `light`) runs just the ledger check and the secret scan; the required checks the
+# light path does not run report "skipped", which the ruleset accepts. Fail-closed:
+# if the scope job fails or gives no answer, every job runs. The weekly run is always full.
 # Adopters who don't want CI: delete this file (docs/template-usage.md →
 # "Automatic checks (pre-commit and CI)").
 name: checks
@@ -11,11 +15,49 @@ on:
   schedule:
     - cron: '0 6 * * 1'
 jobs:
+  # `light` or `full` for this event. Not a required check: a failure here leaves
+  # `scope` empty, and the jobs below read anything but `light` as `full`.
+  scope:
+    runs-on: ubuntu-latest
+    outputs:
+      scope: ${{ steps.scope.outputs.scope }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: scope
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = pull_request ]; then range="$PR_BASE...$PR_HEAD"
+          elif [ "$EVENT" = push ] && [ -n "$BEFORE" ] && ! echo "$BEFORE" | grep -q '^0*$' && git cat-file -e "$BEFORE" 2>/dev/null; then range="$BEFORE..$GITHUB_SHA"
+          else range=""   # schedule, or a push with no usable base: full
+          fi
+          if [ -n "$range" ]; then
+            files="$(git diff --no-renames --name-only "$range")"
+            printf '%s\n' "$files" | sed 's/^/  /'
+            scope="$(printf '%s\n' "$files" | bash scripts/ci-change-scope.sh)"
+          else scope=full
+          fi
+          echo "scope=$scope (${range:-no range})"
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+
   run-checks:
+    needs: scope
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Light path: the one check that reads bookkeeping files (handoff.md and its archive).
+      - name: Ledger check (bookkeeping-only change)
+        if: needs.scope.outputs.scope == 'light'
+        run: python3 scripts/check-ledger.py
       - name: Set up required dependencies
+        if: needs.scope.outputs.scope != 'light'
         run: |
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/gitleaks.tar.gz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
           echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
@@ -23,6 +65,7 @@ jobs:
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
           git config core.hooksPath scripts/git-hooks
       - name: Run all checks
+        if: needs.scope.outputs.scope != 'light'
         env:
           # check-service-access.sh needs an authenticated gh; the job token is enough.
           GH_TOKEN: ${{ github.token }}
@@ -32,6 +75,8 @@ jobs:
   # powershell.exe → advapi32 via inline C#): the code test-secret.sh's fakes cannot
   # reach (TADR-0017 Consequences). Test values only, under a unique prefix.
   windows-secret-store:
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.scope != 'light' }}
     runs-on: windows-latest
     defaults:
       run:
@@ -47,6 +92,8 @@ jobs:
   # gnome-keyring): a throwaway keyring on a private D-Bus session, unlocked with
   # a dummy password; it dies with the job. Test values only.
   linux-secret-store:
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.scope != 'light' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -62,6 +109,8 @@ jobs:
   # The same live test against the macOS Keychain (`security`), in a temporary
   # keychain made the default for the job, so the runner's own is untouched.
   macos-secret-store:
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.scope != 'light' }}
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4

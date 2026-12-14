@@ -2761,6 +2761,15 @@
     <p><span class="fix">Fixed:</span> 2026-12-13. New CI jobs: <code>linux-secret-store</code> (gnome-keyring on a private D-Bus session, unlocked with a dummy password; proven locally in <code>ubuntu:24.04</code>, 11/11) and <code>macos-secret-store</code> (a temporary keychain made the job&rsquo;s default).</p>
   </div>
 
+  <div class="find low resolved" id="L147">
+    <h3><span class="id">L147</span> CI ran the full suite on bookkeeping-only changes
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">.github/workflows/checks.yml</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-12-14: a PR touching only <code>work/&lt;item&gt;/</code> <code>handoff.md</code>, <code>next-session.md</code> or <code>decisions.md</code> ran every job: <code>run-checks</code> (~7&ndash;8 min) and three OS secret-store jobs. Of every check, only <code>check-ledger.py</code> reads those files; <code>check-drift.sh</code> excludes <code>work/</code>.</p>
+    <p><span class="k">Impact</span> &mdash; Minutes and macOS/Windows runner time spent on each ledger or launcher update, for checks that cannot fail on it. <code>paths-ignore</code> is no fix: the ruleset's required checks would never report and the PR could not merge.</p>
+    <p><span class="k">Fix</span> &mdash; Classify the change and skip the unaffected jobs with <code>if:</code> (a skipped job satisfies a required check); keep <code>secret-scan</code> and the ledger check.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-14 (branch <code>ci/bookkeeping-fast-path</code>). A <code>scope</code> job pipes the PR&rsquo;s changed files (<code>--no-renames</code>) through the new <code>scripts/ci-change-scope.sh</code>: <code>light</code> only when every path is one of the four bookkeeping files. On <code>light</code>, <code>run-checks</code> still runs (so the required check is real) but runs only <code>check-ledger.py</code>; the secret-store jobs are skipped; <code>secret-scan</code> always runs. Fail-closed: a failed or empty scope means <code>full</code>, and the weekly run is always full. <code>scripts/tests/test-ci-change-scope.sh</code> (16 cases) fails 5 cases when the allowlist is loosened to <code>^work/</code>.</p>
+  </div>
+
   <div class="find low resolved" id="L145">
     <h3><span class="id">L145</span> A malformed ledger rotation could be committed; only CI caught it
       <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/git-hooks/pre-commit · check-ledger.py</span></h3>

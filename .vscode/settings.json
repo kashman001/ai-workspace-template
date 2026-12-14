@@ -26,6 +26,7 @@
     "/^(\\.\\/)?scripts\\/check-service-access\\.sh(\\s|$)/": true,
     "/^(\\.\\/)?scripts\\/check-skill-descriptions\\.sh(\\s|$)/": true,
     "/^(\\.\\/)?scripts\\/check-workspace-structure\\.sh(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/ci-change-scope\\.sh(\\s|$)/": true,
     "/^(\\.\\/)?scripts\\/context-budget\\.sh(\\s|$)/": true,
     "/^(\\.\\/)?scripts\\/context-experiment\\.sh(\\s|$)/": true,
     "/^(\\.\\/)?scripts\\/context-inspect\\.sh(\\s|$)/": true,
