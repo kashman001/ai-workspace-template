@@ -45,7 +45,13 @@ unset WORKSPACE_ROOT TF_SESSION_PROJECT TF_SESSION_SEQ TF_SESSION_LOOP TF_SESSIO
   IDE_SESSION_START_TIMEOUT IDE_SESSION_IDLE_TIMEOUT IDE_SESSION_SETTLE IDE_SESSION_POLL IDE_SESSION_CODE IDE_SESSION_APPROVE
 export CLAUDE_CODE_SESSION_ID=leaked-claude-sid
 export SESSION_LOOP_NOTIFY="$TMP/notify.sh" COPILOT_STATE_DIR="$STATE" CHECK_EVERY=0
-export IDE_SESSION_POLL=1 IDE_SESSION_START_TIMEOUT=3 IDE_SESSION_IDLE_TIMEOUT=3 IDE_SESSION_SETTLE=2
+# Timeouts: long by default. Here a timeout firing is a FAILURE, so its length
+# costs nothing in a passing run, and the fake chat's hooks and launcher take
+# seconds on a slow or loaded host (macOS: about 1.2 s to bind and 0.5 s to
+# stage when quiet, five times that with every core busy). A case sets a short
+# one only where the timeout is itself the expected outcome (A9, A14, A10) or
+# the thing under test (A27).
+export IDE_SESSION_POLL=1 IDE_SESSION_START_TIMEOUT=60 IDE_SESSION_IDLE_TIMEOUT=60 IDE_SESSION_SETTLE=2
 export FAKE_DIR="$TMP" FAKE_MAIN="$MAIN"
 mkdir -p "$TMP/bin"; export PATH="$TMP/bin:$PATH"
 
@@ -155,7 +161,8 @@ play() {
                stop "$sid" ;;
     stage-no-stop) open_chat "$sid" "$prompt"; stage ;;
     two-turns) open_chat "$sid" "$prompt"; stop "$sid"; sleep 2; stage --loop-mode interactive; stop "$sid" ;;
-    busy)      open_chat "$sid" "$prompt"; for i in 1 2 3 4; do pretool "$sid"; sleep 2; done; stage; stop "$sid" ;;
+    busy)      open_chat "$sid" "$prompt"; for i in 1 2 3 4 5 6; do pretool "$sid"; sleep 2; done
+               pretool "$sid"; stage; stop "$sid" ;;   # the launcher is a tool call too
   esac
 }
 ( exec </dev/null >>"$FAKE_DIR/fake.log" 2>&1; play ) &
@@ -177,7 +184,15 @@ seed() {  # $1 = launch.mode (default handsoff)
       staged: {successor: 8, command: $cmd, by: "sid-7"}}' > "$REC"
 }
 reset() {
-  pkill -f "$TMP/bin/code" 2>/dev/null
+  # Nothing of the previous case may outlive it: its fake chat AND that chat's
+  # children (the launcher, the hooks), which a pattern on bin/code alone misses.
+  # An orphaned launcher finishes its read-modify-write after the reseed below
+  # and the next case starts one session ahead. Kill, then wait until gone.
+  local left i=0
+  while left="$(pgrep -f "$TMP/" | grep -vx "$$")"; [ -n "$left" ]; do
+    [ "$i" -lt 50 ] || { kill -9 $left 2>/dev/null; break; }
+    kill $left 2>/dev/null; sleep 0.1; i=$((i + 1))
+  done
   rm -rf "$D" "$STATE"/* "$W/.session-loop.log" "$W/handoff.md" "$W/context-budget.env" "$W/.interactive" \
     "$TMP"/code-calls.log "$TMP"/code-env.log "$TMP"/hook-out-* "$TMP"/pretool-out-* "$TMP"/launcher-* \
     "$TMP"/bind-* "$TMP"/stop-* "$TMP"/stop1.json "$TMP"/bound.json "$TMP"/bound-seen "$TMP"/foreign-stop-seen "$TMP"/dup-stop-seen "$TMP"/fake.log \
@@ -229,7 +244,7 @@ assert_contains "A8b: rc=11"                      "$OUT" "rc=11"
 assert_contains "A8c: driver line"                "$OUT" "ide-session: failed reason=start_failed seq=8"
 
 echo "A9: no_start — no hook ever fires (VS Code closed, hooks off, untrusted, prompt not sent)"
-reset; FAKE_CODE=no-submit run
+reset; FAKE_CODE=no-submit IDE_SESSION_START_TIMEOUT=3 run
 assert_eq "A9a: exit 1, rc_nonzero"               "$RC $(broken)" "1 rc_nonzero"
 assert_contains "A9b: rc=12"                      "$OUT" "rc=12"
 assert_contains "A9c: driver line"                "$OUT" "ide-session: failed reason=no_start seq=8"
@@ -237,16 +252,16 @@ assert_contains "A9c: driver line"                "$OUT" "ide-session: failed re
 assert_eq "A9e: no owner"                         "$(rec .session)" "null"
 
 echo "A14: a tag with the wrong nonce never binds"
-reset; FAKE_CODE=wrong-nonce run
+reset; FAKE_CODE=wrong-nonce IDE_SESSION_START_TIMEOUT=3 run
 assert_contains "A14a: rc=12"                     "$OUT" "rc=12"
 [ ! -f "$TMP/bound-seen" ] && ok "A14b: no bound.json was ever created" || bad "A14b: a wrong nonce bound"
 assert_eq "A14c: no owner"                        "$(rec .session)" "null"
 
 echo "P5: the user deleted the chat (its session-state dir vanished) — a clean ending, not a hang"
-reset; FAKE_CODE=deleted; IDE_SESSION_IDLE_TIMEOUT=60 run --max-sessions 2
+reset; FAKE_CODE=deleted; IDE_SESSION_IDLE_TIMEOUT=120 run --max-sessions 2
 assert_eq "P5a: exit 0, quit_plain"               "$RC $(verdicts)" "0 quit_plain seq=8"
 assert_contains "P5b: the driver names it"        "$OUT" "ide-session: ended reason=chat_deleted seq=8"
-[ "$SECS" -lt 30 ] && ok "P5c: did not wait for the idle timeout" || bad "P5c: took ${SECS}s"
+[ "$SECS" -lt 60 ] && ok "P5c: did not wait for the idle timeout" || bad "P5c: took ${SECS}s"
 
 echo "A21: no .ide-session anywhere — the hooks are unchanged"
 reset; rm -f "$REC"
@@ -323,7 +338,7 @@ reset; FAKE_CODE=staged-by-other run
 assert_eq "A16: exit 1, staged_invalid leg=by"    "$RC $(broken)" "1 staged_invalid leg=by"
 
 echo "A10: idle — the chat binds, then silence (an unanswered approval, or a closed chat)"
-reset; FAKE_CODE=stall run
+reset; FAKE_CODE=stall IDE_SESSION_IDLE_TIMEOUT=3 run
 assert_eq "A10a: exit 1, rc_nonzero"              "$RC $(broken)" "1 rc_nonzero"
 assert_contains "A10b: rc=13"                     "$OUT" "rc=13"
 assert_contains "A10c: driver line"               "$OUT" "ide-session: failed reason=idle seq=8"
@@ -332,7 +347,7 @@ assert_contains "A10e: the notify hook was paged" "$(cat "$NOTED")" "rc_nonzero"
 reset; FAKE_CODE=stall
 ( while [ ! -f "$STATE/vs-8/events.jsonl" ]; do sleep 0.2; done; sleep 0.5
   printf '{"type":"permission.requested","data":{"fullCommandText":"mkdir x"}}\n' >> "$STATE/vs-8/events.jsonl" ) &
-run
+IDE_SESSION_IDLE_TIMEOUT=3 run
 assert_contains "A10f: a pending approval is named as the cause" "$OUT" "approval=pending"
 
 STOPENV="CONTEXT_DUMB_ZONE_TOKENS=1000 CONTEXT_DUMB_ZONE_WARN_TOKENS=500"
@@ -398,7 +413,7 @@ echo "A19: the supervisor is killed mid-session — the driver goes too, and cle
 reset; FAKE_CODE=stall
 IDE_SESSION_IDLE_TIMEOUT=60 "$SL" testproj --min-lifetime 0 --stall-limit 0 >"$TMP/out" 2>&1 </dev/null &
 sup=$!
-i=0; while [ ! -f "$D/bound.json" ] && [ "$i" -lt 50 ]; do sleep 0.2; i=$((i + 1)); done
+i=0; while [ ! -f "$D/bound.json" ] && [ "$i" -lt 300 ]; do sleep 0.2; i=$((i + 1)); done
 [ -f "$D/bound.json" ] && ok "A19a: the chat bound" || bad "A19a: never bound"
 t0=$(date +%s); kill -TERM "$sup"; wait "$sup"; RC=$?
 assert_eq "A19b: supervisor exit 143"             "$RC" "143"
@@ -424,7 +439,7 @@ assert_eq "A28c: the newer driver's markers remain" \
 
 echo "A20: the watchdog is not started for the driver (it would page unidentified)"
 reset; FAKE_CODE=stage; export FAKE_DELAY=3
-SESSION_LOOP_ALARM=1 IDE_SESSION_IDLE_TIMEOUT=10 run --max-sessions 1
+SESSION_LOOP_ALARM=1 run --max-sessions 1
 assert_eq "A20a: verdicts start staged seq=8"     "$(verdicts | cut -d' ' -f1-2)" "staged seq=8"
 assert_not_contains "A20b: no page=unidentified"  "$(cat "$NOTED")" "page=unidentified"
 
@@ -461,7 +476,9 @@ rm -f "$D/bound.json"
 assert_eq "A26f: no bound chat at all: no answer" "$(IDE_SESSION_APPROVE=all pre vs-8)" "rc=0"
 
 echo "A27: tool calls are a heartbeat — a busy chat is not read as idle"
-reset; FAKE_CODE=busy run --max-sessions 1
+# The chat is busy for 12 s with a tool call every 2 s; the idle timeout sits
+# between the two, so the case fails if the heartbeat stops working.
+reset; FAKE_CODE=busy IDE_SESSION_IDLE_TIMEOUT=8 run --max-sessions 1
 assert_eq "A27: verdicts start staged seq=8"      "$(verdicts | cut -d' ' -f1-2)" "staged seq=8"
 
 echo; echo "passed=$PASS failed=$FAIL"; [ "$FAIL" -eq 0 ]
