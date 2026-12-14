@@ -1,7 +1,3 @@
-# Handoff archive — machine-switch-sync
-
-Older ledger blocks moved out of handoff.md, newest on top.
-
 # Session Handoff — 2026-12-13 (session 1: design, plan, Tasks 1–4 built and tested)
 
 Brainstormed multi-machine use: user works one item at a time across laptop + desktop;
