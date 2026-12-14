@@ -632,6 +632,7 @@ scripts/
 ├── migrate-glossary.sh            # Move an older project's CONTEXT.md glossary to GLOSSARY.md (on a branch)
 ├── remote-ide.sh                  # This host's VS Code in another device's browser over Tailscale HTTPS (up/down/doctor/…)
 ├── rcode                          # `rcode [folder]`: open a folder in that VS Code (front end for remote-ide.sh open)
+├── gh-shim/gh                     # Optional gh account-routing PATH shim (several gh logins; routes file outside git)
 ├── hooks/                         # Per-runtime in-band WARN/STOP hooks
 │   └── context-budget-*-hook.sh   #   claude/codex/gemini/opencode/copilot(+vscode) + shared lib
 ├── mcp/                           # Workspace-local MCP servers

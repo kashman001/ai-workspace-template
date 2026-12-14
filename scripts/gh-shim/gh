@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# File: scripts/gh-shim/gh
+# Purpose: gh account-routing shim, for a machine where `gh` is logged in as
+#          several accounts and no one account reaches every repo (so
+#          `gh auth switch` only moves the breakage). It reads the github.com
+#          owner/repo of the current directory's `origin` remote, looks it up in
+#          a user-local routes file, and execs the real gh with that account's
+#          token in GH_TOKEN — stateless, no `gh auth switch`.
+# Routes:  ${GH_SHIM_ROUTES:-${XDG_CONFIG_HOME:-~/.config}/gh-shim/routes},
+#          outside git (it names your accounts). One route per line:
+#              <owner>[/<repo>]  <gh-login>  [<secret-name>]
+#          An owner/repo line beats an owner line; matching ignores case;
+#          `#` starts a comment. With a secret name the token is read through
+#          scripts/secret.sh (e.g. a fine-grained PAT, no gh Keychain prompt);
+#          without one, or if that read fails, from `gh auth token --user`.
+# Passes through untouched: no routes file, no matching route, outside a
+#          git repo, `gh auth …`, and a caller-set GH_TOKEN.
+# Limit:   routing follows the current directory's origin, not -R/--repo.
+# Wiring:  put this directory on PATH ahead of the real gh.
+# See: docs/service-access.md → "GitHub — several gh logins (account routing)".
+#      Tests: scripts/tests/test-gh-shim.sh.
+set -u
+
+# Find the real gh: the first PATH hit that is not this shim.
+self_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+real_gh=""
+while IFS= read -r cand; do
+  cand_dir="$(cd "$(dirname "$cand")" && pwd)"
+  [ "$cand_dir" = "$self_dir" ] && continue
+  real_gh="$cand"
+  break
+done < <(type -ap gh)
+if [ -z "$real_gh" ]; then
+  echo "gh-shim: no real gh found on PATH" >&2
+  exit 127
+fi
+
+# `gh auth …` manages the keyring itself; GH_TOKEN would mask it.
+[ "${1:-}" = "auth" ] && exec "$real_gh" "$@"
+# A caller that set GH_TOKEN has already chosen an identity.
+[ -n "${GH_TOKEN:-}" ] && exec "$real_gh" "$@"
+
+routes="${GH_SHIM_ROUTES:-${XDG_CONFIG_HOME:-$HOME/.config}/gh-shim/routes}"
+[ -f "$routes" ] || exec "$real_gh" "$@"
+
+url="$(git remote get-url origin 2>/dev/null || true)"
+case "$url" in
+  *github.com[:/]*/*) ;;
+  *) exec "$real_gh" "$@" ;;
+esac
+repo="${url%/}"; repo="${repo%.git}"; repo="${repo##*github.com[:/]}"
+repo="$(printf '%s' "$repo" | tr '[:upper:]' '[:lower:]')"
+owner="${repo%%/*}"
+
+account=""; secret=""; best=0
+while read -r pat acct sec _; do
+  case "$pat" in ''|'#'*) continue ;; esac
+  [ -n "${acct:-}" ] || continue
+  case "${sec:-}" in '#'*) sec="" ;; esac
+  pat="$(printf '%s' "$pat" | tr '[:upper:]' '[:lower:]')"
+  if [ "$pat" = "$repo" ]; then rank=2
+  elif [ "$pat" = "$owner" ]; then rank=1
+  else continue
+  fi
+  if [ "$rank" -gt "$best" ]; then best=$rank; account="$acct"; secret="${sec:-}"; fi
+done < "$routes"
+
+[ -n "$account" ] || exec "$real_gh" "$@"
+
+if [ -n "$secret" ]; then
+  if token="$("$self_dir/../secret.sh" get "$secret" 2>/dev/null)" && [ -n "$token" ]; then
+    GH_TOKEN="$token" exec "$real_gh" "$@"
+  fi
+  echo "gh-shim: secret '$secret' unreadable; trying gh's token for $account" >&2
+fi
+if token="$("$real_gh" auth token --user "$account" 2>/dev/null)" && [ -n "$token" ]; then
+  GH_TOKEN="$token" exec "$real_gh" "$@"
+fi
+echo "gh-shim: no token for $account (route for $repo); falling through to gh's default account" >&2
+exec "$real_gh" "$@"
