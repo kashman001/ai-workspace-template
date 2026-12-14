@@ -270,3 +270,6 @@ holder never refreshed.
 **Why:** The user wants no full runs for bookkeeping anywhere, but still the security, secret and format checks those files need. Agent-facing guidance alone would be forgotten; the runner is the one place every local run passes through.
 **Rejected:** A `--changed` opt-in flag (callers must remember it). Including untracked files in the scope (stray scratch dirs would force full runs forever). Enforcing START HERE / dated headings on every file (16 legacy launchers and a few old notes fail; touched-only holds new work to it without a rewrite). Leaving CI's checkout shallow (the changed-file checks would see no change and pass vacuously; `CHANGE_BASE` + full fetch fixes it).
 **Promote?:** no.
+
+## 2026-12-14 — CI test (L148, not for merge)
+**Chose:** exercise the light path.
