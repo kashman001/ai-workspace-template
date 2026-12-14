@@ -1001,11 +1001,6 @@ cmd_register() {
   # reads its launcher (backlog L45); prints one line per new link.
   [ -x "$WORKSPACE_ROOT/scripts/link-local-work.sh" ] \
     && "$WORKSPACE_ROOT/scripts/link-local-work.sh" "$PWD" 2>/dev/null
-  # Machine-switch sync check: a line only when behind/ahead/diverged or work/
-  # is dirty (docs/work-directory-conventions.md → "Switching machines"). Its
-  # exit code is informational and never changes register's.
-  [ -x "$WORKSPACE_ROOT/scripts/sync-check.sh" ] \
-    && { "$WORKSPACE_ROOT/scripts/sync-check.sh" --quiet "$PWD" 2>/dev/null || true; }
   # Session boundary: the workspace telemetry log is shared append-only and
   # single-session — normally reset it so a new session never reads the previous
   # session's counts. But a non-empty log written in the last 10 min means
@@ -1068,6 +1063,12 @@ cmd_register() {
      + (if $aid == "" then {} else {agent_id:$aid} end)' \
     > "$STATE_DIR/sessions/$RUNTIME-$SESSION_ID.json"
   note "registered $RUNTIME session $SESSION_ID artifact: $ARTIFACT"
+  # Machine-switch sync check: a line only when behind/ahead/diverged or work/
+  # is dirty (docs/work-directory-conventions.md → "Switching machines"). Its
+  # exit code is informational and never changes register's. After the record
+  # write: hooks are killed at 30s, and a slow fetch must not cost the record.
+  [ -x "$WORKSPACE_ROOT/scripts/sync-check.sh" ] \
+    && { "$WORKSPACE_ROOT/scripts/sync-check.sh" --quiet "$PWD" 2>/dev/null || true; }
   apply_item_thresholds
   # SessionStart hooks fire before the runtime writes its first transcript
   # bytes — a missing/empty artifact at register time is expected, not an error.

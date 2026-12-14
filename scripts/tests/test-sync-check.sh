@@ -84,6 +84,60 @@ fe="$(cat "$TMP/fetch-env" 2>/dev/null)"
 assert_has "S9 GIT_TERMINAL_PROMPT=0 on fetch" "$fe" "GIT_TERMINAL_PROMPT=0"
 assert_has "S9 GCM_INTERACTIVE=never on fetch" "$fe" "GCM_INTERACTIVE=never"
 
+# S10: a fetch that hangs (dropped packets, a stalled ssh server) is cut off by
+# the watchdog: skipped within the bound, never a blocked session start.
+fresh; cat > "$TMP/bin/git" <<EOF
+#!/usr/bin/env bash
+for a in "\$@"; do [ "\$a" = fetch ] && exec sleep 30; done
+exec "$real_git" "\$@"
+EOF
+t0=$(date +%s)
+out=$(PATH="$TMP/bin:$PATH" SYNC_FETCH_TIMEOUT=2 "$SC" "$TMP/A" 2>/dev/null); rc=$?
+el=$(( $(date +%s) - t0 ))
+assert_eq "S10 hung fetch rc" "$rc" 0
+assert_eq "S10 hung fetch line" "$out" "sync: skipped (fetch failed)"
+[ "$el" -le 6 ] && ok "S10 bounded (${el}s)" || bad "S10 bounded (took ${el}s, want <=6)"
+
+# S11: the user's core.sshCommand (e.g. a per-repo key) is kept, not replaced.
+fresh; g "$TMP/A" config core.sshCommand "ssh -i /k/work_key"
+cat > "$TMP/bin/git" <<EOF
+#!/usr/bin/env bash
+for a in "\$@"; do [ "\$a" = fetch ] && env > "$TMP/fetch-env"; done
+exec "$real_git" "\$@"
+EOF
+rm -f "$TMP/fetch-env"; PATH="$TMP/bin:$PATH" "$SC" "$TMP/A" >/dev/null 2>&1
+assert_has "S11 core.sshCommand kept" "$(grep '^GIT_SSH_COMMAND=' "$TMP/fetch-env" 2>/dev/null)" "GIT_SSH_COMMAND=ssh -i /k/work_key -o BatchMode=yes"
+
+# S12: a named branch with no upstream whose commits are on no remote is the
+# riskiest leave: warn (as AHEAD, rc 2), even with --quiet.
+fresh; g "$TMP/A" checkout -q -b feat/x; commit "$TMP/A" x1
+run "$TMP/A"; assert_eq "S12 unpushed branch rc" "$rc" 2
+assert_eq "S12 line" "$out" "sync: AHEAD — feat/x has no remote upstream; 1 commit(s) on no remote — push before switching machines: git push -u origin feat/x"
+run --quiet "$TMP/A"; assert_has "S12 --quiet still warns" "$out" "sync: AHEAD — feat/x"
+# S13: same branch with nothing unpushed (just cut from main) stays skipped.
+fresh; g "$TMP/A" checkout -q -b feat/y
+run "$TMP/A"; assert_eq "S13 empty branch line" "$out" "sync: skipped (no upstream)"
+
+# S14/S15: the uncommitted work/ warning survives the early exits — offline or
+# no upstream is exactly when the user most needs it before leaving.
+WL="sync: uncommitted changes under work/ — commit before switching machines"
+fresh; g "$TMP/A" remote set-url origin "$TMP/missing.git"
+mkdir -p "$TMP/A/work/x"; echo n > "$TMP/A/work/x/note.md"
+run "$TMP/A"; assert_eq "S14 offline + dirty work/" "$out" "sync: skipped (fetch failed)
+$WL"
+fresh; g "$TMP/A" checkout -q --detach; mkdir -p "$TMP/A/work/x"; echo n > "$TMP/A/work/x/note.md"
+run --quiet "$TMP/A"; assert_eq "S15 no upstream --quiet + dirty work/" "$out" "$WL"
+
+# S16: a branch tracking a LOCAL branch (remote ".") has no remote copy: it is
+# judged like a branch never pushed, not fetched under a bogus remote name.
+fresh; g "$TMP/A" checkout -q -b feat/z --track main; commit "$TMP/A" z1
+run "$TMP/A"; assert_eq "S16 local upstream rc" "$rc" 2
+assert_eq "S16 line" "$out" "sync: AHEAD — feat/z has no remote upstream; 1 commit(s) on no remote — push before switching machines: git push -u origin feat/z"
+# S17: a remote whose name contains "/" is fetched by its real name.
+fresh; g "$TMP/A" remote add up/stream "$TMP/origin.git"; g "$TMP/A" fetch -q up/stream
+g "$TMP/A" branch -q -u up/stream/main main
+run "$TMP/A"; assert_eq "S17 slash remote line" "$out" "sync: ok (in step with up/stream/main)"
+
 echo "context-budget.sh register"
 # Sandbox workspace = clone A with the measurer, its lib and sync-check copied in.
 fresh
@@ -102,6 +156,15 @@ mv "$TMP/A/scripts/sync-check.sh" "$TMP/sync-check.off"
 reg >/dev/null; rc_without=$?
 mv "$TMP/sync-check.off" "$TMP/A/scripts/sync-check.sh"
 assert_eq "R2 register rc unchanged by the check" "$rc_with" "$rc_without"; assert_eq "R2 register succeeded" "$rc_with" 0
+
+# R4: the session is registered BEFORE the fetch — a hook killed mid-fetch
+# (Codex/Copilot cap hooks at 30s) still leaves the record.
+cat > "$TMP/A/scripts/sync-check.sh" <<'EOF'
+#!/usr/bin/env bash
+ls "$PWD"/.context-budget/sessions/*.json >/dev/null 2>&1 && echo "sync: record-present" || echo "sync: record-absent"
+EOF
+chmod +x "$TMP/A/scripts/sync-check.sh"; rm -rf "$TMP/A/.context-budget/sessions"
+out=$(reg); assert_has "R4 record written before sync-check" "$out" "sync: record-present"
 
 echo "sync-check: $PASS passed, $FAIL failed"
 [ "$FAIL" -eq 0 ]
