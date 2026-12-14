@@ -12,7 +12,8 @@
 #          WARN/STOP NNNK figure or session-floor figure that disagrees with
 #          its canonical home, and backticked /commands that resolve to no
 #          wrapper or skill (vendored files, ADRs and SLASH_ALLOW names
-#          skipped). One line per finding, exit 1 if any failure; warnings
+#          skipped; template-only paths an instance prunes are not dead).
+#          One line per finding, exit 1 if any failure; warnings
 #          alone exit 0.
 set -u
 SRC_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
@@ -210,6 +211,16 @@ assert_absent "D10 a path is not a command" "$out" "/tmp"
 assert_absent "D10 vendored SKILL.md skipped" "$out" "upstream-only"
 assert_absent "D10 vendored skill's other files skipped" "$out" "upstream-ref"
 assert_eq "D10 one line per command per file" "$(printf '%s\n' "$out" | grep -c 'resolves to no')" "2"
+
+echo "D11: template-only paths an instance prunes (template-usage.md §5) are not drift"
+clean "$TMP/i"
+printf 'See `docs/template-usage.md` §5, `docs/template-workspace-backlog.html`, `docs/template-workspace-backlog-archive.html`, and `docs/template-gone.md`.\n' >> "$TMP/i/docs/zoom-model.md"
+git -C "$TMP/i" add -A
+out="$(DRIFT_ROOT="$TMP/i" bash "$CD" 2>&1)"; rc=$?
+assert_eq "D11 exit (the near-miss still fails)" "$rc" "1"
+assert_absent "D11 pruned template-usage.md skipped" "$out" "docs/template-usage.md"
+assert_absent "D11 pruned backlog skipped" "$out" "docs/template-workspace-backlog"
+assert_contains "D11 a near-miss path is still drift" "$out" "docs/zoom-model.md: docs/template-gone.md"
 
 echo
 echo "check-drift: $PASS passed, $FAIL failed"

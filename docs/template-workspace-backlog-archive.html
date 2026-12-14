@@ -2770,6 +2770,15 @@
     <p><span class="fix">Fixed:</span> 2026-12-14 (branch <code>ci/bookkeeping-fast-path</code>). A <code>scope</code> job pipes the PR&rsquo;s changed files (<code>--no-renames</code>) through the new <code>scripts/ci-change-scope.sh</code>: <code>light</code> only when every path is one of the four bookkeeping files. On <code>light</code>, <code>run-checks</code> still runs (so the required check is real) but runs only <code>check-ledger.py</code>; the secret-store jobs are skipped; <code>secret-scan</code> always runs. Fail-closed: a failed or empty scope means <code>full</code>, and the weekly run is always full. <code>scripts/tests/test-ci-change-scope.sh</code> (16 cases) fails 5 cases when the allowlist is loosened to <code>^work/</code>.</p>
   </div>
 
+  <div class="find low resolved" id="L149">
+    <h3><span class="id">L149</span> A pruned instance failed CI on template-only leftovers
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/check-drift.sh · run-checks.sh skips</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-12-14, downstream instance (kashman001/Stanford-Agent-AI#3): after the <code>template-usage.md</code> &sect;5 prune, CI failed twice over. <code>run-checks.sh</code> under CI fails any exit-77 skip without <code>may-skip-in-ci</code>, and <code>test-probe-twins.sh</code>, <code>test-template-instantiation.sh</code> and <code>test-template-version.sh</code> skip once their template-only fixtures are pruned. <code>check-drift.sh</code> reported DRIFT for every reference to the pruned <code>docs/template-usage.md</code> and <code>docs/template-workspace-backlog*.html</code> (e.g. from <code>docs/workspace-structure.md</code>, <code>docs/agents/issue-tracker.md</code>).</p>
+    <p><span class="k">Impact</span> &mdash; Every instance that follows the prune checklist starts with red CI and has to patch template files to get green.</p>
+    <p><span class="k">Fix</span> &mdash; Mark the template-only skips; teach <code>check-drift.sh</code> the pruned paths; guard it with a pruned-instance test.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-14 (branch <code>fix/instantiated-ci-leftovers</code>). The three tests carry <code>may-skip-in-ci</code> on their template-only guard (in the template the fixtures exist and they still run). <code>check-drift.sh</code>&rsquo;s ALLOW list names the three template-only docs, so a reference to one is skipped only once it is gone. <code>test-check-drift.sh</code> D11 and <code>test-template-instantiation.sh</code> T12 (prunes a clone per &sect;5, checks drift, runs <code>run-checks.sh</code> with <code>CI=1</code> over every test whose exit-77 guard names a pruned path) each failed before the fix.</p>
+  </div>
+
   <div class="find low resolved" id="L148">
     <h3><span class="id">L148</span> Local check runs were full on bookkeeping-only changes, and launcher / decision-note format went unchecked
       <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/run-checks.sh</span></h3>

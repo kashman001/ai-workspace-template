@@ -20,6 +20,7 @@ set -u
 unset TF_SESSION_LOOP TF_SESSION_LOOP_PROJECT TF_SESSION_PROJECT TF_SESSION_SEQ WORKSPACE_ROOT   # never inherit a live chain's env (or plan.sh verify's root)
 SRC_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 PROBES="$SRC_ROOT/work/template-improvement-review/evaluation/probes"
+# run-checks: may-skip-in-ci (template-only fixture; an instance prunes it, template-usage.md §5)
 [ -d "$PROBES" ] || { echo "SKIP: template-only probes absent (work/template-improvement-review/evaluation/probes)"; exit 77; }
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 MAIN="$TMP/main"

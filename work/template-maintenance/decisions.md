@@ -270,3 +270,10 @@ holder never refreshed.
 **Why:** The user wants no full runs for bookkeeping anywhere, but still the security, secret and format checks those files need. Agent-facing guidance alone would be forgotten; the runner is the one place every local run passes through.
 **Rejected:** A `--changed` opt-in flag (callers must remember it). Including untracked files in the scope (stray scratch dirs would force full runs forever). Enforcing START HERE / dated headings on every file (16 legacy launchers and a few old notes fail; touched-only holds new work to it without a rewrite). Leaving CI's checkout shallow (the changed-file checks would see no change and pass vacuously; `CHANGE_BASE` + full fetch fixes it).
 **Promote?:** no.
+
+## 2026-12-14 — L149: pruned instances pass CI without editing template files
+
+**Decision:** The three tests whose exit-77 guard names a template-only fixture carry `# run-checks: may-skip-in-ci`. `check-drift.sh`'s ALLOW list names the three template-only docs §5 prunes (`docs/template-usage.md`, `docs/template-workspace-backlog{,-archive}.html`); ALLOW is read only for absent paths, so in the template they are still checked. `test-template-instantiation.sh` T12 prunes a clone and holds both to it.
+**Why:** Contributed back from kashman001/Stanford-Agent-AI#3: every instance that followed §5 started with red CI. Fixing it once in the template beats every instance patching its docs.
+**Rejected:** Rewriting each reference as an upstream URL (what the downstream did locally: touches many docs, and new references would regress silently). A separate template-only list in `check-drift.sh` (ALLOW already means "looks dead but isn't"). Marking the tests only in instances (each instance would rediscover it). Accepted cost: in the template, a vanished fixture now SKIPs in CI instead of failing; its SKIP line in the run-checks output still shows it.
+**Promote?:** no.

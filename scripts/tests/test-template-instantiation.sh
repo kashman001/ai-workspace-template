@@ -4,10 +4,12 @@
 #          Clones the workspace repo into mktemp -d, runs setup.sh and
 #          check-workspace-structure.sh, and asserts exit codes + produced
 #          structure. Also pins the two doc claims previously caught false
-#          (work/usage-scenarios/gaps-and-coverage.md, Gap 6). Offline; only
+#          (work/usage-scenarios/gaps-and-coverage.md, Gap 6), and that a
+#          pruned instance passes check-drift and CI's skip rule (T12). Offline; only
 #          committed state is tested — commit before running.
 set -u
 SRC_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+# run-checks: may-skip-in-ci (template-only fixture; an instance prunes it, template-usage.md §5)
 [ -f "$SRC_ROOT/docs/template-usage.md" ] || { echo "SKIP: template-only docs/template-usage.md absent"; exit 77; }
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 # setup.sh writes per-machine state under $HOME (~/.copilot trust seed) —
@@ -138,6 +140,25 @@ before="$(cat .gitignore)"
 HOME="$SANDBOX_HOME" scripts/setup.sh </dev/null >/dev/null 2>&1
 assert_eq "T11: .gitignore unchanged" "$(cat .gitignore)" "$before"
 cp "$SANDBOX_HOME/ri.bak" scripts/lib/required-ignores.txt
+
+echo "T12: a pruned instance (template-usage.md §5) passes check-drift and CI's skip rule"
+PRUNED_RE='docs/template-usage\.md|docs/template-workspace-backlog|work/template-'
+git clone --quiet "$SRC_ROOT" "$TMP/pruned" && cd "$TMP/pruned" &&
+  git rm -q -r work/*/ docs/template-workspace-backlog*.html docs/template-usage.md && rm -rf work/*/ \
+  && ok "T12 precondition: pruned" || bad "T12 precondition: prune failed"
+out=$(bash scripts/check-drift.sh 2>&1)
+if grep -E "^DRIFT .*($PRUNED_RE)" <<< "$out"; then bad "T12a: check-drift flags a pruned template-only path"
+else ok "T12a: check-drift ignores pruned template-only paths"; fi
+# Tests whose exit-77 guard names a pruned path skip in every instance; under
+# CI=1 run-checks fails such a skip unless the test is marked may-skip-in-ci.
+mkdir -p "$TMP/rc/scripts/tests"; n=0
+for f in scripts/tests/test-*; do
+  grep -q -E "($PRUNED_RE).*exit 77" "$f" && { cp "$f" "$TMP/rc/scripts/tests/"; n=$((n+1)); }
+done
+[ "$n" -gt 0 ] && ok "T12b: found $n template-only skip guards" || bad "T12b: no template-only skip guards found"
+out=$(CI=1 RUN_CHECKS_ROOT="$TMP/rc" bash scripts/run-checks.sh 2>&1); rc=$?
+assert_eq "T12c: run-checks CI=1 exit 0 over them" "$rc" "0"
+assert_contains "T12d: each one skips" "$out" "0 passed, 0 failed, $n skipped"
 
 echo; echo "passed=$PASS failed=$FAIL"
 [ "$FAIL" -eq 0 ]
