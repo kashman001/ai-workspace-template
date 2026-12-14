@@ -6,7 +6,10 @@
 #          plus a total, exits 0 only when nothing failed. Exit 77 is a skip
 #          with a reason locally, but a FAIL under CI unless the check carries
 #          `# run-checks: may-skip-in-ci`; `# run-checks: slow` drops a check
-#          from --fast.
+#          from --fast. Locally, a bookkeeping-only change (ci-change-scope.sh
+#          says light) runs only check-ledger.py, check-bookkeeping.sh and
+#          check-secrets.sh, unless
+#          --all or CI.
 set -u
 SRC_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
@@ -102,7 +105,7 @@ assert_absent "R5 slow not listed under --fast" "$out" "test-slow.sh"
 RUN_CHECKS_ROOT="$TMP/a" bash "$RC" --bogus >/dev/null 2>&1; assert_eq "R5 unknown flag" "$?" "2"
 
 echo "R6: every real check here is listed, and --fast is a strict subset"
-full="$(bash "$RC" --list)"; fast="$(bash "$RC" --fast --list)"
+full="$(bash "$RC" --all --list)"; fast="$(bash "$RC" --all --fast --list)"
 for f in "$SRC_ROOT"/scripts/tests/test-* "$SRC_ROOT"/scripts/check-*; do
   assert_contains "R6 lists ${f#"$SRC_ROOT"/}" "$full" "${f#"$SRC_ROOT"/}"
 done
@@ -147,6 +150,49 @@ assert_eq "R8 archive with a title line: commit refused" "$rc" "1"
 assert_contains "R8 names the bad heading" "$err" "not a well-formed session block heading"
 printf '# Session Handoff — 0 (2026-12-11): zero\n\nz\n' > "$L/handoff-archive.md"
 gc add -A; gc commit -qm "fixed archive" >/dev/null 2>&1; assert_eq "R8 fixed archive: commit goes through" "$?" "0"
+
+echo "R10: a staged launcher or decision log is format-checked on every commit (no opt-in)"
+cp "$SRC_ROOT/scripts/check-bookkeeping.sh" "$G/scripts/"; mkdir -p "$G/scripts/lib"; cp "$SRC_ROOT/scripts/lib/change-base.sh" "$G/scripts/lib/"
+printf '# Next\n\n## >>> START HERE <<<\n' > "$L/next-session.md"
+gc add -A; gc commit -qm "good launcher" >/dev/null 2>&1; assert_eq "R10 launcher with START HERE: commit goes through" "$?" "0"
+printf '# Next\n\n## First actions\n' > "$L/next-session.md"
+gc add -A; err="$(gc commit -qm "bad launcher" 2>&1)"; rc=$?
+assert_eq "R10 launcher without START HERE: commit refused" "$rc" "1"
+assert_contains "R10 says why" "$err" "no START HERE heading"
+gc checkout -q -- . ; gc reset -q
+printf '## Undated note\n' > "$L/decisions.md"
+gc add -A; err="$(gc commit -qm "bad decision" 2>&1)"; rc=$?
+assert_eq "R10 undated decision heading: commit refused" "$rc" "1"
+rm -f "$L/decisions.md"; gc reset -q
+
+echo "R9: a bookkeeping-only change runs only the bookkeeping and secret checks; anything else, --all, or CI runs all"
+B="$TMP/scope"; BO="$TMP/scope-origin.git"; fixture "$B"
+printf '#!/usr/bin/env bash\necho "full run reached"\nexit 1\n' > "$B/scripts/tests/test-fail.sh"
+mkdir -p "$B/scripts/lib" "$B/work/item"
+cp "$RC" "$SRC_ROOT/scripts/ci-change-scope.sh" "$SRC_ROOT/scripts/check-ledger.py" "$SRC_ROOT/scripts/check-secrets.sh" "$SRC_ROOT/scripts/check-bookkeeping.sh" "$B/scripts/"
+cp "$SRC_ROOT/scripts/lib/change-base.sh" "$B/scripts/lib/"
+printf '# Session Handoff — 1 (2026-12-12): one\n\na\n' > "$B/work/item/handoff.md"
+bg() { git -C "$B" -c user.name=t -c user.email=t@t -c core.hooksPath=/dev/null "$@"; }
+git init -q --bare -b main "$BO"; git init -q -b main "$B"; bg add -A; bg commit -qm init
+bg remote add origin "$BO"; bg push -q origin main 2>/dev/null; bg fetch -q origin
+rcb() { (cd "$B" && PATH="$GLS:$PATH" env -u CI bash scripts/run-checks.sh "$@" 2>&1); }
+printf '# Session Handoff — 2 (2026-12-13): two\n\nb\n\n# Session Handoff — 1 (2026-12-12): one\n\na\n' > "$B/work/item/handoff.md"
+bg commit -qam "ledger"; echo "scratch" > "$B/untracked.txt"
+out="$(rcb --list)"
+assert_eq "R9 light: lists only the bookkeeping and secret checks" "$out" "$(printf 'scripts/check-ledger.py\nscripts/check-bookkeeping.sh\nscripts/check-secrets.sh')"
+out="$(rcb)"; rc=$?
+assert_eq "R9 light: exit 0 (the failing suite is not run)" "$rc" "0"
+assert_contains "R9 light: says so" "$out" "bookkeeping-only change"
+out="$(rcb --all)"; rc=$?
+assert_eq "R9 --all: full run, failing suite reached" "$rc" "1"
+out="$(cd "$B" && PATH="$GLS:$PATH" CI=true bash scripts/run-checks.sh --list 2>&1)"
+assert_contains "R9 CI: full list" "$out" "scripts/tests/test-fail.sh"
+echo "x" > "$B/scripts/check-ok.sh"
+out="$(rcb --list)"
+assert_contains "R9 uncommitted code edit: full list" "$out" "scripts/tests/test-fail.sh"
+bg checkout -q -- scripts/check-ok.sh; bg remote remove origin
+out="$(rcb --list)"
+assert_contains "R9 no remote, clean tree: full list" "$out" "scripts/tests/test-fail.sh"
 
 echo
 echo "pass=$PASS fail=$FAIL"

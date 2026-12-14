@@ -11,6 +11,12 @@
 #     start failing with no commit, like check-drift.sh)
 #   - exit 77 → SKIP, not FAIL; its last output line is printed as the reason
 #     (for a check that needs something this machine lacks: a CLI, a keychain)
+#   - bookkeeping-only change (local runs, not CI, not --all): when every file
+#     changed against the upstream branch (committed, staged or not; untracked
+#     files ignored) is a work/<item>/ handoff.md, handoff-archive.md,
+#     next-session.md or decisions.md (scripts/ci-change-scope.sh says `light`),
+#     only the checks that apply to those files run: check-ledger.py,
+#     check-bookkeeping.sh, check-secrets.sh. --all runs everything.
 #   - under CI (CI set non-empty) a skip is a FAIL — a check that silently
 #     stops running there would look like a pass — unless the check carries
 #     a line `# run-checks: may-skip-in-ci` (it needs what no runner has)
@@ -20,18 +26,31 @@
 set -uo pipefail
 
 ROOT="${RUN_CHECKS_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
-FAST=0; LIST=0
+FAST=0; LIST=0; ALL=0
 for a in "$@"; do
   case "$a" in
     --fast) FAST=1 ;;
     --list) LIST=1 ;;
-    -h|--help) sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
-    *) echo "run-checks: unknown argument: $a (use --fast, --list)" >&2; exit 2 ;;
+    --all)  ALL=1 ;;
+    -h|--help) sed -n '2,20p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "run-checks: unknown argument: $a (use --fast, --list, --all)" >&2; exit 2 ;;
   esac
 done
 
+
+LIGHT=0
+if [ "$ALL" -eq 0 ] && [ -z "${CI:-}" ] && [ -f "$ROOT/scripts/ci-change-scope.sh" ] \
+   && [ -f "$ROOT/scripts/lib/change-base.sh" ] && . "$ROOT/scripts/lib/change-base.sh" \
+   && [ -f "$ROOT/scripts/check-ledger.py" ] && [ -f "$ROOT/scripts/check-secrets.sh" ] \
+   && [ -f "$ROOT/scripts/check-bookkeeping.sh" ] \
+   && files="$(changed_files "$ROOT")" \
+   && [ "$(printf '%s\n' "$files" | bash "$ROOT/scripts/ci-change-scope.sh")" = light ]; then
+  LIGHT=1
+fi
+
 checks=()
-for f in "$ROOT"/scripts/tests/test-* "$ROOT"/scripts/check-*; do
+[ "$LIGHT" -eq 1 ] && checks=("$ROOT/scripts/check-ledger.py" "$ROOT/scripts/check-bookkeeping.sh" "$ROOT/scripts/check-secrets.sh")
+[ "$LIGHT" -eq 1 ] || for f in "$ROOT"/scripts/tests/test-* "$ROOT"/scripts/check-*; do
   [ -f "$f" ] || continue
   [ "$FAST" -eq 1 ] && grep -q '^# run-checks: slow' "$f" && continue
   checks+=("$f")
@@ -42,6 +61,7 @@ if [ "$LIST" -eq 1 ]; then
   exit 0
 fi
 
+[ "$LIGHT" -eq 1 ] && echo "run-checks: bookkeeping-only change — bookkeeping format and secret checks only (--all runs everything)"
 LOG="$(mktemp -d)"; trap 'rm -rf "$LOG"' EXIT
 passed=0; failed=0; skipped=0
 start_all=$SECONDS
@@ -64,6 +84,6 @@ for f in "${checks[@]}"; do
   fi
 done
 
-printf '\nrun-checks%s: %d passed, %d failed, %d skipped (%ss)\n' \
-  "$([ "$FAST" -eq 1 ] && echo ' --fast')" "$passed" "$failed" "$skipped" "$((SECONDS - start_all))"
+printf '\nrun-checks%s%s: %d passed, %d failed, %d skipped (%ss)\n' \
+  "$([ "$FAST" -eq 1 ] && echo ' --fast')" "$([ "$LIGHT" -eq 1 ] && echo ' (bookkeeping only)')" "$passed" "$failed" "$skipped" "$((SECONDS - start_all))"
 [ "$failed" -eq 0 ]

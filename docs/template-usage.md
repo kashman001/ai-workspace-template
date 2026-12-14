@@ -151,9 +151,15 @@ grep -rIn --exclude-dir=.git --exclude='*.html' -e '<[a-z-]\+>' -e 'TODO' -e 'Fi
     `secret-scan` a required status check on `main`. A change that touches
     only work-item bookkeeping (`work/<item>/` `handoff.md`,
     `handoff-archive.md`, `next-session.md`, `decisions.md`; decided by
-    `scripts/ci-change-scope.sh`) runs just the ledger check and
-    `secret-scan`; the other jobs report "skipped", which counts as passing
-    for required checks. The weekly run always runs everything.
+    `scripts/ci-change-scope.sh`) runs just the checks that apply to those
+    files: `check-ledger.py` (ledger shape), `check-bookkeeping.sh` (a
+    touched launcher keeps its START HERE heading; a touched `decisions.md`
+    adds only dated note headings and removes none), `check-secrets.sh`,
+    and `secret-scan`. The other jobs report "skipped", which counts as
+    passing for required checks. The weekly run always runs everything.
+    `scripts/run-checks.sh` does the same locally (`--all` forces the full
+    set), and the pre-commit hook format-checks a staged launcher or
+    decision log on every commit.
 
   Add a check by dropping a `scripts/tests/test-*` or `scripts/check-*`
   script; mark it `# run-checks: slow` if it takes more than a few seconds,

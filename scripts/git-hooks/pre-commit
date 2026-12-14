@@ -7,7 +7,10 @@
 #             in .gitleaks.toml.
 #          2. Always: a staged work/<item>/handoff.md or handoff-archive.md
 #             must pass scripts/check-ledger.py.
-#          3. Opt-in: runs scripts/run-checks.sh --fast and refuses the commit
+#          3. Always: a staged work/<item>/next-session.md or decisions.md must
+#             pass scripts/check-bookkeeping.sh (START HERE heading; dated note
+#             headings, none removed).
+#          4. Opt-in: runs scripts/run-checks.sh --fast and refuses the commit
 #             if any check fails:
 #               git config workspace.precommitChecks true     # turn on
 #               git config --unset workspace.precommitChecks  # turn off
@@ -30,6 +33,17 @@ if [ -n "$items" ] && [ -f "$ROOT/scripts/check-ledger.py" ]; then
   out="$(cd "$ROOT" && python3 scripts/check-ledger.py $items 2>&1)" || {
     printf '%s\n' "$out" >&2
     echo "pre-commit: ledger check failed — see docs/work-directory-conventions.md → \"Archival\"" >&2
+    exit 1
+  }
+fi
+
+# Always: a staged launcher or decision log must keep its format.
+if git diff --cached --name-only --diff-filter=ACMR \
+     | grep -qE '^work/[^/]+/(next-session|decisions)\.md$' \
+   && [ -f "$ROOT/scripts/check-bookkeeping.sh" ]; then
+  out="$(bash "$ROOT/scripts/check-bookkeeping.sh" 2>&1)" || {
+    printf '%s\n' "$out" >&2
+    echo "pre-commit: bookkeeping format check failed — see skills/decision-log/SKILL.md and docs/work-directory-conventions.md" >&2
     exit 1
   }
 fi

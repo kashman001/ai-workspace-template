@@ -607,11 +607,13 @@ scripts/
 ├── check-service-access.sh        # Credential/service access preflight checker
 ├── check-repo-context.sh          # Warn-only repo context freshness check
 ├── check-ledger.py                # Work-item ledger shape validation (newest-first, well-formed blocks)
+├── check-bookkeeping.sh           # Changed launchers keep START HERE; changed decisions.md: dated note headings, none removed
+├── check-secrets.sh               # gitleaks over what the checkout changes vs upstream (unpushed commits + edits)
 ├── check-drift.sh                 # Staleness sweep: dead doc paths, aged gotchas, CONTEXT.md size, docs index, vendored age, wrappers, copied figures, slash commands
 ├── check-plans.sh                 # Run plan.sh check on every committed plan
 ├── check-skill-descriptions.sh    # Model-invoked skill descriptions stay under a byte budget
 ├── run-checks.sh                  # Run every tests/ suite and check-* script; --fast for pre-commit
-├── ci-change-scope.sh             # CI: `light` for a bookkeeping-only change (ledger check + secret scan), else `full`
+├── ci-change-scope.sh             # `light` for a bookkeeping-only change, else `full` (CI and run-checks.sh)
 ├── linux-suites.sh                # Run the suites on Linux in Docker (by hand; slow) — the cross-platform gate
 ├── git-hooks/pre-commit           # Pre-commit hook: gitleaks; opt-in run-checks.sh --fast
 ├── onboard-repo.sh                # Mechanical half of repo onboarding
@@ -750,8 +752,10 @@ from the harness-engineering article (`work/harness-engineering/source-notes.md`
 
 "Gate" below means `scripts/run-checks.sh`: full in CI
 (`.github/workflows/checks.yml`, on push, PR, and weekly; a bookkeeping-only
-change runs only `check-ledger.py`, per `scripts/ci-change-scope.sh`), `--fast`
-in the pre-commit hook (`scripts/git-hooks/pre-commit`) when opted in.
+change, in CI or locally, runs only `check-ledger.py`, `check-bookkeeping.sh`
+and `check-secrets.sh`, per `scripts/ci-change-scope.sh`; `--all` forces the
+full set), `--fast` in the pre-commit hook (`scripts/git-hooks/pre-commit`) when
+opted in.
 
 | Control | What it guards | Guide or check | Script or judgement | When it runs |
 |---|---|---|---|---|
