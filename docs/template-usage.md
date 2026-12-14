@@ -135,7 +135,8 @@ grep -rIn --exclude-dir=.git --exclude='*.html' -e '<[a-z-]\+>' -e 'TODO' -e 'Fi
   quick subset). Two ways to run it without anyone remembering:
   - *Pre-commit (opt-in, per clone):* `scripts/setup.sh` points
     `core.hooksPath` at `scripts/git-hooks`, whose `pre-commit` always runs the
-    gitleaks secret scan. `git config workspace.precommitChecks true` also
+    gitleaks secret scan and, when a `work/<item>/` ledger is staged,
+    `scripts/check-ledger.py` on that item. `git config workspace.precommitChecks true` also
     makes it refuse a commit when a fast check fails; undo with
     `git config --unset workspace.precommitChecks`; skip once with
     `git commit --no-verify`. If you already use another hooks directory,

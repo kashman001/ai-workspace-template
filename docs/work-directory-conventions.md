@@ -131,7 +131,9 @@ ledger's top block + 1.
 
 **Archival (prevents unbounded growth):** keep only the two most recent session
 blocks live in `handoff.md`; move older blocks to `handoff-archive.md` (read on
-demand only). The archive uses the same newest-on-top ordering.
+demand only). The archive uses the same newest-on-top ordering and holds
+session blocks only: its first line is a `# Session Handoff` heading — no title
+or intro (the pre-commit hook refuses one).
 
 **Gate (`scripts/check-ledger.py`):** the ledger is a provenance record written
 unattended by rollover tooling, so its shape is machine-checked rather than
@@ -141,7 +143,9 @@ above are accepted), that none is buried inside the purpose comment by an
 unclosed `<!-- -->`, that blocks run newest-first by session number *and* date
 (each checked against the nearest block above carrying that key), and that
 `handoff-archive.md` holds nothing newer than `handoff.md`. Run it after any
-rotation — `scripts/check-ledger.py [work/<project>]`, exit 0 when clean. Two
+rotation — `scripts/check-ledger.py [work/<project>]`, exit 0 when clean; the
+pre-commit hook (`scripts/git-hooks/pre-commit`) runs it on every item whose
+ledger is staged, so a bad rotation cannot be committed. Two
 misfiled blocks reached a live ledger before this existed, in exactly the first
 two of those ways.
 

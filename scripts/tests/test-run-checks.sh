@@ -135,6 +135,19 @@ assert_contains "R7 names the failing check" "$err" "FAIL  test-fail.sh"
 rm "$G/scripts/tests/test-fail.sh"; gc add -A
 gc commit -qm "fixed" >/dev/null 2>&1; assert_eq "R7 opted in, all green: commit goes through" "$?" "0"
 
+echo "R8: a staged work-item ledger is shape-checked on every commit (no opt-in)"
+gc config --unset workspace.precommitChecks
+cp "$SRC_ROOT/scripts/check-ledger.py" "$G/scripts/"
+L="$G/work/item"; mkdir -p "$L"
+printf '# Session Handoff — 2 (2026-12-13): two\n\nb\n\n# Session Handoff — 1 (2026-12-12): one\n\na\n' > "$L/handoff.md"
+gc add -A; gc commit -qm "good ledger" >/dev/null 2>&1; assert_eq "R8 well-formed ledger: commit goes through" "$?" "0"
+printf '# Handoff archive — item\n\n# Session Handoff — 0 (2026-12-11): zero\n\nz\n' > "$L/handoff-archive.md"
+gc add -A; err="$(gc commit -qm "bad archive" 2>&1)"; rc=$?
+assert_eq "R8 archive with a title line: commit refused" "$rc" "1"
+assert_contains "R8 names the bad heading" "$err" "not a well-formed session block heading"
+printf '# Session Handoff — 0 (2026-12-11): zero\n\nz\n' > "$L/handoff-archive.md"
+gc add -A; gc commit -qm "fixed archive" >/dev/null 2>&1; assert_eq "R8 fixed archive: commit goes through" "$?" "0"
+
 echo
 echo "pass=$PASS fail=$FAIL"
 [ "$FAIL" -eq 0 ]

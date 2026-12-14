@@ -2753,6 +2753,14 @@
     <p><span class="fix">Fixed:</span> 2026-12-13 (<code>work/machine-switch-sync</code>). <code>linux-suites.sh</code> runs <code>docker run --init</code>; A28a/b/c pass there (116/116), where they failed 3 runs out of 3 without it. <code>sup_gone</code> left as is.</p>
   </div>
 
+  <div class="find low resolved" id="L145">
+    <h3><span class="id">L145</span> A malformed ledger rotation could be committed; only CI caught it
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/git-hooks/pre-commit · check-ledger.py</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-12-13 (<code>work/machine-switch-sync</code> s3, PR #114): an agent hand-wrote <code>handoff-archive.md</code> with a title line and skipped the documented &ldquo;run <code>check-ledger.py</code> after any rotation&rdquo; step. CI&rsquo;s run-checks failed on it; nothing local did.</p>
+    <p><span class="k">Impact</span> &mdash; A rule that relies on an agent remembering it gets forgotten; each miss costs a CI round trip, and on a no-CI clone it would land.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-13. The pre-commit hook always runs <code>check-ledger.py</code> on every work item whose <code>handoff.md</code> or <code>handoff-archive.md</code> is staged (no opt-in). Docs say the archive holds blocks only, no title (<code>work-directory-conventions.md</code> &ldquo;Archival&rdquo;, <code>session-rollover</code> step, <code>template-usage.md</code>). Test R8 in <code>test-run-checks.sh</code> (failed before the fix).</p>
+  </div>
+
   <div class="find low resolved" id="L144">
     <h3><span class="id">L144</span> <code>sync-check.sh</code> printed <code>Terminated: 15</code> to stderr after a quick fetch
       <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/sync-check.sh</span></h3>
