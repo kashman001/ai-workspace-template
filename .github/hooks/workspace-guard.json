@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "type": "command",
+        "bash": "\"$COPILOT_HOOK_DIR/guard-shell.sh\"",
+        "matcher": "bash|powershell",
+        "timeoutSec": 5,
+        "env": {
+          "PROTECTED_BRANCHES": "main|master"
+        }
+      }
+    ]
+  }
+}

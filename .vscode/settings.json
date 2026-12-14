@@ -47,6 +47,7 @@
     "/^(\\.\\/)?scripts\\/setup-github-repo-access\\.sh(\\s|$)/": true,
     "/^(\\.\\/)?scripts\\/setup\\.sh(\\s|$)/": true,
     "/^(\\.\\/)?scripts\\/statusline-context-budget\\.sh(\\s|$)/": true,
+    "/^(\\.\\/)?scripts\\/statusline-copilot\\.sh(\\s|$)/": true,
     "/^(\\.\\/)?scripts\\/sync-check\\.sh(\\s|$)/": true,
     "/^(\\.\\/)?scripts\\/sync-vendored-skills\\.sh(\\s|$)/": true,
     "printf": true,

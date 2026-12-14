@@ -18,8 +18,9 @@
 # (IDE_SESSION_APPROVE=all) and its start-up clears driver markers (PR #86);
 # secret.sh `get` prints a secret value, which would land in the agent's
 # context unprompted.
+# setup-copilot-cli.sh rewrites ~/.copilot/settings.json incl. the permission mode — never unprompted.
 copilot_no_rule() {
-  case "$1" in copilot.sh|setup-vscode-rules.py|remote-ide.sh|vscode-chat-session.sh|secret.sh) return 0 ;; esac
+  case "$1" in copilot.sh|setup-copilot-cli.sh|setup-vscode-rules.py|remote-ide.sh|vscode-chat-session.sh|secret.sh) return 0 ;; esac
   return 1
 }
 

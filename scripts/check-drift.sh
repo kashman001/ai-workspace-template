@@ -189,6 +189,7 @@ done <<< "$owned")
 SLASH_ALLOW='
 clear compact context exit   # runtime built-ins (Claude Code, Codex, Gemini)
 loop plugin reload-plugins statusline  # Claude Code built-ins
+env permissions              # Copilot CLI built-ins (docs/recommended-tooling.md §1a)
 graphify                     # graphify'"'"'s own Claude Code skill, installed per user
 build review ship test       # addyosmani upstream commands, named as such in skills/vendored-skills.md
 tmp var                      # filesystem paths, not commands
