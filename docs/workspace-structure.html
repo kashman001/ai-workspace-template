@@ -6,7 +6,7 @@
 <title>Dev-AI Workspace Structure — ai-workspace-template guide</title>
 <link rel="stylesheet" href="kit/kit.css">
 <script src="kit/kit.js" defer></script>
-<!-- source-md-sha1: 53df6b1fe847df8d9a1c817b25391447bc2f8a19 -->
+<!-- source-md-sha1: d234554aa821a4d4f692c8096da0bfea4aba1295 -->
 </head>
 <body class="doc">
 <main>
@@ -761,6 +761,7 @@ their network access. Note in the registry which is canonical.</li>
 ├── migrate-glossary.sh            # Move an older project&#39;s CONTEXT.md glossary to GLOSSARY.md (on a branch)
 ├── remote-ide.sh                  # This host&#39;s VS Code in another device&#39;s browser over Tailscale HTTPS (up/down/doctor/…)
 ├── rcode                          # `rcode [folder]`: open a folder in that VS Code (front end for remote-ide.sh open)
+├── gh-shim/gh                     # Optional gh account-routing PATH shim (several gh logins; routes file outside git)
 ├── hooks/                         # Per-runtime in-band WARN/STOP hooks
 │   └── context-budget-*-hook.sh   #   claude/codex/gemini/opencode/copilot(+vscode) + shared lib
 ├── mcp/                           # Workspace-local MCP servers

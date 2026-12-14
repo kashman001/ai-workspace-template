@@ -127,6 +127,52 @@ under `GIT_TERMINAL_PROMPT=0` — no prompt.
 discovers every repo wired this way from `~/.gitconfig` and asserts each token
 is live with push rights. A workspace that never ran the script reports nothing.
 
+### GitHub — several gh logins (account routing)
+
+Optional. Reach for it when `gh` is logged in as **more than one account** and
+no single account reaches every repo you work in — a work login for an
+organisation, a personal login for your own repos. `gh auth switch` then only
+moves the breakage: whichever account is active, some repo returns 404.
+
+- **Scope**: personal (machine-level; the routes file names your accounts, so it
+  stays outside git)
+- **Mechanism**: `scripts/gh-shim/gh`, a PATH shim ahead of the real `gh`. It
+  reads the github.com `<owner>/<repo>` of the current directory's `origin`
+  remote, looks it up in the routes file, and execs the real `gh` with that
+  account's token in `GH_TOKEN` — stateless, no `gh auth switch`.
+- **Routes file**: `${XDG_CONFIG_HOME:-~/.config}/gh-shim/routes` (override with
+  `GH_SHIM_ROUTES`). One route per line; an `<owner>/<repo>` line beats an
+  `<owner>` line, matching ignores case, `#` starts a comment:
+
+  ```text
+  # owner[/repo]          gh-login         [secret-name]
+  <work-org>              <work-login>
+  <work-org>/<repo>       <work-login>     ws/github/<repo>-pat
+  <your-username>         <personal-login>
+  ```
+
+- **Token source**: with a secret name, the token is read through
+  `scripts/secret.sh get <name>` — for example a fine-grained PAT stored with
+  `scripts/secret.sh set`, which also avoids the Keychain prompt macOS raises
+  when a newly upgraded `gh` binary reads its own item. Without one, or if that
+  read fails (a warning on stderr), it uses `gh auth token --user <gh-login>`.
+- **Passes through untouched**: no routes file, no matching route, a
+  non-github.com remote, outside a git repo, `gh auth …`, and a caller-set
+  `GH_TOKEN`. A routed account with no token warns and falls through to gh's
+  active account.
+- **Wiring**: put the shim's directory first on `PATH` in your shell profile,
+  e.g. `export PATH="<workspace>/scripts/gh-shim:$PATH"`.
+- **Verify cmd**: `gh api user --jq .login` from inside a clone of each routed
+  owner prints that owner's login. To prove a PAT (not the gh login) is in use:
+  `gh api -i repos/<owner>/<repo> | grep -i github-authentication-token-expiration`
+  — only a fine-grained PAT returns that header.
+- **Limit**: routing follows the *current directory's* origin, not `-R`/`--repo`.
+  `gh -R <other-owner>/<repo> …` run from a routed clone gets this clone's
+  token; run it from inside a clone of that repo, or set `GH_TOKEN` yourself.
+- **Note**: this routes the **gh CLI only**. `git push`/fetch use git's
+  credential helpers — for one repo, the repo-scoped access above.
+- **Tests**: `scripts/tests/test-gh-shim.sh`.
+
 ### YouTube transcript MCP
 
 - **Credentials**: none
