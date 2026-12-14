@@ -8,6 +8,8 @@ Convention: docs/work-directory-conventions.md.
 
 # Session Handoff — 32 (2026-12-13): L138 merged (#110), L139 PR #111 open
 
+**CI test (L147, not for merge):** this line only exercises the light CI path.
+
 **Summary:** Finished both backlog items the user asked for. L138: the `launcher_shape` gate shipped and merged as PR #110 (user approved merging in-session). L139: doc-review now runs each lens blind in a fresh context; PR #111 open.
 
 **State:**
