@@ -19,9 +19,18 @@ said NONE but were invalid: Codex had not loaded our hook (no project trust, the
 **State.** `~/.codex/config.toml` restored to its pre-session copy (the probe's `--trust` entry
 removed). Throwaway clone deleted. Backlog: L144 added+resolved, note on archived L142.
 
-**Open.** None.
+**Later in s3 (template fixes, not this item).** PR #114 merged (one CI round trip: a
+hand-made archive title tripped check-ledger). That led to **L145** — pre-commit runs
+`check-ledger.py` on any staged ledger (PR #115, merged). **L146** — CI runs the live
+secret-store test on Linux + macOS too (PR #117, merged; #116 closed when its stacked base
+was deleted — gotcha in `docs/operational-knowledge.md`). Deleted 59 delivered remote
+branches; kept `test/session-loop-worktree-series` (PR #61 closed) and
+`work/harness-unhobbling` (unmerged commits).
 
-**Key files.** `scripts/sync-check.sh`, `scripts/tests/test-sync-check.sh`, `docs/context-budget.md`.
+**Open.** None. This checkpoint itself ships via a deliver PR (main is protected).
+
+**Key files.** `scripts/sync-check.sh`, `scripts/tests/test-sync-check.sh`, `docs/context-budget.md`,
+`scripts/git-hooks/pre-commit`, `.github/workflows/checks.yml`.
 
 **Suggested skills.** None — item complete.
 
