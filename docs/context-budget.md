@@ -1081,7 +1081,13 @@ step.
   (`[hooks.state."<repo>/.codex/config.toml:<event>:0:0"] trusted_hash`). An
   interactive session prompts once; editing a hook command re-prompts.
   `codex exec` never prompts and skips the hooks unless run with
-  `--dangerously-bypass-hook-trust`.
+  `--dangerously-bypass-hook-trust`. Hook trust sits on top of **project
+  trust** (`[projects."<repo>"] trust_level = "trusted"`, set by the first
+  interactive run or `codex exec --trust`): an untrusted project's
+  `.codex/config.toml` is never loaded, so even the bypass flag runs no repo
+  hook. A new clone path needs both. Once both hold, the `SessionStart`
+  `additionalContext` (e.g. the `sync:` line) reaches the agent — seen live,
+  codex-cli 0.169.0.
 - **Codex VS Code extension:** the same trust store, but the extension asks
   only *after* the turn that fired the hooks, so the first turns of a new repo
   run unhooked. Once granted, trust applies to chats already open; no restart.
