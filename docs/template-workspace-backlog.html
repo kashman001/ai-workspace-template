@@ -76,7 +76,7 @@
 
   <div class="scorecards">
     <div class="sc"><div class="num">16</div><div class="lab">Open</div></div>
-    <div class="sc green"><div class="num">183</div><div class="lab">Resolved</div></div>
+    <div class="sc green"><div class="num">184</div><div class="lab">Resolved</div></div>
     <div class="sc blue"><div class="num">5</div><div class="lab">Decided</div></div>
     <div class="sc"><div class="num">0</div><div class="lab">Won't fix</div></div>
     <div class="sc green"><div class="num">6</div><div class="lab">Strengths</div></div>
@@ -485,6 +485,7 @@
       <tr><td>2026-12-13</td><td>Added and resolved <strong>L141</strong> (gitleaks at setup and onboarding): <code>setup.sh</code> warns that the hook refuses every commit while gitleaks is missing; <code>/onboard-repo</code> records each product repo&rsquo;s existing secret scan in a new registry field and reports <code>none found</code>, without installing anything. Scorecard now 18/181/5/0/6.</td></tr>
       <tr><td>2026-12-13</td><td>Resolved <strong>L138</strong> (no START HERE heading check): <code>launch-next-session.sh</code> refuses a heading-less launcher with the new <code>launcher_shape</code> code; tests A10/A11, fixtures and gate tables updated. Scorecard now 17/182/5/0/6.</td></tr>
       <tr><td>2026-12-13</td><td>Resolved <strong>L139</strong> (doc-review lenses shared a context): briefs on disk before any lens runs, each lens in a fresh context, findings read only at synthesis, a one-line note when no fresh context exists; runtime subagent support recorded in <code>operational-knowledge.md</code>. Scorecard now 16/183/5/0/6.</td></tr>
+      <tr><td>2026-12-13</td><td>Added and resolved <strong>L142</strong>: machine-switch sync check (<code>scripts/sync-check.sh</code>, surfaced by <code>register</code>, leave check in <code>checkpoint</code>/<code>session-rollover</code>). Scorecard now 16/184/5/0/6.</td></tr>
     </tbody>
   </table>
 

@@ -11,6 +11,7 @@ mkdir -p "$TMP/scripts/hooks" "$TMP/.context-budget"
 cp "$SRC_ROOT"/scripts/hooks/context-budget-* "$TMP/scripts/hooks/" 2>/dev/null || true
 cat > "$TMP/scripts/context-budget.sh" <<'STUB'
 #!/usr/bin/env bash
+[ "${1:-}" = register ] && { [ -n "${FAKE_REGISTER_OUT:-}" ] && printf '%s\n' "$FAKE_REGISTER_OUT"; exit 0; }
 [ "${1:-}" = "check" ] || exit 0
 st="${FAKE_STATUS:-OK}"; tk="${FAKE_TOKENS:-1000}"
 echo "runtime=stub method=exact tokens=$tk threshold=150000 warn=120000 pct=1 status=$st artifact=/dev/null"
@@ -168,6 +169,33 @@ reset_state
 out=$(echo "$active_payload" | CHECK_EVERY=0 FAKE_STATUS=STOP FAKE_TOKENS=151000 \
       "$HOOKS/context-budget-copilot-hook.sh" agentStop)
 assert_empty "T8e: stop_hook_active -> never re-block" "$out"
+
+echo "T13: a sync: line from hook registration reaches the session (agent-agnostic)"
+SYNCL="sync: BEHIND origin/main by 2 commit(s) — pull before working"
+REGOUT="registered stub session
+$SYNCL"
+reset_state
+out=$(echo "$start_payload" | CHECK_EVERY=0 FAKE_STATUS=OK FAKE_REGISTER_OUT="$REGOUT" \
+      COPILOT_STATE_DIR="$TMP/copilot-state" "$HOOKS/context-budget-copilot-hook.sh" sessionStart)
+assert_eq "T13a: copilot sessionStart relays only the sync line" "$(echo "$out" | jq -r '.additionalContext' 2>/dev/null)" "$SYNCL"
+reset_state
+out=$(echo "$start_payload" | CHECK_EVERY=0 FAKE_STATUS=WARN FAKE_TOKENS=125000 FAKE_REGISTER_OUT="$REGOUT" \
+      COPILOT_STATE_DIR="$TMP/copilot-state" "$HOOKS/context-budget-copilot-hook.sh" sessionStart)
+ctx=$(echo "$out" | jq -r '.additionalContext' 2>/dev/null)
+assert_contains "T13b: sync line beside a WARN" "$ctx" "$SYNCL"
+assert_contains "T13b: WARN kept" "$ctx" "CONTEXT BUDGET WARN"
+reset_state
+out=$(echo "{\"session_id\":\"s13\",\"transcript_path\":\"$TMP/fake-transcript\"}" | CHECK_EVERY=0 FAKE_REGISTER_OUT="$REGOUT" \
+      "$HOOKS/context-budget-codex-hook.sh" SessionStart)
+assert_eq "T13c: codex SessionStart relays the sync line" "$(echo "$out" | jq -r '.hookSpecificOutput.additionalContext' 2>/dev/null)" "$SYNCL"
+reset_state
+out=$(echo "$stop_payload" | CHECK_EVERY=0 FAKE_STATUS=OK FAKE_REGISTER_OUT="$REGOUT" \
+      "$HOOKS/context-budget-copilot-hook.sh" agentStop)
+assert_empty "T13d: turn-end hook never relays it" "$out"
+reset_state
+out=$(echo "$start_payload" | CHECK_EVERY=0 FAKE_STATUS=OK FAKE_REGISTER_OUT="registered stub session" \
+      COPILOT_STATE_DIR="$TMP/copilot-state" "$HOOKS/context-budget-copilot-hook.sh" sessionStart)
+assert_empty "T13e: no sync line -> silent as before" "$out"
 
 echo "T11: copilot-vscode wrapper — additionalContext at start, JSON block only at STOP"
 reset_state

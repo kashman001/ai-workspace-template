@@ -1063,6 +1063,12 @@ cmd_register() {
      + (if $aid == "" then {} else {agent_id:$aid} end)' \
     > "$STATE_DIR/sessions/$RUNTIME-$SESSION_ID.json"
   note "registered $RUNTIME session $SESSION_ID artifact: $ARTIFACT"
+  # Machine-switch sync check: a line only when behind/ahead/diverged or work/
+  # is dirty (docs/work-directory-conventions.md → "Switching machines"). Its
+  # exit code is informational and never changes register's. After the record
+  # write: hooks are killed at 30s, and a slow fetch must not cost the record.
+  [ -x "$WORKSPACE_ROOT/scripts/sync-check.sh" ] \
+    && { "$WORKSPACE_ROOT/scripts/sync-check.sh" --quiet "$PWD" 2>/dev/null || true; }
   apply_item_thresholds
   # SessionStart hooks fire before the runtime writes its first transcript
   # bytes — a missing/empty artifact at register time is expected, not an error.
