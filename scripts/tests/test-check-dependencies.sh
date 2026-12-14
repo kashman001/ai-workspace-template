@@ -109,7 +109,7 @@ rm -f "$STUB/jq"
 
 echo "D6: secret-scan hook — gitleaks and core.hooksPath=scripts/git-hooks are both required"
 unwire_all; wire_committed
-git -C "$WS" init -q
+git -C "$WS" init -q; mkdir -p "$WS/scripts/git-hooks"   # a real clone ships it
 printf '#!/bin/sh\necho gitleaks stub 8\n' > "$STUB/gitleaks"; chmod +x "$STUB/gitleaks"
 out="$(PATH="$STUB:$BASE_PATH" "$WS/scripts/check-dependencies.sh" 2>&1)"; rc=$?
 if [ "$rc" -ne 0 ] && echo "$out" | grep -q 'hooksPath .*MISSING (required)'; then
@@ -123,6 +123,23 @@ if echo "$out" | grep -q 'hooksPath .*hook enabled' && ! echo "$out" | grep -q '
   ok "D6b: hooksPath set + gitleaks present -> enabled, no gitleaks MISSING"
 else
   bad "D6b: expected enabled line; got: $(echo "$out" | grep -E 'hooksPath|gitleaks')"
+fi
+# D6d/e: an absolute core.hooksPath naming this clone's scripts/git-hooks is
+# the same hook (git honours it); one naming any other dir is not.
+mkdir -p "$TMP/other-hooks"
+git -C "$WS" config core.hooksPath "$WS/scripts/git-hooks"
+out="$(PATH="$STUB:$BASE_PATH" "$WS/scripts/check-dependencies.sh" 2>&1)"
+if echo "$out" | grep -q 'hooksPath .*hook enabled'; then
+  ok "D6d: absolute hooksPath to this clone's scripts/git-hooks -> enabled"
+else
+  bad "D6d: expected enabled line; got: $(echo "$out" | grep hooksPath)"
+fi
+git -C "$WS" config core.hooksPath "$TMP/other-hooks"
+out="$(PATH="$STUB:$BASE_PATH" "$WS/scripts/check-dependencies.sh" 2>&1)"
+if echo "$out" | grep -q 'hooksPath .*MISSING (required)'; then
+  ok "D6e: absolute hooksPath to another dir -> MISSING"
+else
+  bad "D6e: expected MISSING line; got: $(echo "$out" | grep hooksPath)"
 fi
 rm -f "$STUB/gitleaks"
 out="$(PATH="$NOJQ" "$WS/scripts/check-dependencies.sh" 2>&1)"; rc=$?

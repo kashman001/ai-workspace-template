@@ -76,7 +76,7 @@
 
   <div class="scorecards">
     <div class="sc"><div class="num">15</div><div class="lab">Open</div></div>
-    <div class="sc green"><div class="num">185</div><div class="lab">Resolved</div></div>
+    <div class="sc green"><div class="num">186</div><div class="lab">Resolved</div></div>
     <div class="sc blue"><div class="num">5</div><div class="lab">Decided</div></div>
     <div class="sc"><div class="num">0</div><div class="lab">Won't fix</div></div>
     <div class="sc green"><div class="num">6</div><div class="lab">Strengths</div></div>
@@ -479,6 +479,7 @@
       <tr><td>2026-12-13</td><td>Resolved <strong>L139</strong> (doc-review lenses shared a context): briefs on disk before any lens runs, each lens in a fresh context, findings read only at synthesis, a one-line note when no fresh context exists; runtime subagent support recorded in <code>operational-knowledge.md</code>. Scorecard now 16/183/5/0/6.</td></tr>
       <tr><td>2026-12-13</td><td>Added and resolved <strong>L142</strong>: machine-switch sync check (<code>scripts/sync-check.sh</code>, surfaced by <code>register</code>, leave check in <code>checkpoint</code>/<code>session-rollover</code>). Scorecard now 16/184/5/0/6.</td></tr>
       <tr><td>2026-12-13</td><td>Resolved <strong>L133</strong>: <code>linux-suites.sh</code> runs <code>docker run --init</code>, so killed orphans are reaped and A28a/b pass in the local Linux gate. Scorecard now 15/185/5/0/6.</td></tr>
+      <tr><td>2026-12-13</td><td>Added and resolved <strong>L143</strong>: <code>check-dependencies.sh</code> called the secret-scan hook missing when <code>core.hooksPath</code> was an absolute path to the same <code>scripts/git-hooks</code>. Scorecard now 15/186/5/0/6.</td></tr>
     </tbody>
   </table>
 

@@ -2753,6 +2753,14 @@
     <p><span class="fix">Fixed:</span> 2026-12-13 (<code>work/machine-switch-sync</code>). <code>linux-suites.sh</code> runs <code>docker run --init</code>; A28a/b/c pass there (116/116), where they failed 3 runs out of 3 without it. <code>sup_gone</code> left as is.</p>
   </div>
 
+  <div class="find low resolved" id="L143">
+    <h3><span class="id">L143</span> <code>check-dependencies.sh</code> rejected an absolute <code>core.hooksPath</code> to the same hook dir
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/check-dependencies.sh</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-12-13 (<code>work/machine-switch-sync</code>): a clone with <code>core.hooksPath=/Users/&hellip;/scripts/git-hooks</code> failed <code>hooksPath MISSING (required)</code> while gitleaks ran on every commit; the check compared the value to the literal text <code>scripts/git-hooks</code>.</p>
+    <p><span class="k">Impact</span> &mdash; <code>run-checks.sh</code> was red on that machine for a reason that is not real, which hides real failures.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-13. A relative or absolute path counts when it is the same directory as the clone&rsquo;s <code>scripts/git-hooks</code>, compared with <code>-ef</code> (device and inode) because macOS paths are case-insensitive and <code>pwd -P</code> keeps the typed case. Tests D6d (absolute, same dir: enabled; fails without the fix) and D6e (another dir: missing).</p>
+  </div>
+
   <div class="find low resolved" id="L142">
     <h3><span class="id">L142</span> Switching machines on one item had no guard against a stale or unpushed checkout
       <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/sync-check.sh · context-budget.sh register · checkpoint · session-rollover</span></h3>
