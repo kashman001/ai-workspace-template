@@ -36,7 +36,9 @@ from the backlog's active sequence.
 
 ## Steps
 
-Do these in order, concisely (reference artifacts by path — do NOT duplicate plans/specs/diffs):
+Order matters in two places: the ledger block (step 2) is on disk before `close` (step 4),
+and `scripts/plan.sh sync` runs before the launcher re-read (step 3). Step 1's targets can go
+in any order. Reference plans, specs and diffs by path; the hand-off carries pointers, not copies.
 
 1. **Reconcile the record.** Make sure what just shipped is reflected in:
    - the project's **issue tracker / backlog** — per `docs/agents/issue-tracker.md` if
@@ -44,10 +46,11 @@ Do these in order, concisely (reference artifacts by path — do NOT duplicate p
      Mark finished items `Done` (date + how / PR + any deploy versions); add newly-discovered
      work. If committed docs change, follow the repo's branch/PR pattern — don't push to the
      default branch unless that's the convention.
-   - **project memory** (the agent's per-project memory dir, e.g.
-     `~/.claude/projects/<project-id>/memory/` for Claude Code) — update the running-arc
-     memory and add durable, non-obvious learnings (gotchas, decisions, preferences); update
-     `MEMORY.md` pointers. A human-driven retrospective ("what failed that we shouldn't
+   - **agent memory** (the runtime's per-user memory dir, e.g.
+     `~/.claude/projects/<project-id>/memory/` for Claude Code) — personal preferences only,
+     with its `MEMORY.md` pointers. Project knowledge goes where every runtime and clone can
+     read it: gotchas to operational knowledge and decisions to decision notes (both below),
+     state to `work/<project-name>/`. A human-driven retrospective ("what failed that we shouldn't
      repeat?") is best run here or at the *start* of a successor session — fresh context,
      ledger and git history in hand — never squeezed into a token-starved rollover.
    - the matching **reference docs** under `docs/` if a feature shipped or changed.
@@ -74,24 +77,29 @@ Do these in order, concisely (reference artifacts by path — do NOT duplicate p
      Fix dead paths and index gaps you caused. Put the rest in the hand-off
      for a person to look at. Don't act on gotcha hits yourself. A person re-confirms an entry (bumps its date), updates it, or
      retires it. Never delete one.
-   *Done when:* each target above was updated or you noted why it needed no change, the
-   promotion scan under Verification ran to completion, and `scripts/check-drift.sh` ran with
-   its output either fixed or carried into the hand-off.
+   *Done when:* each target above was updated or you noted why it needed no change; the
+   promotion scan ran to completion — every hit of
+   `grep -n 'Promote?: yes\|Promote?: maybe' work/*/decisions.md work/*/map.md` is either
+   promoted now (flipped to `done → ADR-NNNN`) or a `maybe` whose condition you checked and
+   found still unmet; and `scripts/check-drift.sh` ran with its output either fixed or carried
+   into the hand-off.
 
-2. **Write a hand-off doc** for the next chunk, under `work/<project-name>/` (the
-   workspace convention). The hand-off contract:
+2. **Write a hand-off doc** for the next chunk. It lives under `work/<project-name>/` —
+   on a work item with a ledger, as a new block in `work/<project-name>/handoff.md`.
+   Take the document's sections from `skills/handoff/SKILL.md` (summary, repos worked
+   on, decisions, current state, open questions, next steps, key files); its save
+   location (`$TMPDIR`) is for sessions outside a workspace, so this skill's location
+   applies. The hand-off contract:
    - reference artifacts by path/URL — never duplicate plans/specs/diffs into the doc;
    - include a **suggested skills** section for the next session;
    - redact secrets/PII.
-   Draft the doc with `skills/handoff/SKILL.md`, which ships in this repo and owns
-   the document's structure; the contract above binds either way. Frame it around
-   the next focus, or — if none given — the next item in the backlog's active
-   sequence.
-   When the hand-off is a new block in the ledger (`work/<project-name>/handoff.md`),
-   insert it after the purpose comment's closing `-->` — never anchor on the first
-   `# Session Handoff` text, which is the comment's own example — and if you are
-   redoing an earlier write, delete the stale block rather than prepending again.
-   Then run `scripts/check-ledger.py work/<project-name>`; it must exit 0.
+   Frame it around the next focus, or — if none given — the next item in the
+   backlog's active sequence.
+   A ledger block is headed `# Session Handoff — <N> (<YYYY-MM-DD>): <one-line summary>`,
+   N being this session's number (the record's `seq`), and goes where
+   `docs/work-directory-conventions.md` → "Writing a ledger block" says (directly
+   below the purpose comment's closing `-->`); then run
+   `scripts/check-ledger.py work/<project-name>`.
    *Done when:* the hand-off is on disk, has summary, state, open questions and suggested skills, and, for a
    ledger block, `check-ledger.py` exited 0.
 
@@ -129,8 +137,9 @@ Do these in order, concisely (reference artifacts by path — do NOT duplicate p
 
 5. **Emit a ready-to-paste catch-up prompt** (for the next session, after context is
    compacted/cleared) in a fenced block — it must name the hand-off doc path and tell the next
-   session to catch up + continue with the right starting skill (often
-   `superpowers:brainstorming`). Keep it ~3–5 lines.
+   session to catch up + continue with the right starting workspace skill (e.g.
+   `grill-with-docs` for an open design question, `implement` for ready tickets, `plans`
+   for a plan's next node). Keep it ~3–5 lines.
    *Done when:* the fenced block is in your reply, 3–5 lines, names the hand-off path, and tells the
    next session to catch up and continue with a named starting skill.
 
@@ -179,21 +188,9 @@ Each of these has cut a checkpoint short in this workspace.
 | "The tree was clean when I started" | Another session on the same checkout can commit while you work. Run `git status` and `git log -1 -- <path>` now. One session rewrote another item's launcher from a stale copy and had to redo it. |
 | "The work is on disk; the ledger block can wait" | A quit with no ledger block could not be told apart from a corrupted session counter, and recovering took a manual fix. Write the block before you stop. |
 
-## Verification
-
-- Hand-off doc is on disk: `ls work/<project-name>/` shows it.
-- If a ledger block was written: `scripts/check-ledger.py work/<project-name>` exits 0
-  (no heading inside the purpose comment, no block filed twice, newest on top).
-- Promotion scan ran to completion: `grep -n 'Promote?: yes\|Promote?: maybe' work/*/decisions.md work/*/map.md`
-  — every hit is either promoted this checkpoint (flipped to `done → ADR-NNNN`) or its
-  `maybe` condition checked and still unmet.
-- Branch state matches step 3's claim: `git status --short` is clean, or the exceptions
-  are named in the hand-off doc.
-- Bound session: `scripts/context-budget.sh close` printed `close: ok … door=stop`, or `close` refused
-  `not_owner` with the work-item record on disk and the hand-off says so. Any other refusal is fixed and rerun.
-
 ## Outputs
-- Reconciled backlog/issue tracker, project memory (+ `MEMORY.md`), and reference docs.
+- Reconciled backlog/issue tracker, reference docs, decision notes and operational knowledge
+  (agent memory only for personal preferences).
 - A hand-off doc under `work/<project-name>/`.
 - A catch-up prompt the user pastes into the next session.
 

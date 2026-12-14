@@ -25,7 +25,7 @@ cp "$SRC_ROOT"/scripts/hooks/context-budget-* "$SRC_ROOT"/scripts/hooks/ide-sess
 cp "$SRC_ROOT"/.github/hooks/*.json "$MAIN/.github/hooks/"
 chmod +x "$MAIN/scripts/"*.sh "$MAIN/scripts/hooks/"*.sh
 printf 'ROLLOVER_RELAUNCH=manual\nROLLOVER_RUNTIME=claude\n' > "$MAIN/context-budget.env"
-echo "# launcher" > "$MAIN/work/testproj/next-session.md"
+echo "# launcher START HERE" > "$MAIN/work/testproj/next-session.md"
 echo "# testproj" > "$MAIN/work/testproj/README.md"
 printf '%s\n' 'work/*/session-state.json*' 'work/*/.session-loop*' 'work/*/.ide-session/' \
   'work/*/.interactive' 'work/*/.hands-off' '.context-budget/' > "$MAIN/.gitignore"
@@ -119,7 +119,7 @@ pretool() {  # <sid>
     | "$H/ide-session-pretool-hook.sh" >> "$FAKE_DIR/pretool-out-$seq.log" 2>/dev/null
 }
 stage() {  # [launcher args]
-  printf '# launcher (session %s, %s)\n' "$seq" "$RANDOM$RANDOM" > "$W/next-session.md"
+  printf '# launcher START HERE (session %s, %s)\n' "$seq" "$RANDOM$RANDOM" > "$W/next-session.md"
   printf '# Session Handoff — session %s\n' "$seq" > "$W/handoff.md"
   COPILOT_AGENT_SESSION_ID="$sid" "$M/scripts/launch-next-session.sh" testproj --emit --skip-freshness "$@" \
     > "$FAKE_DIR/launcher-$seq.log" 2>&1
@@ -164,7 +164,7 @@ EOF
 chmod +x "$TMP/bin/code"
 
 # The canonical prompt for session N, as the launcher words it (TADR-0003).
-prompt_for() { printf 'Work item testproj - rollover session #%s. Read `work/testproj/next-session.md` and continue from **First actions**.' "$1"; }
+prompt_for() { printf 'Work item testproj - rollover session #%s. Read `work/testproj/next-session.md` and continue from **>>> START HERE <<<**.' "$1"; }
 driver_cmd() { printf 'TF_SESSION_PROJECT=testproj TF_SESSION_SEQ=%s scripts/vscode-chat-session.sh testproj %s %q' "$1" "$1" "$(prompt_for "$1")"; }
 # The seeded record: session #7 rolled over and staged #8 as the driver.
 seed() {  # $1 = launch.mode (default handsoff)
@@ -182,7 +182,7 @@ reset() {
     "$TMP"/code-calls.log "$TMP"/code-env.log "$TMP"/hook-out-* "$TMP"/pretool-out-* "$TMP"/launcher-* \
     "$TMP"/bind-* "$TMP"/stop-* "$TMP"/stop1.json "$TMP"/bound.json "$TMP"/bound-seen "$TMP"/foreign-stop-seen "$TMP"/dup-stop-seen "$TMP"/fake.log \
     "$MAIN/.context-budget/sessions/"* "$MAIN/.context-budget/"hook-*
-  echo "# launcher" > "$W/next-session.md"
+  echo "# launcher START HERE" > "$W/next-session.md"
   seed; : > "$NOTED"
   export FAKE_CODE=quit; unset FAKE_DELAY
 }
@@ -210,7 +210,7 @@ assert_eq "A5i: the chat registered as the session owner (bind)" \
   "$(jq -r '"\(.session.seq) \(.session.session_id) \(.session | has("pid"))"' "$TMP/bind-8.json")" "8 vs-8 false"
 no_markers && ok "A5j: no marker file remains" || bad "A5j: markers left: $(ls "$D")"
 assert_contains "A5k: code was called as code chat -r -m agent with the tag" "$(cat "$TMP/code-calls.log")" "chat -r -m agent Work item testproj - rollover session #8."
-assert_contains "A5l: the tag follows the canonical prompt"  "$(cat "$TMP/code-calls.log")" "**First actions**. [ide-session:testproj:8-"
+assert_contains "A5l: the tag follows the canonical prompt"  "$(cat "$TMP/code-calls.log")" "**>>> START HERE <<<**. [ide-session:testproj:8-"
 assert_eq "A5m: env-leak guard: code saw no identity or chain var" "$(cat "$TMP/code-env.log")" ""
 
 echo "A7: code_missing"

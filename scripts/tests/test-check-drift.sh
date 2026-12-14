@@ -6,8 +6,14 @@
 #          warned), gotchas past review age, an oversize CONTEXT.md, and docs/
 #          entries missing from docs/README.md, and (as a warning, DRIFT_TODAY
 #          fixing the date) vendored skills or references/ files pinned over
-#          60 days ago, from any upstream, naming the oldest. One line
-#          per finding, exit 1 if any failure; warnings alone exit 0.
+#          60 days ago, from any upstream, naming the oldest, and
+#          .claude/commands/ wrappers that restate their skill (a list, a
+#          step sequence, an arrowed flow, or a body over 4 lines), a
+#          WARN/STOP NNNK figure or session-floor figure that disagrees with
+#          its canonical home, and backticked /commands that resolve to no
+#          wrapper or skill (vendored files, ADRs and SLASH_ALLOW names
+#          skipped). One line per finding, exit 1 if any failure; warnings
+#          alone exit 0.
 set -u
 SRC_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
@@ -34,6 +40,8 @@ clean() {
   printf '#!/usr/bin/env bash\n' > "$1/scripts/run.sh"
   printf '# foo\nUse `skills/foo/SKILL.md`, `docs/<name>.md`, `work/NN-x.md`, `skills/*/SKILL.md`.\nVendored from `skills/engineering/tdd/`.\n' > "$1/skills/foo/SKILL.md"
   printf '`docs/nowhere.md`\n' > "$1/work/x/notes.md"
+  mkdir -p "$1/.claude/commands"
+  printf -- '---\ndescription: x\n---\n\nFoo: **$ARGUMENTS**\n\nRun the **foo** skill: `skills/foo/SKILL.md`.\nSee `docs/zoom-model.md` → "Z0".\n' > "$1/.claude/commands/foo.md"
   git -C "$1" init -q && git -C "$1" add -A
 }
 
@@ -117,6 +125,91 @@ assert_eq "D7 exit" "$rc" "0"
 assert_contains "D7 names the oldest pin" "$out" "2025-12-01"
 assert_contains "D7 names the oldest file" "$out" "references/security-checklist.md"
 assert_eq "D7 one line" "$(printf '%s\n' "$out" | grep -c 'scripts/sync-vendored-skills.sh')" "1"
+
+echo "D8: wrappers restating their skill — one DRIFT per wrapper, naming why"
+clean "$TMP/f"
+W="$TMP/f/.claude/commands"
+wrap() { printf -- '---\ndescription: x\n- not: a list\n---\n\nX: **$ARGUMENTS**\n\nRun the **foo** skill: `skills/foo/SKILL.md`.\n%s\n' "$2" > "$W/$1.md"; }
+wrap list '- step one'
+wrap numbered '1. step one'
+wrap phases 'Follow Phase 0 then Phase 1.'
+wrap order 'Follow its steps in order.'
+wrap hard 'Hard rules from the skill: never X.'
+wrap arrows 'Do (a → b → c).'
+wrap long "$(printf 'line %s\n' 1 2 3 4 5 6 7)"
+git -C "$TMP/f" add -A
+out="$(DRIFT_ROOT="$TMP/f" bash "$CD" 2>&1)"; rc=$?
+assert_eq "D8 exit" "$rc" "1"
+assert_contains "D8 list" "$out" "commands/list.md restates its skill (a list)"
+assert_contains "D8 numbered list" "$out" "commands/numbered.md restates its skill (a list)"
+assert_contains "D8 Phase sequence" "$out" "commands/phases.md restates its skill (a step sequence)"
+assert_contains "D8 steps in order" "$out" "commands/order.md restates its skill (a step sequence)"
+assert_contains "D8 Hard rules copy" "$out" "commands/hard.md restates its skill (a step sequence)"
+assert_contains "D8 arrowed flow" "$out" "commands/arrows.md restates its skill (an arrowed flow)"
+assert_contains "D8 long body" "$out" "commands/long.md restates its skill (9 lines (max 4))"
+assert_absent "D8 thin wrapper with one reference arrow passes" "$out" "commands/foo.md"
+assert_eq "D8 one line per wrapper" "$(printf '%s\n' "$out" | grep -c 'restates its skill')" "7"
+
+echo "D8b: a 4-line wrapper passes, a 5-line one fails"
+clean "$TMP/f2"
+W="$TMP/f2/.claude/commands"
+wrap four "$(printf 'line %s\n' 1 2)"
+wrap five "$(printf 'line %s\n' 1 2 3)"
+git -C "$TMP/f2" add -A
+out="$(DRIFT_ROOT="$TMP/f2" bash "$CD" 2>&1)"; rc=$?
+assert_eq "D8b exit" "$rc" "1"
+assert_absent "D8b 4-line body passes" "$out" "commands/four.md"
+assert_contains "D8b 5-line body fails" "$out" "commands/five.md restates its skill (5 lines (max 4))"
+
+# figs <dir>: the canonical homes class 7 compares against.
+figs() {
+  printf 'CONTEXT_DUMB_ZONE_TOKENS=200000\nCONTEXT_DUMB_ZONE_WARN_TOKENS=160000\n' > "$1/context-budget.env"
+  printf '# cb\n\n**Session floor — about 55K tokens.** Canonical.\nThe session floor was 40K once.\n' > "$1/docs/context-budget.md"
+  printf '[cb](context-budget.md)\n' >> "$1/docs/README.md"
+}
+
+echo "D9: copied figures — matching copies pass, disagreeing ones fail with file:line"
+clean "$TMP/g"; figs "$TMP/g"
+printf 'WARN (≥160K) and STOP at 200K. The session floor is ~55K.\n' >> "$TMP/g/docs/zoom-model.md"
+git -C "$TMP/g" add -A
+out="$(DRIFT_ROOT="$TMP/g" bash "$CD" 2>&1)"; rc=$?
+assert_eq "D9 matching copies pass" "$rc" "0"
+assert_absent "D9 the canonical file's own history line is not checked" "$out" "40K"
+printf 'Roll over at WARN 150K; STOP (190K).\nThe session floor is about 60K.\nSTOP sit ~10K apart.\n' >> "$TMP/g/CONTEXT.md"
+mkdir -p "$TMP/g/docs/adr"; printf 'Was WARN 120K.\n' > "$TMP/g/docs/adr/0002-x.md"
+mkdir -p "$TMP/g/skills/up"
+printf -- '<!--\nVendored from github.com/x/y — skills/up/\nat commit abc1234 (2099-01-01).\n-->\nWARN at 100K.\n' > "$TMP/g/skills/up/SKILL.md"
+printf '[adr2](adr/0002-x.md)\n' >> "$TMP/g/docs/README.md"
+git -C "$TMP/g" add -A
+out="$(DRIFT_ROOT="$TMP/g" DRIFT_TODAY=2099-01-02 bash "$CD" 2>&1)"; rc=$?
+assert_eq "D9 exit" "$rc" "1"
+assert_contains "D9 WARN copy" "$out" "CONTEXT.md:3: WARN 150K, but context-budget.env sets 160K"
+assert_contains "D9 STOP copy" "$out" "CONTEXT.md:3: STOP 190K, but context-budget.env sets 200K"
+assert_contains "D9 session floor copy" "$out" "CONTEXT.md:4: session floor 60K"
+assert_absent "D9 a gap figure is not a threshold" "$out" "10K"
+assert_absent "D9 ADRs are history" "$out" "120K"
+assert_absent "D9 vendored files are upstream text" "$out" "100K"
+assert_eq "D9 one line per copy" "$(printf '%s\n' "$out" | grep -c -E 'context-budget')" "3"
+
+echo "D10: /commands that resolve to no wrapper and no skill"
+clean "$TMP/h"
+mkdir -p "$TMP/h/skills/tdd"; printf '# tdd\n' > "$TMP/h/skills/tdd/SKILL.md"
+printf 'Run `/foo`, `/tdd`, `/foo bar`, `/compact`, then `/to-issues 3` and `/gone`. Path `/tmp/x`.\n' >> "$TMP/h/docs/zoom-model.md"
+mkdir -p "$TMP/h/skills/up"
+printf -- '<!--\nVendored from github.com/x/y — skills/up/\nat commit abc1234 (2099-01-01).\n-->\nSee `/upstream-only`.\n' > "$TMP/h/skills/up/SKILL.md"
+printf 'Also `/upstream-ref`.\n' > "$TMP/h/skills/up/REF.md"
+git -C "$TMP/h" add -A
+out="$(DRIFT_ROOT="$TMP/h" DRIFT_TODAY=2099-01-02 bash "$CD" 2>&1)"; rc=$?
+assert_eq "D10 exit" "$rc" "1"
+assert_contains "D10 unresolved command, with its file" "$out" "docs/zoom-model.md: /to-issues resolves to no"
+assert_contains "D10 second unresolved command" "$out" "docs/zoom-model.md: /gone resolves to no"
+assert_absent "D10 wrapper resolves" "$out" "/foo "
+assert_absent "D10 skill directory resolves" "$out" "/tdd"
+assert_absent "D10 runtime built-in allowed" "$out" "/compact"
+assert_absent "D10 a path is not a command" "$out" "/tmp"
+assert_absent "D10 vendored SKILL.md skipped" "$out" "upstream-only"
+assert_absent "D10 vendored skill's other files skipped" "$out" "upstream-ref"
+assert_eq "D10 one line per command per file" "$(printf '%s\n' "$out" | grep -c 'resolves to no')" "2"
 
 echo
 echo "check-drift: $PASS passed, $FAIL failed"

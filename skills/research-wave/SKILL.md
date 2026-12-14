@@ -17,7 +17,8 @@ errors.
 **Use this when the claims will be published, presented, or defended** —
 a vendor comparison, a competitive landscape, a technology evaluation, a
 due-diligence sweep. For a lookup nobody will contest, research it
-directly; this pipeline costs roughly five to eight agents per subject.
+directly; this pipeline costs at least three agents per subject (pass,
+fact-check, corrections), plus any cluster sub-agents the pass lead starts.
 
 **Reference files, handed to agents rather than read by you:**
 `references/method-rules.md` (all three agent types),
@@ -30,9 +31,9 @@ directly; this pipeline costs roughly five to eight agents per subject.
 
 You are the orchestrator. Your context is the binding constraint on the
 whole wave — not the agent count, not the token spend. Every agent reports
-to a **file** and returns **at most ~12 lines**; you read the returns and
-rule on them. Pull a full record into chat and the wave ends early with
-subjects unfinished.
+to a **file** and returns **at most ~12 lines** (15 for a pass lead, which
+reports more fields); you read the returns and rule on them. Pull a full
+record into chat and the wave ends early with subjects unfinished.
 
 Three rules hold for the entire run:
 

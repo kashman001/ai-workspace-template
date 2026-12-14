@@ -224,6 +224,11 @@ git -C "$ROOT" rev-parse --git-dir >/dev/null 2>&1 || { echo "error: $ROOT is no
 cd "$ROOT" || exit 3
 export TF_SESSION_LOOP=1
 export TF_SESSION_LOOP_PROJECT="$PROJECT"   # the turn-end hooks locate the work item through it
+# The silence kill is the one limit that ends a working session, so the child
+# is told it: the launcher states it in a hands-off successor's prompt. Only
+# when the watchdog runs and kills; an inherited value is cleared otherwise.
+if [ "$ALARM" -gt 0 ] && [ "$KILL_AFTER" -gt 0 ]; then export TF_SESSION_KILL_AFTER="$KILL_AFTER"
+else unset TF_SESSION_KILL_AFTER; fi
 rec_write true \
   '.chain = {supervisor: {pid: $pid, pid_start: $ps, started_at: $at},
              used: ((.chain // {}).used // 0), cap: $cap, closed: ((.chain // {}).closed // null),
@@ -236,7 +241,8 @@ rec_write true \
 # so the alarm never touches it except for the one kill-on-silence case. It
 # identifies the child from the record (session.pid a child of this
 # supervisor) and reads liveness from its transcript's mtime. Pages carry a
-# `page=` token: unidentified, silent, blocked (past STOP with nothing staged),
+# `page=` token: unidentified, silent (hands-off sessions only, as is the kill),
+# blocked (past STOP with nothing staged),
 # staged_alive (staged, still running two ticks later).
 ALARM_STOPF="$(mktemp "${TMPDIR:-/tmp}/session-loop.XXXXXX")"; rm -f "$ALARM_STOPF"
 mtime_of() { stat -f%m "$1" 2>/dev/null || stat -c%Y "$1" 2>/dev/null; }
@@ -256,7 +262,7 @@ child_past_stop() {   # asked about the child's own transcript, never this proce
   [ "$rc" -eq 2 ]
 }
 alarm=""
-alarm_start() {   # $1 = session number
+alarm_start() {   # $1 = session number, $2 = the mode the session runs in
   rm -f "$ALARM_STOPF"
   ( _int="$ALARM"; _staged_ticks=0
     while :; do
@@ -278,6 +284,11 @@ alarm_start() {   # $1 = session number
         notify "page=blocked seq=$1 — session #$1 is past its context budget with no successor staged"
       elif [ "${_probe#* }" -lt "$ALARM" ]; then
         _int="$ALARM"; logonly "session #$1 is still running (transcript written ${_probe#* }s ago)"
+      elif [ "$2" = interactive ]; then
+        # Silence pages and the kill are hands-off only: in interactive mode the
+        # human at the keyboard is the stall detector, and silence includes
+        # waiting for that human's answer.
+        _int="$ALARM"; logonly "session #$1 is interactive and silent for ${_probe#* }s (no page, no kill)"
       elif [ "$KILL_AFTER" -gt 0 ] && [ "${_probe#* }" -ge "$KILL_AFTER" ]; then
         notify "page=silent seq=$1 — session #$1 has written nothing for ${_probe#* }s (limit ${KILL_AFTER}s); ending it"
         kill "${_probe% *}" 2>/dev/null; exit 0
@@ -407,7 +418,7 @@ while :; do
   # handled at once (a foreground child defers the trap until it exits); the
   # driver sees the supervisor gone at its next poll and cleans up.
   driver=""; case "$CMD" in *scripts/vscode-chat-session.sh\ *) driver=1 ;; esac
-  [ "$ALARM" -gt 0 ] && [ -z "$driver" ] && alarm_start "$seq"
+  [ "$ALARM" -gt 0 ] && [ -z "$driver" ] && alarm_start "$seq" "$mode"
 
   if [ -n "$driver" ]; then eval "$CMD" & wait "$!"
   else eval "$CMD"; fi
@@ -482,7 +493,12 @@ while :; do
       elif [ "$mode" != interactive ] \
            && plan_sh frontier --json 2>/dev/null | jq -e 'length > 0 and all(.kind == "hitl")' >/dev/null 2>&1; then
         mode=interactive
-        rec_write true '.launch.mode = "interactive"' >/dev/null || say "warning: could not record the interactive mode"
+        # The staged prompt was written for a hands-off session: drop its
+        # silence-kill sentence (launch-next-session.sh), as an interactive
+        # session is never killed for silence. The command is printf %q text.
+        rec_write true '.launch.mode = "interactive"
+          | if .staged.command then .staged.command |= sub("\\\\ The\\\\ supervisor\\\\ ends\\\\ this\\\\ hands-off\\\\ session\\\\ if\\\\ its\\\\ transcript\\\\ is\\\\ silent\\\\ for\\\\ [0-9]+s\\."; "") else . end' >/dev/null \
+          || say "warning: could not record the interactive mode"
         say "plan $PLAN: every node on the frontier is hitl — session #$seq_after will be interactive"
       fi
     fi

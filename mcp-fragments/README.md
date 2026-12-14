@@ -6,8 +6,8 @@ See: docs/mcp-setup.md → "Core vs. fragments"; CONTEXT.md → "Tool & Context 
 
 # MCP Fragments — Opt-in Servers
 
-The default `.mcp.json` carries only the **core** server set (graphify).
-Everything else lives here as one fragment per server, loaded only when a
+The default `.mcp.json` carries the **core** server set, which is empty by
+design. Every server lives here as one fragment, loaded only when a
 session's task actually needs it. This keeps the standing tool surface —
 and therefore every session's context cost — minimal, in line with the
 CLI-first rule in `CONTEXT.md` → "Tool & Context Loading".
@@ -17,6 +17,7 @@ secrets — credentials come from the environment at launch).
 
 | Fragment | Server | Default alternative (no MCP needed) |
 |---|---|---|
+| `graphify.json` | `graphify-mcp` (code knowledge graph) | `graphify query` / `path` / `explain` CLI |
 | `youtube-transcript.json` | Workspace transcript server | `yt-dlp` via `scripts/mcp/youtube-transcript.sh` |
 
 Removed servers: GitHub MCP was dropped 2026-08-07 — the `gh` CLI (a required

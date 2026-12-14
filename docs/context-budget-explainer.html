@@ -145,7 +145,7 @@
   <div class="card bad">
     <h3>Rollover <small>the work continues</small></h3>
     <p>Triggered by WARN or STOP. The <strong>ending</strong> session does the hand-off itself, because only it still has the conversation. It moves conversation-only state to disk, prunes, replaces <code>next-session.md</code>, adds a ledger block, then starts or prepares the next session.</p>
-    <p>If you say no at WARN, <strong>write-ahead mode</strong> turns on: between WARN and STOP (about 30K tokens) the agent saves state at each natural pause, so the rollover at STOP loses almost nothing.</p>
+    <p>If you say no at WARN, <strong>write-ahead mode</strong> turns on: between WARN and STOP (about 40K tokens) the agent saves state at each natural pause, so the rollover at STOP loses almost nothing.</p>
     <p class="meta">skills/session-rollover/SKILL.md</p>
   </div>
   <div class="card info">
@@ -187,7 +187,7 @@
 <table>
   <thead><tr><th>Artifact</th><th>Written by</th><th>Read by</th><th>What it holds</th></tr></thead>
   <tbody>
-    <tr><td><code>next-session.md</code> (launcher)</td><td>The ending session; replaced each time</td><td>The next session, first thing</td><td>START HERE, first actions, any open question copied word for word. The launcher's checks require it to be rewritten.</td></tr>
+    <tr><td><code>next-session.md</code> (launcher)</td><td>The ending session; replaced each time</td><td>The next session, first thing</td><td>The START HERE block (objective and next actions) and any open question, copied word for word. The launcher's checks require it to be rewritten.</td></tr>
     <tr><td><code>handoff.md</code> (ledger)</td><td>The ending session; new block on top</td><td>The next session (top block)</td><td>What happened in each numbered session. Must have a numbered # Session Handoff heading.</td></tr>
     <tr><td><code>handoff-archive.md</code></td><td>Moved there from handoff.md</td><td>Only when you need history</td><td>Older ledger blocks, kept out of the next session's context.</td></tr>
     <tr><td><code>decisions.md</code></td><td>Rollover's reflect step, write-ahead mode</td><td>Later sessions, ADR promotion</td><td>Why choices were made and which options were rejected.</td></tr>

@@ -27,11 +27,11 @@ single-repo workspace, else `repos/<name>/`).
 
 ## Steps
 
-**Measured checkpoint (mandatory, after each step below and between repos):** run
-`scripts/context-budget.sh record --label "onboard-repo: <repo> step <n> done"` and act on
-the exit code: `1` (WARN) — finish the current step's bookkeeping, then run
-`skills/session-rollover/SKILL.md`; `2` (STOP) — flush state and hand off immediately.
-Never start onboarding another repo in WARN/STOP state.
+**Measured checkpoint (once per repo, after step 8):** run
+`scripts/context-budget.sh record --label "onboard-repo: <repo> done"` — the ledger label,
+and the only budget signal in a runtime where no hook has spoken — and act on the exit
+code: `1` (WARN) — run `skills/session-rollover/SKILL.md` before the next repo; `2` (STOP)
+— flush state and hand off immediately. Start the next repo only from an OK record.
 
 Do these in order, concisely (reference artifacts by path — don't duplicate code):
 
@@ -39,6 +39,11 @@ Do these in order, concisely (reference artifacts by path — don't duplicate co
    `docs/repos-registry.md` and fill the new entry's placeholders (Host/Clone URL/Auth
    method/Language-stack/Build-test-run/etc.). For a local repo use `Host: local`, `Clone
    URL: n/a`.
+   For **Secret scan**, look without changing anything: a scanner in the repo's
+   hooks (`.pre-commit-config.yaml`, `.husky/`, its `core.hooksPath`) or CI
+   (gitleaks, trufflehog, GitHub secret scanning). Code at the workspace root
+   has the workspace hook. Record what you found, or `none found`; never install
+   a hook in the product repo.
    *Done when:* the entry has no `<…>` placeholders left, and its Location exists on disk. In a multi-repo workspace
    it is not the workspace root (`.`): `onboard-repo.sh` falls back to `.` when the repo is missing, so clone it first. The Location is a git repo (`git -C <path> rev-parse` succeeds), not an empty directory.
 2. **Verify host auth.** Confirm access to the repo's host per `docs/runbooks/authentication.md`
@@ -70,8 +75,10 @@ Do these in order, concisely (reference artifacts by path — don't duplicate co
 8. **Flag for human review.** `design.md` and `api.md` are *your reading* of the code, not
    mechanically extracted — tell the user to review the three docs in the commit/PR diff
    before trusting them.
-   *Done when:* your final message names the three docs, says graphify is live or fallback, and asks the user to
-   review `design.md` and `api.md` before trusting them.
+   If the registry says `Secret scan: none found`, say so and suggest gitleaks
+   (`docs/runbooks/dependencies.md`); adding it is the repo owner's call.
+   *Done when:* your final message names the three docs, says graphify is live or fallback, asks the user to
+   review `design.md` and `api.md` before trusting them, and reports a `none found` secret scan.
 
 To refresh later: `scripts/onboard-repo.sh <repo-name> --refresh` (re-stamps provenance +
 runs `graphify update .`), then re-derive any docs whose content has drifted.

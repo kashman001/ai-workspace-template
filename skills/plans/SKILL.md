@@ -88,8 +88,7 @@ with `plan.sh check` silent.
    will rewrite (its launcher, its ledger) right before writing, not at the
    start of the session.
 
-Done when `check` is silent, `frontier` names the first ready node, and the
-board and the launcher's Position block agree with `status`.
+Done when the "Verification" section's Create line holds.
 
 ## Run a reconcile node
 
@@ -128,8 +127,7 @@ tier, never in a subagent.
 ## Create a plan before a spec exists
 
 For an effort that starts with an open decision (the wayfinder shape) and
-should run to delivery on one board. Ran end to end in
-`jev-integration/plans/01-gated-integration` (decisions.md, L48 verdict).
+should run to delivery on one board.
 
 1. **Wave 1:** one `work` node that drafts the decision as a Tier-2 note
    (options, a recommendation), then the wave's reconcile node.

@@ -11,10 +11,10 @@
 #          process). The prompt wording is load-bearing and lives ONLY here.
 # Usage:   launch-next-session.sh <project>
 #            [--runtime claude|codex|gemini|opencode|copilot|copilot-cli|copilot-vscode]
-#            [--emit [<abs-path>] [--loop-mode interactive|handsoff] [--loop-reason <text>]]
+#            [--emit [--loop-mode interactive|handsoff] [--loop-reason <text>]]
 #            [--clear] [--check] [--dry-run] [--skip-freshness]
 #          --emit:  stage the successor's command for a supervisor (write the
-#                   record's `staged`, spawn nothing).
+#                   record's `staged`, spawn nothing). Takes no path argument.
 #          --clear: in-place relaunch (TADR-0009, claude-only) — the successor is
 #                   THIS process after /clear; the prompt travels in
 #                   launch.pending.prompt.
@@ -29,7 +29,8 @@
 #          order they are checked: schema_mismatch, chain_closed,
 #          runtime_path_unsupported, supervised_stage_only, no_supervisor,
 #          owner_live, not_owner, worktree_unsynced, launcher_stale,
-#          launcher_unchanged, ledger_shape, ledger_seq_mismatch.
+#          launcher_unchanged, ledger_shape, ledger_seq_mismatch,
+#          launcher_shape.
 # The record is the only thing written. --emit leaves the successor's command
 # in `staged` (and prints it as `cmd: …`); the supervisor consumes it, the
 # turn-end self-kill (scripts/hooks/context-budget-hook-lib.sh) and the
@@ -395,6 +396,10 @@ if [ "$BY" = "session" ]; then
   [ -n "$TOP_N" ] || refuse ledger_shape "file=$HF — the top heading carries no session number"
   [ "$TOP_N" = "$SEEN_SEQ" ] || refuse ledger_seq_mismatch "ledger=$TOP_N seq=$SEEN_SEQ file=$HF — the top block must be this session's (#$SEEN_SEQ)"
 fi
+# The bootstrap prompt below sends the successor to START HERE, so the
+# launcher must carry that heading (create-work-item scaffold).
+grep -q -E '^#{1,6}[[:space:]].*START HERE' "$LAUNCHER" \
+  || refuse launcher_shape "file=$LAUNCHER — no START HERE heading; the successor's prompt says to continue from it, so add one (e.g. '## >>> START HERE <<< — First actions')"
 
 # ---- the successor's number and command ------------------------------------
 if [ "$SEEN_SEQ" = null ]; then
@@ -405,8 +410,18 @@ if [ "$SEEN_SEQ" = null ]; then
 else
   LAST_SEQ="$SEEN_SEQ"; SEQ=$((SEEN_SEQ + 1))
 fi
-# The canonical bootstrap prompt (TADR-0003: wording is load-bearing, verbatim).
-PROMPT="Work item $PROJECT - rollover session #$SEQ. Read \`work/$PROJECT/next-session.md\` and continue from **First actions**."
+# The canonical bootstrap prompt (TADR-0003 as amended: wording is load-bearing,
+# verbatim). START HERE is the heading every launcher carries (create-work-item).
+PROMPT="Work item $PROJECT - rollover session #$SEQ. Read \`work/$PROJECT/next-session.md\` and continue from **>>> START HERE <<<**."
+# A supervisor that kills silent hands-off sessions exports its limit
+# (session-loop.sh); a hands-off successor is told it, an interactive one is
+# never killed for silence and is told nothing. The copilot-vscode driver has no
+# watchdog (session-loop.sh), so it is told nothing either.
+case "${TF_SESSION_KILL_AFTER:-}" in
+  ''|0|*[!0-9]*) ;;
+  *) [ -n "$EMIT" ] && [ "$LOOP_MODE" = handsoff ] && [ "$RUNTIME" != copilot-vscode ] \
+       && PROMPT="$PROMPT The supervisor ends this hands-off session if its transcript is silent for ${TF_SESSION_KILL_AFTER}s." ;;
+esac
 # The env pair leads the command: how an attached successor finds its number.
 CMD=("TF_SESSION_PROJECT=$PROJECT" "TF_SESSION_SEQ=$SEQ")
 case "$RUNTIME" in

@@ -45,7 +45,7 @@ the HTML with [`scripts/build-guide-html.sh`](scripts/build-guide-html.sh), whic
 [`CONTEXT.md`](CONTEXT.md)
 
 **Not an engineer?** Status, decisions, and how to contribute — with the
-only six terms you need — live in
+few terms you need — live in
 [`docs/for-non-engineers.md`](docs/for-non-engineers.md).
 
 **Improving the template itself?** Review findings and their status live in the

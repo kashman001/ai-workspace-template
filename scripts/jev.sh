@@ -6,9 +6,10 @@
 #          ({key, value, confidence}) on stdout. Questions pass through as
 #          given (Choice, Score, Noul); the value is the typed answer. The
 #          only code in the workspace that knows the endpoint or the key.
-#          Key order: JEV_API_KEY (offline test / hosts with no keychain),
-#          macOS `security`, Linux `secret-tool`; JEV_DISABLED=1 skips all
-#          of it and takes the no-key branch. Endpoint: JEV_ENDPOINT
+#          Key order: JEV_API_KEY (offline test / hosts with no store), then
+#          the OS secret store entry `jev-api-key` read through
+#          scripts/secret.sh (macOS, Linux, Windows); JEV_DISABLED=1 skips
+#          all of it and takes the no-key branch. Endpoint: JEV_ENDPOINT
 #          (stub in tests). Exit: 0 answered; 2 usage or a published limit
 #          broken (refused before any request); 3 no key (one stderr line,
 #          empty stdout); 4 non-200 (status + body head on stderr).
@@ -99,16 +100,17 @@ EXAMPLES  one runnable command per type, then the line it prints
   {"key": "wants_human", "value": 0.99, "confidence": null}
 
 KEY
-  JEV_API_KEY if set, else the OS keychain entry `jev-api-key` (macOS
-  `security`, Linux `secret-tool`). The script never writes the key to
+  JEV_API_KEY if set, else the OS secret store entry `jev-api-key`, read
+  through scripts/secret.sh (macOS Keychain, Linux Secret Service, Windows
+  Credential Manager). The script never writes the key to
   stdout, stderr, argv, or a file. Setup: docs/service-access.md ->
   "Jev (TypeSafe)".
 
 ENVIRONMENT
-  JEV_API_KEY    the key; takes precedence over the keychain
+  JEV_API_KEY    the key; takes precedence over the secret store
   JEV_ENDPOINT   override the endpoint (tests); default: the live URL
   JEV_DISABLED   set to 1 to behave as if no key were present (exit 3,
-                 keychain not read); keeps a corpus local on a keyed machine
+                 secret store not read); keeps a corpus local on a keyed machine
 
 LIMITS  checked here; a request that breaks one is refused, nothing is sent
   more than 255 options in one choice
@@ -148,14 +150,12 @@ key_source=""
 
 if [ -n "$key" ]; then
   key_source="env"
-elif command -v security >/dev/null 2>&1; then
-  key="$(security find-generic-password -s jev-api-key -w 2>/dev/null)" || key=""
-  [ -n "$key" ] && key_source="keychain"
-fi
-
-if [ -z "$key" ] && command -v secret-tool >/dev/null 2>&1; then
-  key="$(secret-tool lookup service jev-api-key 2>/dev/null)" || key=""
-  [ -n "$key" ] && key_source="keychain"
+else
+  # secret.sh reads an item it did not store verbatim, so an existing
+  # `jev-api-key` entry works as is. Any failure (no entry, no store) is the
+  # no-key branch below; secret.sh's own message is not needed for that.
+  key="$(bash "$(dirname "${BASH_SOURCE[0]}")/secret.sh" get jev-api-key 2>/dev/null)" || key=""
+  [ -n "$key" ] && key_source="secret store"
 fi
 
 if [ "$check_mode" = 1 ]; then
@@ -163,13 +163,13 @@ if [ "$check_mode" = 1 ]; then
     echo "jev: key present ($key_source)"
     exit 0
   else
-    echo "jev: no API key — set JEV_API_KEY or add the keychain entry 'jev-api-key' (docs/service-access.md)" >&2
+    echo "jev: no API key — set JEV_API_KEY or add the secret store entry 'jev-api-key' (docs/service-access.md)" >&2
     exit 3
   fi
 fi
 
 if [ -z "$key" ]; then
-  echo "jev: no API key — set JEV_API_KEY or add the keychain entry 'jev-api-key' (docs/service-access.md)" >&2
+  echo "jev: no API key — set JEV_API_KEY or add the secret store entry 'jev-api-key' (docs/service-access.md)" >&2
   exit 3
 fi
 

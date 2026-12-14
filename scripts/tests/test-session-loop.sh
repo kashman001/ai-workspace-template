@@ -19,7 +19,7 @@ cp "$SRC_ROOT/scripts/session-loop.sh" "$SRC_ROOT/scripts/launch-next-session.sh
 cp "$SRC_ROOT/scripts/lib/session-lib.sh" "$MAIN/scripts/lib/"
 chmod +x "$MAIN/scripts/"*.sh
 printf 'ROLLOVER_RELAUNCH=manual\nROLLOVER_RUNTIME=claude\n' > "$MAIN/context-budget.env"
-echo "# launcher" > "$MAIN/work/testproj/next-session.md"
+echo "# launcher START HERE" > "$MAIN/work/testproj/next-session.md"
 echo "# testproj" > "$MAIN/work/testproj/README.md"
 # The live-session ignores the real workspace carries: a stub doing `git add -A`
 # must not commit the record or the supervisor's files, or every session would
@@ -70,6 +70,7 @@ set -u
 W="$STUB_MAIN/work/testproj"; REC="$W/session-state.json"; me="${TF_SESSION_SEQ:?}"
 printf 'project=%s loop=%s loopproj=%s\n' "${TF_SESSION_PROJECT:-}" "${TF_SESSION_LOOP:-}" "${TF_SESSION_LOOP_PROJECT:-}" > "$STUB_DIR/env-$me"
 printf '%s\n' "${CONTEXT_DUMB_ZONE_TOKENS:-}" > "$STUB_DIR/env-dumb-$me"
+printf "%s" "${TF_SESSION_KILL_AFTER:-}" > "$STUB_DIR/env-kill-$me"
 cp "$REC" "$STUB_DIR/seen-$me.json"
 now() { date -u +%FT%TZ; }
 edit() { session_record_update "$REC" true "$@" || { echo "stub: record edit failed" >&2; exit 9; }; }
@@ -99,7 +100,7 @@ bump() {  # $1 = delta, $2 = disposition, $3 = staged.by ("" = nothing staged)
 case "${STUB_BEHAVIOUR:-quit}" in
   stage|stage-commit|stage-bookkeeping|stage-plan|stage-edit|stage-inbox-add|stage-inbox-close)
     register
-    printf '# launcher (session %s, %s)\n' "$me" "$RANDOM$RANDOM" > "$W/next-session.md"
+    printf '# launcher START HERE (session %s, %s)\n' "$me" "$RANDOM$RANDOM" > "$W/next-session.md"
     # stage-plan keeps the launcher's position markers: what the supervisor's `plan.sh sync` writes between
     [ "$STUB_BEHAVIOUR" = stage-plan ] && printf '\n<!-- plan:begin position -->\n<!-- plan:end position -->\n' >> "$W/next-session.md"
     printf '# Session Handoff — session %s\n' "$me" > "$W/handoff.md"
@@ -156,7 +157,7 @@ seed() {   # $1 = staged.by (default sid-7), $2 = launch.mode (default handsoff)
 reset() {
   rm -f "$LOOPF" "$W/.next-command" "$W/.session-loop.log" "$W/context-budget.env" "$W/handoff.md" "$W/.interactive" \
         "$TMP"/env-* "$TMP"/seen-* "$TMP"/launcher-* "$TMP"/transcript-*
-  echo "# launcher" > "$W/next-session.md"
+  echo "# launcher START HERE" > "$W/next-session.md"
   git -C "$MAIN" checkout -q -- . 2>/dev/null; git -C "$MAIN" clean -qfd 2>/dev/null
   seed; : > "$NOTED"
   export STUB_BEHAVIOUR=quit; unset STUB_SLEEP STUB_TOKENS
@@ -439,7 +440,7 @@ mkplan() {   # $1 plan status; $2 $3 $4 status of 01-work / 02-ask / 03-reconcil
   mknode 01-work "$2" work '[]'
   mknode 02-ask "$3" hitl '[]' "${5:-}"
   mknode 03-reconcile "$4" reconcile '[01-work, 02-ask]'
-  printf '# launcher\n\n<!-- plan:begin position -->\n<!-- plan:end position -->\n' > "$W/next-session.md"
+  printf '# launcher START HERE\n\n<!-- plan:begin position -->\n<!-- plan:end position -->\n' > "$W/next-session.md"
 }
 
 echo "P1: chain.plan — the loop knows its plan, or knows it has none"
@@ -522,6 +523,17 @@ assert_eq "P4c: the record says interactive"              "$(rec '.launch.mode')
 [ -f "$TMP/env-9" ] && bad "P4d: session 9 ran without the pause" || ok "P4d: session 9 waited at the pause"
 assert_eq "P4e: leaving at the pause is not a close"      "$(rec '.chain.closed')" "null"
 assert_contains "P4f: sync rendered the board between children" "$(cat "$W/plans/01-demo/plan.md")" "| 1 | 02-ask | hitl |"
+reset; mkplan open done todo todo; export STUB_BEHAVIOUR=stage-plan
+SESSION_LOOP_ALARM=900 SESSION_LOOP_KILL_AFTER=14400 run --max-sessions 3
+assert_eq "P4i: with a silence limit, still interactive"  "$(rec '.launch.mode')" "interactive"
+case "$(rec '.staged.command')" in
+  *silent*) bad "P4j: the interactive successor's prompt still names the silence kill" ;;
+  *'START\ HERE'*) ok "P4j: the silence-kill sentence is dropped, the prompt kept" ;;
+  *) bad "P4j: the staged prompt was damaged: $(rec '.staged.command')" ;;
+esac
+reset; mkplan open todo todo todo; export STUB_BEHAVIOUR=stage-plan
+SESSION_LOOP_ALARM=900 SESSION_LOOP_KILL_AFTER=14400 run --max-sessions 1
+assert_contains "P4k: a hands-off successor keeps the sentence" "$(rec '.staged.command')" "silent\\ for\\ 14400s."
 reset; mkplan open todo todo todo; export STUB_BEHAVIOUR=stage-plan
 run --max-sessions 2
 assert_eq "P4g: a work node on the frontier keeps hands-off" "$(verdicts)" "staged seq=8 staged seq=9 cap seq=10"
@@ -569,6 +581,23 @@ SESSION_LOOP_ALARM=1 SESSION_LOOP_KILL_AFTER=0 \
   "$SL" testproj --max-sessions 1 --min-lifetime 0 --stall-limit 0 >"$TMP/out" 2>&1 </dev/null
 assert_eq "A3c: a child that staged nothing never pages staged_alive (the consumed staged block is not re-read stale)" \
   "$(grep -c 'page=staged_alive' "$NOTED" | tr -d ' ')" "0"
+echo "A5: interactive mode — silence neither pages nor kills (the human at the keyboard is the stall detector)"
+reset; seed sid-7 interactive; export STUB_BEHAVIOUR=sleep STUB_SLEEP=5
+SESSION_LOOP_ALARM=1 SESSION_LOOP_ALARM_MAX=1 SESSION_LOOP_KILL_AFTER=1 \
+  "$SL" testproj --max-sessions 1 --min-lifetime 0 --stall-limit 0 >"$TMP/out" 2>&1 </dev/null; RC=$?; OUT="$(cat "$TMP/out")"
+assert_eq "A5a: an interactive child silent past the limit runs to its own end" "$(verdicts)" "quit_plain seq=8"
+assert_eq "A5b: and draws no silent page" "$(grep -c 'page=silent' "$NOTED" | tr -d ' ')" "0"
+
+echo "A6: the silence limit is exported to the child (TF_SESSION_KILL_AFTER) only when the watchdog can kill"
+reset; export STUB_BEHAVIOUR=quit
+SESSION_LOOP_ALARM=900 SESSION_LOOP_KILL_AFTER=14400 \
+  "$SL" testproj --max-sessions 1 --min-lifetime 0 --stall-limit 0 >"$TMP/out" 2>&1 </dev/null
+assert_eq "A6a: the child sees the limit" "$(cat "$TMP/env-kill-8" 2>/dev/null)" "14400"
+reset; export STUB_BEHAVIOUR=quit
+TF_SESSION_KILL_AFTER=99 SESSION_LOOP_ALARM=900 SESSION_LOOP_KILL_AFTER=0 \
+  "$SL" testproj --max-sessions 1 --min-lifetime 0 --stall-limit 0 >"$TMP/out" 2>&1 </dev/null
+assert_eq "A6b: no kill configured, no limit exported (an inherited value is cleared)" "$(cat "$TMP/env-kill-8" 2>/dev/null)" ""
+
 reset; export STUB_BEHAVIOUR=sleep STUB_SLEEP=1
 t0="$(date +%s)"
 out="$(SESSION_LOOP_ALARM=20 "$SL" testproj --max-sessions 1 --min-lifetime 0 --stall-limit 0 2>&1 </dev/null)"

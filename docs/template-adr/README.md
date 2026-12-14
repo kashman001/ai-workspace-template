@@ -36,3 +36,5 @@ title the record `TADR-NNNN`.
 - [TADR-0014: Keep the project glossary in a root `GLOSSARY.md`, not in `CONTEXT.md`](0014-glossary-in-its-own-file.md) — accepted 2026-10-09
 - [TADR-0015: Write human-facing HTML pages as content on a shared kit (`docs/kit/`)](0015-html-kit-for-human-facing-pages.md) — accepted 2026-10-18
 - [TADR-0016: Set the shared context thresholds at WARN 160K / STOP 200K, bounded by the lowest auto-compact trigger](0016-context-thresholds-160k-200k.md) — accepted 2026-12-06
+- [TADR-0017: Judge a rule trim against every runtime; move a rule to an adapter before cutting it](0017-vendor-neutral-rule-trims.md) — accepted 2026-12-13
+- [TADR-0017: Keep personal secrets in the OS secret store, behind one wrapper (`scripts/secret.sh`)](0017-local-os-secret-store.md) — accepted 2026-12-12

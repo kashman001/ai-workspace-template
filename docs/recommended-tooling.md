@@ -26,6 +26,9 @@ manifest — they exit 1 while anything below is missing:
 | `git` | Clone, symlinks, registry — nothing works without it |
 | `gh`, authenticated | The workspace's only GitHub path (auth, PRs, API) |
 | `jq` | `scripts/context-budget.sh` — every session start/record runs it |
+| `ps` answering `-o lstart= -p` | Session-record lock and session ownership read a process's start time (`procps` on Linux) |
+| `gitleaks` | Secret scan of staged changes in `scripts/git-hooks/pre-commit` — blocks commits that carry a secret |
+| `core.hooksPath=scripts/git-hooks` | Enables that pre-commit secret scan; `scripts/setup.sh` sets it |
 | context-budget hook wiring | The in-band WARN/STOP push (`docs/context-budget.md`); ships committed in `.claude/settings.json` for Claude Code |
 
 Teams add their own non-negotiables the same way: a `req` line per binary, a
@@ -413,8 +416,9 @@ graphify explain "SessionStore"
 
 **Query it from an MCP-capable agent (optional):** the package ships a
 `graphify-mcp` stdio server that exposes the graph as MCP tools. This template
-pre-wires it in `.mcp.json.example` and `.vscode/mcp.json.example` (see
-`docs/mcp-setup.md`); the `onboard-repo` workflow copies `.mcp.json` for you.
+ships it as the opt-in fragment `mcp-fragments/graphify.json`, loaded per
+session or merged into `.mcp.json` for a durable opt-in (see
+`docs/mcp-setup.md`); the core `.mcp.json.example` wires no server.
 For a multi-repo workspace, point the server at a specific graph via
 `"args": ["repos/<name>/graphify-out/graph.json"]`. The Gemini/OpenCode hooks
 remain the query path for those runtimes.

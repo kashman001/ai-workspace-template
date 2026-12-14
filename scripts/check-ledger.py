@@ -6,7 +6,7 @@ Purpose: Validate the shape of every work-item ledger (work/<project>/handoff.md
          inside the purpose comment, newest-first ordering, no duplicate
          blocks, archive continuity.
          Exits non-zero on any failure.
-See: docs/work-directory-conventions.md → "handoff.md — the ledger"
+See: docs/work-directory-conventions.md → "Ledger (`handoff.md`)"
 
 The ledger is the provenance record this workspace runs on, and nothing gated
 its shape: rollover tooling appends to it unattended, and in one instance two

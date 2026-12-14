@@ -1,16 +1,8 @@
 // Template for VS Code MCP config. Copy to .vscode/mcp.json (gitignored).
-// Core server set only (graphify) — lean by design. Task-specific servers
-// (youtube-transcript) live in mcp-fragments/; copy an entry in here
-// (VS Code uses "servers", fragments use "mcpServers" — same server shape)
-// when you need it. See docs/mcp-setup.md.
+// The core server set is empty by design (CLI-first: graphify and gh are CLIs
+// on PATH). Task-specific servers (graphify-mcp, youtube-transcript) live in
+// mcp-fragments/; copy an entry in here (VS Code uses "servers", fragments use
+// "mcpServers" — same server shape) when you need it. See docs/mcp-setup.md.
 {
-  "servers": {
-    // graphify serves graphify-out/graph.json over stdio. Multi-repo: point
-    // args at a specific graph, e.g. ["repos/<name>/graphify-out/graph.json"].
-    "graphify": {
-      "type": "stdio",
-      "command": "graphify-mcp",
-      "args": []
-    }
-  }
+  "servers": {}
 }

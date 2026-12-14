@@ -10,6 +10,23 @@
 #            4. docs/ entries not linked from docs/README.md
 #            5. vendored skills / references/ files (any upstream) pinned to an
 #               upstream commit older than VENDORED_MAX_AGE_DAYS (WARN)
+#            6. .claude/commands/ wrappers that restate their skill's steps
+#               instead of pointing at it (a list, a Phase/step sequence, a
+#               "Hard rules" copy, an arrowed flow, or a body over
+#               WRAPPER_MAX_LINES)
+#            7. a copied figure that disagrees with its canonical home: a
+#               `WARN`/`STOP` threshold written as NNNK vs context-budget.env,
+#               a "session floor" figure vs docs/context-budget.md
+#            8. backticked `/name` commands that resolve to no
+#               .claude/commands/ wrapper and no skills/ directory
+#               (SLASH_ALLOW lists runtime built-ins)
+#          Classes 7–8 skip ADRs (history) and vendored files (upstream text;
+#          fix those by workspace.patch or upstream report).
+#          Considered and left out: counts in prose ("eight skills") — each
+#          count names its own subject, so a check would need a hand-kept
+#          rule per claim, a list that drifts itself; bare skill names in
+#          prose ("the **x** skill") — today's only real misses are in
+#          vendored files, the rest are external plugin skills.
 #          DRIFT_ROOT overrides the workspace root, DRIFT_TODAY (YYYY-MM-DD)
 #          the date (tests).
 # See: docs/workspace-structure.md → "scripts/ — Bootstrap and Utility Scripts"
@@ -31,6 +48,14 @@ CONTEXT_MAX_BYTES=16000
 # provenance comments) get a refresh warning.
 VENDORED_MAX_AGE_DAYS=60
 TODAY="${DRIFT_TODAY:-$(date +%F)}"
+
+# A .claude/commands/ wrapper is a pointer to its skill: the $ARGUMENTS line
+# plus at most three lines of pointer and boundary rule (argument routing, a
+# Claude-Code-only step). Copies of a skill's steps drift (F20, F21); only
+# Claude Code reads the wrappers, so the skill is the source every runtime
+# shares, and workspace wiring for a vendored skill goes in its provenance
+# comment.
+WRAPPER_MAX_LINES=4
 
 # Paths that look dead but aren't — one per line, `path  # reason`. Prefix match.
 ALLOW='
@@ -105,5 +130,78 @@ if [ -n "$pinned" ]; then
   [[ "$pinned" < "$vcut" ]] &&
     warn "vendored skills pinned to an upstream commit from $pinned (${oldest#* }), over $VENDORED_MAX_AGE_DAYS days old — refresh: scripts/sync-vendored-skills.sh (see skills/vendored-skills.md)"
 fi
+
+# 6. Wrappers restating their skill (non-blank body lines after the frontmatter).
+for f in $(git ls-files '.claude/commands/*.md'); do
+  body=$(awk 'NR==1 && /^---$/ {fm=1; next} fm && /^---$/ {fm=0; next} !fm && NF' "$f")
+  why=""
+  grep -q -E '^[[:space:]]*([-*]|[0-9]+\.)[[:space:]]' <<< "$body" && why="a list"
+  grep -q -E 'Phase [0-9]|(steps|phases|loop) in order|Hard rules' <<< "$body" && why="${why:+$why, }a step sequence"
+  grep -q -E '→.*→' <<< "$body" && why="${why:+$why, }an arrowed flow"
+  n=$(grep -c . <<< "$body")
+  [ "$n" -gt "$WRAPPER_MAX_LINES" ] && why="${why:+$why, }$n lines (max $WRAPPER_MAX_LINES)"
+  [ -n "$why" ] && drift "$f restates its skill ($why) — make it a pointer to the skill plus boundary rules only"
+done
+
+# Workspace-owned tracked .md files for classes 7–8: class 1's skips, plus ADRs
+# (history) and vendored files (upstream text; a local fix is a
+# workspace.patch, an upstream report the better one).
+vendored() {   # vendored <file>: it, or the SKILL.md of its skill, has a provenance comment
+  local d
+  grep -q 'Vendored from github.com/' "$1" && return 0
+  case "$1" in skills/*/*) d="${1#skills/}"; d="skills/${d%%/*}/SKILL.md"
+    [ -f "$d" ] && grep -q 'Vendored from github.com/' "$d" && return 0 ;; esac
+  return 1
+}
+owned=$(git ls-files '*.md' |
+  grep -v -E '^(work/|docs/archive/|docs/superpowers/|docs/adr/|docs/template-adr/)' |
+  while read -r f; do vendored "$f" || echo "$f"; done)
+
+# 7. Copied figures that disagree with their canonical home: a `WARN`/`STOP`
+#    threshold written as NNNK vs context-budget.env, and a "session floor"
+#    figure vs the one docs/context-budget.md states.
+envk() { sed -n -E "s/^$1=([0-9]+)000\$/\1/p" context-budget.env 2>/dev/null; }
+warnk=$(envk CONTEXT_DUMB_ZONE_WARN_TOKENS); stopk=$(envk CONTEXT_DUMB_ZONE_TOKENS)
+floork=$(grep -o -E '\*\*Session floor — about [0-9]+K' docs/context-budget.md 2>/dev/null | grep -o -E '[0-9]+')
+figs=$(while read -r f; do
+  [ -n "$f" ] || continue
+  if [ -n "$warnk" ] && [ -n "$stopk" ]; then
+    grep -n -o -E '(WARN|STOP) (at |\(≥|\(|≥ ?)?~?[0-9]{2,4}K' "$f" |
+    while IFS=: read -r ln m; do
+      k=$(grep -o -E '[0-9]+K$' <<< "$m"); k="${k%K}"
+      case "$m" in (*WARN*) want="$warnk" w=WARN ;; (*) want="$stopk" w=STOP ;; esac
+      [ "$k" = "$want" ] || echo "DRIFT $f:$ln: $w ${k}K, but context-budget.env sets ${want}K — point at the env file, or match it"
+    done
+  fi
+  if [ -n "$floork" ] && [ "$f" != docs/context-budget.md ]; then
+    grep -n -o -i -E 'session floor[^0-9.]{0,30}~?[0-9]+K' "$f" |
+    while IFS=: read -r ln m; do
+      k=$(grep -o -E '[0-9]+K$' <<< "$m"); k="${k%K}"
+      [ "$k" = "$floork" ] || echo "DRIFT $f:$ln: session floor ${k}K, but docs/context-budget.md → \"Session floor\" says ${floork}K — point there instead of copying the figure"
+    done
+  fi
+done <<< "$owned")
+[ -n "$figs" ] && { echo "$figs"; fail=1; }
+
+# 8. Backticked `/name` commands that resolve to neither a .claude/commands/
+#    wrapper nor a skills/ directory. SLASH_ALLOW names commands that exist
+#    outside this workspace — names, then `# reason`, one group per line.
+SLASH_ALLOW='
+clear compact context exit   # runtime built-ins (Claude Code, Codex, Gemini)
+loop plugin reload-plugins statusline  # Claude Code built-ins
+graphify                     # graphify'"'"'s own Claude Code skill, installed per user
+build review ship test       # addyosmani upstream commands, named as such in skills/vendored-skills.md
+tmp var                      # filesystem paths, not commands
+'
+slash_allowed() { sed 's/#.*//' <<< "$SLASH_ALLOW" | tr -s ' ' '\n' | grep -qx "$1"; }
+cmds=$(while read -r f; do
+  [ -n "$f" ] || continue
+  grep -o -E '`/[a-z][a-z0-9-]*( [^`]*)?`' "$f" | sed -E 's/^`\///; s/[ `].*$//' | sort -u |
+  while read -r n; do
+    [ -f ".claude/commands/$n.md" ] || [ -d "skills/$n" ] || slash_allowed "$n" && continue
+    echo "DRIFT $f: /$n resolves to no .claude/commands/$n.md and no skills/$n/ — fix the name, or add a runtime built-in to SLASH_ALLOW"
+  done
+done <<< "$owned")
+[ -n "$cmds" ] && { echo "$cmds"; fail=1; }
 
 exit "$fail"

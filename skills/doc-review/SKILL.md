@@ -2,64 +2,76 @@
 name: doc-review
 description: >-
   Multi-perspective review of a technical document: audience gate first, six
-  independent reviewer subagents, findings synthesized into prioritized
-  recommendations.
+  reviewer lenses each run blind in a fresh context, findings synthesized into
+  prioritized recommendations.
 disable-model-invocation: true
 ---
 
 # doc-review — Documentation Review Orchestrator
 
 Orchestrate a multi-perspective review of a technical document: run several
-specialist reviewers as subagents, then synthesize their findings into one
-prioritized set of recommendations.
+specialist reviewers, then synthesize their findings into one prioritized set
+of recommendations.
 
 **Document under review:** the path given as the argument, or content the user
 pastes. If neither is given, ask for it before anything else.
-
-If your runtime cannot dispatch parallel subagents, run each reviewer
-sequentially in an isolated context — reviewers must never see each other's
-findings.
 
 ---
 
 ## PHASE 0 — Gate: establish audience before reviewing anything
 
-**Do not read the document for review purposes and do not dispatch any subagent
-until the user has answered the questions below.** You may skim the document
-only to make your questions concrete.
+Review only against an audience model the user has confirmed. Read the document
+first just far enough to fill in what it states about these points:
 
-Ask the user, in one message, as a short numbered list:
+1. **Audience segments** — each reader group, its role and technical depth
+   ("platform engineers authoring Rego policies", not "engineers").
+2. **Job to be done, per segment** — the decision or task reading unblocks.
+3. **Reading context** — start to finish, skim for one answer, follow along
+   with a terminal open, or forward to someone else.
+4. **Prior knowledge and vocabulary** — what is assumed known; which terms are
+   house jargon.
+5. **Document intent** — tutorial, how-to, reference, or explanation. "All of
+   them" is likely the root problem: ask the user to pick a primary.
+6. **Constraints and success criteria** — length, venue, style guide, and how
+   the user will know the document worked.
 
-1. **Audience segments** — who will read this? Name each segment, their role,
-   and their technical depth. Push them to be specific: "engineers" is not a
-   segment; "platform engineers authoring Rego policies, 2+ years cloud IAM" is.
-2. **Job to be done, per segment** — what is each segment trying to accomplish
-   *after* reading? What decision or task does this unblock?
-3. **Reading context** — will they read it start to finish, skim to find one
-   answer, follow it step by step with a terminal open, or forward it to
-   someone else?
-4. **Prior knowledge and vocabulary** — what can be assumed as already known?
-   What terms are house jargon that won't land outside the team?
-5. **Document intent** — is this meant to be a tutorial, a how-to guide,
-   reference material, or conceptual explanation? (If the answer is "all of
-   them," flag that as the likely root problem and ask the user to pick a
-   primary.)
-6. **Constraints** — length ceiling, publishing venue, house style guide,
-   whether the doc must survive being read without the author present to
-   explain it.
-7. **Success criteria** — how would the user know this document worked?
-
-If the answers are vague on any point, ask one round of follow-ups. Then
-restate the audience model back in a compact table and get the user's
-confirmation before proceeding.
+Then send the user one message: a compact table of the model, each row marked
+*stated in the doc* or *assumed*, and a question for each point the document
+leaves open. The gate is passed when the user confirms the table or fills the
+gaps.
 
 ---
 
-## PHASE 1 — Dispatch subagents
+## PHASE 1 — Run the reviewers
 
-Run these in parallel. Give each subagent **only** its own mandate plus the
-confirmed audience model — do not let them see each other's findings, so their
-perspectives stay independent.
+The six lenses below are the review's coverage; how many reviewers carry them
+is your call. Fold related lenses into one reviewer for a short document (A
+with F, D with E); give a lens its own reviewer when the document is long,
+serves several segments, or the lens needs heavy legwork (Agent C's
+walkthrough, Agent E's check against code).
+
+Every reviewer works **blind**: it sees the document, the confirmed audience
+model and its own mandate, and starts from nothing else, so no critique
+anchors on another. Two steps keep it blind:
+
+1. **Write every brief before any reviewer runs.** One file per reviewer under
+   `.tmp/doc-review/<doc-slug>/` (git-ignored): the document's path (or the
+   pasted text), the confirmed audience model, that reviewer's lens
+   mandate(s) copied from below, the output contract, and the path its
+   findings go to (`findings-<reviewer>.md` beside the brief). Done when every
+   brief is on disk, before the first reviewer starts.
+2. **Run each reviewer in a fresh context.** Start each from its brief alone:
+   a subagent, or a headless call to your runtime's own CLI (`claude -p`,
+   `codex exec`, `gemini "<prompt>"`, `opencode run`, `copilot -p`) with the
+   prompt "Read `<brief>` and do what it says." Serial or parallel is your
+   choice; each reviewer's input is its brief and nothing more. The findings
+   files stay unread until Phase 2. Done when every findings file exists.
+
+   **No fresh context available** (no subagent tool and no runtime CLI on
+   `PATH`): run the reviewers yourself one after another, each from its
+   brief, writing its findings file before starting the next, and put this
+   line in the synthesis verdict: *"The lenses shared one context, so later
+   lenses may echo earlier ones."*
 
 ### Agent A — Structure & mode integrity
 
@@ -73,8 +85,8 @@ outline that stands alone.
 
 ### Agent B — Audience fit (one instance per segment)
 
-Spawn one instance per audience segment the user named. Each instance reads
-*as* that reader and reports:
+Review once per confirmed audience segment, each pass reading *as* that
+reader. Each reports:
 
 - Where this reader stops caring, and why
 - Content that is over-explained for them (their time wasted)
@@ -119,7 +131,7 @@ Then assess: if this document were forwarded to a decision-maker who reads the
 first screen and nothing more, what would they conclude, and is that the
 intended conclusion?
 
-**Output contract for every subagent** — so findings are comparable and
+**Output contract for every reviewer** — so findings are comparable and
 de-dupable:
 
 | Field | Requirement |
@@ -135,24 +147,26 @@ Severity definitions: **Blocker** — a target reader cannot complete their job.
 **Major** — they can, but with wasted effort or a real chance of error.
 **Minor** — friction or inconsistency. **Polish** — style preference.
 
-**Phase 1 done when:** every agent has returned, Agent B once per audience segment, each
-with findings in the output contract or a plain statement that it has nothing to report.
+**Phase 1 done when:** every lens has a findings file, Agent B one per audience segment,
+each with findings in the output contract or a plain statement that it has nothing to report.
 
 ---
 
 ## PHASE 2 — Synthesize
 
-You (the orchestrator) then produce:
+Read every findings file now: this is the first point where the reviewers'
+findings enter your context. Then produce:
 
 1. **Verdict** — 3 sentences: does this document serve its named audiences,
-   and what is the single highest-leverage change?
+   and what is the single highest-leverage change? Add the shared-context
+   line from Phase 1 when the lenses ran in one context.
 2. **Root cause** — is the core issue structural (wrong document shape,
    mode-mixing, serving too many audiences at once), a content gap, or
    surface-level writing? Say which. Do not hand the user a list of line edits
    if the real problem is that this is three documents.
-3. **Prioritized findings** — merged and de-duplicated across agents, ordered
-   by severity then by number of segments affected. Note explicitly where
-   agents disagreed, and which view you find more credible.
+3. **Prioritized findings** — merged and de-duplicated across reviewers,
+   ordered by severity then by number of segments affected. Note explicitly
+   where reviewers disagreed, and which view you find more credible.
 4. **Audience coverage matrix** — segments as rows, sections as columns; mark
    each cell essential / useful / noise. This is where over- and under-detail
    becomes visible as a pattern rather than a complaint.
@@ -167,11 +181,11 @@ not is flagged with the reason.
 
 ## Rules
 
-- Do not rewrite the document unless the user asks. Diagnose first, then wait.
+- Diagnose, then wait: rewrite the document only when the user asks.
 - Judge the document against the user's stated audience, not against your own
   preferences.
 - "Add more detail" is only a valid recommendation if you name the specific
   missing fact and the segment that needs it.
-- If a subagent has nothing substantive to report, it should say so plainly
-  rather than manufacture findings to fill its section.
+- A reviewer with nothing substantive to report says so plainly; an empty
+  section is a valid result.
 - Flag anything the user asked for that you could not assess, and say why.

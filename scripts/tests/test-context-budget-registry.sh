@@ -112,6 +112,21 @@ echo "R2: re-registering the same session keeps seq and refreshes the block"
 run_as aaa register --project testproj --quiet >/dev/null
 assert_eq "R2a: seq unchanged" "$(rec .seq)" "1"
 assert_eq "R2b: still the owner" "$(rec .session.session_id)" "aaa"
+# R2c-e (harness audit F8): SessionStart also fires on resume/compact (matcher
+# `*`) and re-registers with no binding input. A manual binding survives while
+# the item still names this session as its open owner, and only then.
+run_as aaa register --quiet >/dev/null
+assert_eq "R2c: a bare re-register keeps the manual binding" "$(jq -r '.project // ""' "$SESS/claude-aaa.json")" "testproj"
+jq '.session.ended = {at: "2026-01-01T00:00:00Z"}' "$REC" > "$REC.t" && mv "$REC.t" "$REC"
+run_as aaa register --quiet >/dev/null
+assert_eq "R2d: not after the owner's session ended" "$(jq -r '.project // ""' "$SESS/claude-aaa.json")" ""
+run_as aaa register --project testproj --takeover --quiet >/dev/null 2>&1
+assert_eq "R2e0: precondition — aaa bound again" "$(jq -r '.project // ""' "$SESS/claude-aaa.json")" "testproj"
+mk_transcript bbb 90000
+seed_owner bbb "$LIVE_PID" "$LIVE_START" 1
+run_as aaa register --quiet >/dev/null
+assert_eq "R2e: not after another session took the slot" "$(jq -r '.project // ""' "$SESS/claude-aaa.json")" ""
+seed_owner aaa "" "" 1   # restore R2's state for the cases below
 
 echo "R3: a stub successor binds to an open launch through TF_SESSION_PROJECT + TF_SESSION_SEQ"
 jq -n '{schema:1, seq:5, launch:{launched_at:"2026-01-01T00:00:00Z", by:"session", pending:null}, session:null}' > "$REC"

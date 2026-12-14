@@ -5,7 +5,7 @@ Purpose: Mutation-test scripts/check-ledger.py — inject each ledger defect the
          check exists to catch and assert the check FAILS on it, then assert it
          PASSES on the clean baseline. A gate that only ever says OK is not a
          gate.
-See: docs/work-directory-conventions.md → "handoff.md — the ledger"
+See: docs/work-directory-conventions.md → "Ledger (`handoff.md`)"
 
 Run: scripts/tests/test-check-ledger.py
 """

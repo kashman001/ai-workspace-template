@@ -16,7 +16,7 @@ Upstream: none filed
  4. Be honest about each risk. Give it a real chance of happening and a real cost if it does. Keep the risks you confirmed. List the ones you checked and cleared separately. Same rules as `why`. Cite a real `file:line`, a search that finds nothing is still an answer, and never make up a caller or an API.
  5. Prove the one fact. Write a script or test that runs the real code, run it, and paste what happened.
 -6. For a big or wide change, run it as an `arena`. Ask more than one model the same question and merge the answers. Different models catch different real bugs.
-+6. For a big or wide change, ask a second model or a fresh agent the same question and merge the answers (the second-CLI path in `doubt-driven-development` works). Different models catch different real bugs.
++6. For a big or wide change, ask a fresh agent the same question, or, with the user's go-ahead, a second model through the second-CLI path in `doubt-driven-development` (each run needs its own authorization there), and merge the answers. Different models catch different real bugs.
  
  ## What to hand back
  

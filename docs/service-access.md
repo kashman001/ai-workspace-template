@@ -138,7 +138,7 @@ is live with push rights. A workspace that never ran the script reports nothing.
 
 - **Scope**: personal
 - **Credentials**: `jev-api-key` in the OS keychain; `JEV_API_KEY` environment variable for keychain-less hosts and tests only (never a `.env` file)
-- **Retrieve cmd**: macOS `security find-generic-password -s jev-api-key -w`; Linux `secret-tool lookup service jev-api-key`
+- **Retrieve cmd**: none to run by hand — `scripts/jev.sh` reads the item through `scripts/secret.sh get jev-api-key` (macOS, Linux, Windows; an item `secret.sh` did not store is read verbatim). Never print it at an agent's prompt ("Secrets and agents")
 - **Verify cmd**: `scripts/jev.sh --check`
 - **Used by**: the `rlm` skill (classification), the `jev` skill (direct request)
 - **Cost and limits**: $42 per billion input tokens, output free; 250k tokens/s and 1,200 requests/min, 429 beyond; no SLA
@@ -146,6 +146,99 @@ is live with push rights. A workspace that never ran the script reports nothing.
 
 <!-- Add one section per additional service (cloud CLI, database, Atlassian, …).
 See docs/workspace-structure.md → "Service Access Pattern" for the entry shape. -->
+
+## Local secrets — `scripts/secret.sh`
+
+One wrapper over the OS keychain commands above, so scripts and people store
+and read a personal secret the same way on every OS (TADR-0017). It holds
+**this user's own copies** only: any process running as the user can read the
+store, so shared secrets stay in the team vault (below).
+
+- **Stores:** macOS Keychain (`security`); Linux Secret Service (`secret-tool`,
+  package `libsecret-tools`, needs a running keyring such as gnome-keyring);
+  Windows Credential Manager from Git Bash or WSL (through `powershell.exe`,
+  nothing to install; WSL uses the Windows store, `SECRET_BACKEND=linux` forces
+  the Linux one). Size caps on the stored form: Linux 8192 bytes, Windows 2560
+  (about 1.9 KB raw). macOS has no cap: a long value is split across items
+  `<name>`, `<name>#2`, … (`get` joins them, `list` shows only `<name>`).
+- **Names:** `<prefix>/<area>/<name>`, lowercase, e.g. `ws/github/token`. The
+  prefix is `SECRET_PREFIX` if set, else a `SECRET_PREFIX=<prefix>` line in an
+  optional, checked-in `secret.env` at the workspace root (the template ships
+  none, so a template sync never overwrites it), else `ws`. Give each workspace
+  on a machine its own prefix if their items must not mix.
+- **Store:** `pbpaste | scripts/secret.sh set ws/<area>/<name>` (or `< file`,
+  then delete the file); typed at a terminal it is not echoed. The value never
+  goes into argv or a temp file, and is read back after the write. Values are
+  stored as `b64:<base64>`, so multi-line keys come back byte-exact — read
+  them through the wrapper; reading the store directly returns the encoded form.
+- **Use:** pipe `scripts/secret.sh get <name>` into the command that needs it
+  (`{ printf 'Authorization: Bearer '; scripts/secret.sh get <name>; } | curl -H @- …`),
+  at the moment of use — never printed to a terminal or an agent transcript.
+  `$(...)` puts the value in the receiving command's argv, where other
+  processes can see it, and drops trailing newlines. A failed read exits 3;
+  nothing falls back to a file. A background run may not reach the store:
+  read in the foreground.
+- **Items it did not store:** `get` returns a value without the `b64:` marker
+  as stored. A name outside the prefix — an existing item such as
+  `jev-api-key` or `github-<owner>-<repo>-token` — is looked up verbatim
+  (macOS: under any account), read-only: `set` and `list` cover only the
+  prefix. macOS prints non-printable raw data as hex (`security -w`).
+- **List:** `scripts/secret.sh list` (prefix names and last-change times, no values);
+  `scripts/secret.sh prefix` prints the prefix in force.
+- **Agents:** never run `get` at the prompt — see "Secrets and agents" below.
+
+Record each name your workspace uses here, never who holds it:
+
+| Name | What it is for | How to get your own value | Read by |
+|---|---|---|---|
+| `<prefix>/<area>/<name>` | | | |
+
+### Cluster logins — `scripts/kube-to-secret-store.py`
+
+Cloud CLIs and cluster tools write a kubeconfig login (client certificate and
+key, or a token) into the file in plain text, where any backup, sync or stray
+`cat` copies it. `python3 scripts/kube-to-secret-store.py [--kubeconfig FILE]
+[--dry-run]` moves each such login into the store as a ready-made
+`ExecCredential` under `<prefix>/kube/<user, lowercased>`, reads it back, and
+replaces the entry with an `exec` entry that runs `secret.sh get <name>` — so
+kubectl still works and the file holds no secret. It uses only kubectl's local
+`config` commands (no cluster contact) and never prints a value.
+
+- Re-run it after anything that writes a plain login back (a "get
+  credentials" command, a tool regenerating its kubeconfig); users already on
+  `exec` are skipped. A backup made beforehand holds the plain login: delete
+  it once the converted file works.
+- The `exec` entry names the script's absolute path: if the workspace moves,
+  re-point it (`kubectl config set-credentials <user> --exec-command=…`).
+- `scripts/check-service-access.sh` warns about any file still holding a
+  plain login (warning only; values never printed). It scans `.kube/config`
+  under `$HOME`; to scan more, set `KUBECONFIG_SCAN` (space-separated paths
+  under `$HOME`, globs allowed), or put a `KUBECONFIG_SCAN=` line in
+  `secret.env`.
+- Not on Windows: its store holds about 1.9 KB, too small for a certificate
+  login; the check skips the scan there.
+
+## Secrets and agents
+
+An agent never reads a secret value into its own context. Once a value is in
+the conversation it is in the session transcript on disk; from there it can be
+copied into a handoff, a log, a commit or PR text, which secret scans only
+partly cover, and a prompt injection (text in a fetched page, issue or
+document) can ask for it.
+
+- **Never at the agent's prompt:** `scripts/secret.sh get <name>`,
+  `security find-generic-password … -w`, `secret-tool lookup`, or anything
+  else that prints a value.
+- **The safe pattern:** a task that needs a secret runs a script that reads
+  it internally, uses it, and prints nothing but names, exit codes and
+  lengths — as a kubeconfig `exec` credential entry or a git credential
+  helper does. Auto-approve that script, never the raw read.
+- **Enforced by:** `secret.sh` is in `copilot_no_rule`
+  (`scripts/lib/copilot-rules.sh`), so no workspace auto-approve mechanism
+  runs it unprompted. Do not add a standing allow rule for the raw OS read
+  commands in any runtime's settings either.
+- **A one-off human step** (storing a new token, say) is handed to the person
+  as a command to run themselves, not run by the agent.
 
 ## Shared credentials — the team-vault interface
 

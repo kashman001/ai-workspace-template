@@ -24,7 +24,7 @@ fuzzy. No to the first → production / irreversible, whatever the size.
 |---|---|---|
 | **Tweak** | Typo, rename, obvious one-liner, doc fix | Do it, run the checks. No skills. |
 | **Small, understood** | One feature or bug, one session, a clear test | `grill-me` to pin the plan (`grill-with-docs` when the repo keeps a glossary), then `tdd`. For a bug that resists a first look, `diagnosing-bugs` in place of `tdd`. |
-| **Big or fuzzy** | Several sessions, parallel work, or done is unclear | `to-spec` (+ `to-tickets`), then `plans`; `tdd` per node; `code-review` at every join and reconcile. `wayfinder` when the destination itself is in fog. |
+| **Big or fuzzy** | Several sessions, parallel work, or done is unclear | `to-spec` (+ `to-tickets`), then `plans`; `tdd` per node; `code-review` on any node diff that carries real risk, and on the final diff. `wayfinder` when the destination itself is in fog. |
 | **Production, security, irreversible** | Migrations, deletes, launches, auth, payments, anything users or data feel | The band above, plus `doubt-driven-development`, `security-and-hardening` and `code-review` on the final diff. As the change calls for it: `blast-radius` (what else breaks), `deprecation-and-migration`, `shipping-and-launch`. |
 
 In doubt, go one band up. Extra ceremony costs an hour; too little costs a

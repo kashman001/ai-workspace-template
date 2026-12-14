@@ -241,16 +241,25 @@ libmsg() { ( . "$HOOKS/context-budget-hook-lib.sh"; budget_hook_message "$@" ); 
 out=$(libmsg STOP 151000 150000)
 assert_contains "T13a: STOP still opens with the budget fact" "$out" "CONTEXT BUDGET STOP: this session is at 151000 tokens"
 assert_contains "T13b: STOP names step 6 as the completion criterion" "$out" "step 6"
-assert_contains "T13c: STOP carries the bare --emit invariant inline" "$out" "BARE"
+assert_contains "T13c: STOP carries the bare --emit invariant inline" "$out" "bare --emit, no path argument"
+# F48: an unsupervised session must not be told to stage — the --emit clause is
+# conditional on step 6's supervised query, and the other branch launches.
+assert_contains "T13i: STOP makes staging conditional on supervision" "$out" "Under a supervisor (step 6's supervised query exits 0 or 2)"
+assert_contains "T13j: STOP names the unsupervised branch" "$out" "otherwise launch it as step 6 says"
+assert_contains "T13k: STOP's completion criterion covers both branches" "$out" "staged or launched your successor"
+# F49: no booster casing.
+case "$out" in *BARE*|*" never "*) bad "T13l: STOP still carries booster casing" ;;
+               *) ok "T13l: STOP drops the booster casing" ;; esac
 assert_contains "T13d: STOP still points at the skill" "$out" "skills/session-rollover/SKILL.md"
 assert_contains "T13e: STOP still forbids new work" "$out" "Do not start new work in this session."
 out=$(libmsg WARN 125000 150000)
 assert_contains "T13f: WARN names step 6 too" "$out" "step 6"
 # WARN is not the moment to stage, so it keeps its prepare-to framing and does
 # NOT carry the invariant.
-case "$out" in *BARE*) bad "T13g: WARN must not carry the staging invariant" ;;
+case "$out" in *"--emit"*) bad "T13g: WARN must not carry the staging invariant" ;;
                *) ok "T13g: WARN keeps its prepare-to framing" ;; esac
 assert_contains "T13h: WARN still asks the agent to tell the user" "$out" "Mention this warning"
+assert_contains "T13m: WARN's completion criterion covers both branches" "$out" "staged or launched your successor"
 
 echo "X: session-loop turn-end exit (plan 2, Task 8)"
 # A vendor hook is a SEPARATE PROCESS spawned by the agent, so $PPID inside it is

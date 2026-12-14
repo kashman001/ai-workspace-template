@@ -70,7 +70,8 @@ vague to write down is not yet an answer.
 
 ## Where the answers land
 
-Pick by where the design lives — one home, not three:
+The design answers (1, 3–6) get one home, picked by where the design lives; the
+concrete checks from 2 always go in the verification plan:
 
 - **Effort spec** (`work/<effort>/spec.md`) — the default. A `## Testability` heading
   (optional in the skeleton, `docs/agents/issue-tracker.md` → "Spec conventions")
@@ -85,7 +86,7 @@ Answer in conversation first, then write; the write-down is the point.
 
 ## Verification
 
-- The home file holds the six answers (grep `Testability` in the spec, or read the
-  ADR's Consequences); none reads "TBD".
+- The home file holds the design answers — the spec's `## Testability` has 1 and
+  3–6, or the ADR's Consequences has 3, 4 and 6; none reads "TBD".
 - Every failure mode from 3 has an observability line from 4.
 - Checks from 2, if any, appear as `V<n>` items in `verification.md`.
