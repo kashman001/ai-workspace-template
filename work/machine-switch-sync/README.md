@@ -1,6 +1,6 @@
 # Machine-switch sync — warn when a checkout is stale or unpushed at a laptop↔desktop switch
 
-**Status:** Built and tested on `feat/machine-switch-sync` — final review and landing remain
+**Status:** Complete — reviewed, fixed, merged to `main` (session 2)
 
 Created by: free session — one person moves work items between machines; work/<item>/ stays one shared copy carried by git, so the switch needs a guard.
 
