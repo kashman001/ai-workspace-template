@@ -4,7 +4,8 @@
 #          Keychain, Linux Secret Service, Windows Credential Manager) — the
 #          code test-secret.sh's fakes cannot reach, chiefly the Windows
 #          inline C#. Opt-in: runs only with SECRET_LIVE=1, else exit 77
-#          (skip). The CI job `windows-secret-store` runs it on windows-latest.
+#          (skip). CI jobs `windows-secret-store`, `linux-secret-store` and
+#          `macos-secret-store` run it (checks.yml).
 #          Asserts exact-byte round-trip (multi-line, trailing newline,
 #          non-ASCII), replace, names-only list with a timestamp, a missing
 #          name → 3, the value never on stderr, a read of an item written by

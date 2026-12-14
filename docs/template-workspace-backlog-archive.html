@@ -2753,6 +2753,14 @@
     <p><span class="fix">Fixed:</span> 2026-12-13 (<code>work/machine-switch-sync</code>). <code>linux-suites.sh</code> runs <code>docker run --init</code>; A28a/b/c pass there (116/116), where they failed 3 runs out of 3 without it. <code>sup_gone</code> left as is.</p>
   </div>
 
+  <div class="find low resolved" id="L146">
+    <h3><span class="id">L146</span> The live secret-store test ran in CI on Windows only
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">.github/workflows/checks.yml · test-secret-live.sh</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-12-13: <code>test-secret-live.sh</code> skipped (exit 77) in <code>run-checks</code>; only the <code>windows-secret-store</code> job set <code>SECRET_LIVE=1</code>. The Linux (<code>secret-tool</code>) and macOS (<code>security</code>) paths were live-tested only by hand.</p>
+    <p><span class="k">Impact</span> &mdash; A regression in the Linux or macOS backend would pass CI (the fakes in <code>test-secret.sh</code> cannot reach the real tools).</p>
+    <p><span class="fix">Fixed:</span> 2026-12-13. New CI jobs: <code>linux-secret-store</code> (gnome-keyring on a private D-Bus session, unlocked with a dummy password; proven locally in <code>ubuntu:24.04</code>, 11/11) and <code>macos-secret-store</code> (a temporary keychain made the job&rsquo;s default).</p>
+  </div>
+
   <div class="find low resolved" id="L145">
     <h3><span class="id">L145</span> A malformed ledger rotation could be committed; only CI caught it
       <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/git-hooks/pre-commit · check-ledger.py</span></h3>
