@@ -68,7 +68,8 @@ signal only arrives when you run `record` — in an extended discussion, run
    committed silently strands the next session) and
    `grep -n '^# Session Handoff' work/<project>/handoff.md`. If the ledger holds
    more than one block, move all but the newest to the top of
-   `work/<project>/handoff-archive.md` (newest-on-top there too) — you own the
+   `work/<project>/handoff-archive.md` (newest-on-top there too; blocks only,
+   no title line — the pre-commit ledger check refuses one) — you own the
    archive step. Your own session number is the one in your bootstrap prompt;
    the record (`work/<project>/session-state.json`, field `seq`) holds the same
    number, and `scripts/launch-next-session.sh <project> --check` will tell you
