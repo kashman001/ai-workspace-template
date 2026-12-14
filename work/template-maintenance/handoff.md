@@ -6,6 +6,29 @@ next" belongs in next-session.md, NOT here.
 Convention: docs/work-directory-conventions.md.
 -->
 
+# Session Handoff — 33 (2026-12-14): L147 + L148 merged — bookkeeping-only changes skip full runs
+
+**Summary:** User asked that bookkeeping-only changes (`work/<item>/` handoff.md, handoff-archive.md, next-session.md, decisions.md) skip the full suite, locally and in CI, while still getting secret, security and format checks. L147 (PR #123) added the CI light path; L148 (PR #125) brought it to `run-checks.sh`, the pre-commit hook and the checkpoint skill. Both merged; test PRs #124 and #126 verified CI's light path and were closed.
+
+**Repos worked on:** this template only.
+
+**Decisions:** `work/template-maintenance/decisions.md`, 2026-12-14 notes for L147 and L148 (gate jobs with `if:` plus a fail-closed allowlist, not `paths-ignore`; the runner decides its own scope; format rules hold only touched files).
+
+**Current state:**
+- `scripts/ci-change-scope.sh` (stdin or `--checkout`) says `light`/`full`; `scripts/lib/change-base.sh` gives the base (CI: `CHANGE_BASE` = PR base).
+- Light path everywhere = `check-ledger.py` + new `check-bookkeeping.sh` + new `check-secrets.sh` (diff-only gitleaks); CI adds `secret-scan`, skips the three secret-store jobs. `--all`, `CI` and the weekly run are full.
+- `main` = `46d6dc8`; feature and test branches deleted. This ledger block goes in through a bookkeeping-only PR, the first real use of the light path.
+
+**Open questions:**
+- Not yet seen: whether the `protect-main` ruleset accepts the skipped secret-store jobs on a PR into `main`. This checkpoint's PR shows it.
+- Not tested end to end: a malformed launcher or decision note reaching CI (the pre-commit hook blocks it first; `--no-verify` was refused by auto mode).
+
+**Next steps:** confirm this checkpoint PR is mergeable with three skipped jobs, then merge it; then ask the user for the next backlog card.
+
+**Suggested skills:** `checkpoint` / `session-rollover` at the end; `decision-log` for any new choice.
+
+**Key files:** `.github/workflows/checks.yml`, `scripts/run-checks.sh`, `scripts/ci-change-scope.sh`, `scripts/check-bookkeeping.sh`, `scripts/check-secrets.sh`, `scripts/git-hooks/pre-commit`; backlog cards L147, L148 (archive).
+
 # Session Handoff — 32 (2026-12-13): L138 merged (#110), L139 PR #111 open
 
 **Summary:** Finished both backlog items the user asked for. L138: the `launcher_shape` gate shipped and merged as PR #110 (user approved merging in-session). L139: doc-review now runs each lens blind in a fresh context; PR #111 open.
