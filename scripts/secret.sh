@@ -23,7 +23,7 @@
 #          SECRET_BACKEND=macos|linux|windows overrides the OS detection.
 # See: docs/service-access.md → "Local secrets — scripts/secret.sh";
 #      docs/template-adr/0017-local-os-secret-store.md.
-#      Test: scripts/tests/test-secret.sh.
+#      Tests: scripts/tests/test-secret.sh (fakes), test-secret-live.sh (real store).
 set -u
 { set +x; } 2>/dev/null   # a trace (bash -x) would print the encoded value to stderr
 

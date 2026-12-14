@@ -55,8 +55,9 @@ did not write, so existing keychain entries need no migration.
 ## Consequences
 
 - One code path per OS, tested with fakes in CI on every run
-  (`scripts/tests/test-secret.sh`); the Windows inline C# is covered only by
-  live runs, not by those fakes.
+  (`scripts/tests/test-secret.sh`); the Windows inline C# is covered by a live
+  run against the real Credential Manager on `windows-latest` in CI
+  (`scripts/tests/test-secret-live.sh`, job `windows-secret-store`).
 - Any process running as the user can read the store, so it holds only that
   user's own copies — not a boundary against local malware.
 - A background or headless run may not reach the store (a locked keychain, no

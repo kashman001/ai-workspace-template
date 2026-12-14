@@ -28,6 +28,21 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/run-checks.sh
 
+  # scripts/secret.sh against the real Windows Credential Manager (Git Bash →
+  # powershell.exe → advapi32 via inline C#): the code test-secret.sh's fakes cannot
+  # reach (TADR-0017 Consequences). Test values only, under a unique prefix.
+  windows-secret-store:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - name: Live secret-store test
+        env:
+          SECRET_LIVE: '1'
+        run: bash scripts/tests/test-secret-live.sh
+
   # Server-side twin of scripts/git-hooks/pre-commit's secret scan: a commit that skipped the hook
   # (--no-verify, or a clone without setup.sh) is still caught before merge.
   # Scans only the commits new to this PR/push, with the repo's .gitleaks.toml.
