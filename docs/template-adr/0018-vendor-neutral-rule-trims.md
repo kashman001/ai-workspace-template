@@ -1,4 +1,4 @@
-# TADR-0017: Judge a rule trim against every runtime; move a rule to an adapter before cutting it
+# TADR-0018: Judge a rule trim against every runtime; move a rule to an adapter before cutting it
 
 - Status: accepted
 - Date: 2026-12-13
