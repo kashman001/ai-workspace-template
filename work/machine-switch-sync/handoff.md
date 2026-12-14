@@ -6,6 +6,25 @@ Read the TOP block only; older blocks are in handoff-archive.md. Forward
 Convention: docs/work-directory-conventions.md.
 -->
 
+# Session Handoff — 3 (2026-12-13): live Codex check passed; item closed
+
+**Summary.** Codex relays the SessionStart `sync:` line. Throwaway clone one commit behind
+(scratchpad): codex-cli 0.169.0 quoted `sync: BEHIND origin/main by 1 commit(s) — pull before
+working`; a plain `codex exec` in the real workspace quoted `sync: AHEAD …`. The first three probes
+said NONE but were invalid: Codex had not loaded our hook (no project trust, then no hook trust;
+`-c projects.…trust_level` does not grant project trust). Needed: project trust **and** hook trust
+— documented in `docs/context-budget.md` → "Hook trust". Also fixed **L144** test-first
+(`sync-check.sh` stray `Terminated: 15` on stderr: unreaped watchdog; test S18).
+
+**State.** `~/.codex/config.toml` restored to its pre-session copy (the probe's `--trust` entry
+removed). Throwaway clone deleted. Backlog: L144 added+resolved, note on archived L142.
+
+**Open.** None.
+
+**Key files.** `scripts/sync-check.sh`, `scripts/tests/test-sync-check.sh`, `docs/context-budget.md`.
+
+**Suggested skills.** None — item complete.
+
 # Session Handoff — 2 (2026-12-13): final review, fixes, merged; item closed
 
 **Summary.** Rebased onto origin/main (backlog card L138→**L142**; origin took L138–L141). Fresh
@@ -26,15 +45,3 @@ Delivered as a PR from a deliver branch (user's request).
 `scripts/tests/test-sync-check.sh`, spec/plan under `docs/superpowers/`.
 
 **Suggested skills.** None — item complete.
-
-# Session Handoff — 2026-12-13 (session 1: design, plan, Tasks 1–4 built and tested)
-
-Brainstormed multi-machine use: user works one item at a time across laptop + desktop;
-`work/<user>/<computer>/<item>` was rejected (forks the item). Picked a session-start
-sync warning plus a leave check in the stop doors; Windows handled as WSL. Spec + plan
-committed on `feat/machine-switch-sync` (worktree `.claude/worktrees/machine-switch-sync`),
-rebased onto origin/main (local main was 38 behind). Built sync-check.sh (S1–S9),
-register wiring (R1–R3), skill/CONTEXT/docs edits, backlog L138, VS Code auto-approve
-rule. macOS + Linux (C.UTF-8, POSIX) suites green; run-checks 55/2 → copilot fixed,
-check-dependencies pre-existing. Session hit context WARN before the final review; this
-work item was created afterwards so `session-loop.sh` can continue it. Next: final review.

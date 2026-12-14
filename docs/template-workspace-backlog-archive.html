@@ -2753,6 +2753,14 @@
     <p><span class="fix">Fixed:</span> 2026-12-13 (<code>work/machine-switch-sync</code>). <code>linux-suites.sh</code> runs <code>docker run --init</code>; A28a/b/c pass there (116/116), where they failed 3 runs out of 3 without it. <code>sup_gone</code> left as is.</p>
   </div>
 
+  <div class="find low resolved" id="L144">
+    <h3><span class="id">L144</span> <code>sync-check.sh</code> printed <code>Terminated: 15</code> to stderr after a quick fetch
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/sync-check.sh</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-12-13 (<code>work/machine-switch-sync</code> s3): every run whose fetch finished before the 10s watchdog printed <code>line 61: &hellip; Terminated: 15 ( sleep &hellip;; kill &hellip; )</code>. Bash reported the killed watchdog subshell because the script never reaped it.</p>
+    <p><span class="k">Impact</span> &mdash; Noise on every hand-run <code>register</code> or <code>sync-check.sh</code> (Gemini, OpenCode, hook-less runs) that looks like an error.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-13. <code>wait</code> on the watchdog after killing it. Test S18 (no stderr on an in-step run; failed before the fix).</p>
+  </div>
+
   <div class="find low resolved" id="L143">
     <h3><span class="id">L143</span> <code>check-dependencies.sh</code> rejected an absolute <code>core.hooksPath</code> to the same hook dir
       <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/check-dependencies.sh</span></h3>
@@ -2767,6 +2775,7 @@
     <p><span class="k">Evidence</span> &mdash; <code>work/&lt;item&gt;/</code> crosses machines only through git and sessions never push, so a session on the second machine could start from a stale launcher, or the first machine could be left with unpushed commits, with nothing saying so. Per-machine <code>work/&lt;user&gt;/&lt;computer&gt;/</code> dirs were considered and rejected: they fork the item.</p>
     <p><span class="k">Impact</span> &mdash; The next session resumes from an old <code>next-session.md</code> and redoes or contradicts work.</p>
     <p><span class="fix">Fixed:</span> 2026-12-13 &mdash; <code>scripts/sync-check.sh</code> fetches (never pulls/pushes, never prompts: <code>GIT_TERMINAL_PROMPT=0</code>, <code>GCM_INTERACTIVE=never</code> for WSL) and reports behind/ahead/diverged/dirty <code>work/</code>; <code>register</code> prints its non-ok lines at session start; <code>checkpoint</code> and <code>session-rollover</code> run it at the end and relay a push reminder. Documented in <code>docs/work-directory-conventions.md</code> &rarr; &ldquo;Switching machines&rdquo;. Tests: <code>scripts/tests/test-sync-check.sh</code> S1&ndash;S9, R1&ndash;R3. Spec: <code>docs/superpowers/specs/2026-12-13-machine-switch-sync-design.md</code>.</p>
+    <p><span class="k">Note</span> &mdash; 2026-12-13 (<code>work/machine-switch-sync</code> s3): verified live that Codex relays the line. In a clone one commit behind, codex-cli 0.169.0 quoted <code>sync: BEHIND origin/main by 1 commit(s)</code> from the <code>SessionStart</code> <code>additionalContext</code>; a plain <code>codex exec</code> in the trusted workspace quoted <code>sync: AHEAD &hellip;</code>. It needs project trust plus hook trust (<code>docs/context-budget.md</code> &rarr; &ldquo;Hook trust&rdquo;).</p>
   </div>
 
   <h2>Decisions</h2>

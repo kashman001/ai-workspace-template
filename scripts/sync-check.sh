@@ -54,7 +54,7 @@ fetch_pid=$!
 ( sleep "${SYNC_FETCH_TIMEOUT:-10}"; kill "$fetch_pid" 2>/dev/null ) >/dev/null 2>&1 &
 watchdog=$!
 wait "$fetch_pid"; fetch_rc=$?
-kill "$watchdog" 2>/dev/null
+kill "$watchdog" 2>/dev/null; wait "$watchdog" 2>/dev/null  # reap: no "Terminated" notice
 [ "$fetch_rc" -eq 0 ] || skip "fetch failed"
 
 counts="$(git -C "$dir" rev-list --left-right --count 'HEAD...@{u}' 2>/dev/null)" || skip "no upstream"

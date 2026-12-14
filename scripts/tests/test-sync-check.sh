@@ -137,6 +137,10 @@ assert_eq "S16 line" "$out" "sync: AHEAD — feat/z has no remote upstream; 1 co
 fresh; g "$TMP/A" remote add up/stream "$TMP/origin.git"; g "$TMP/A" fetch -q up/stream
 g "$TMP/A" branch -q -u up/stream/main main
 run "$TMP/A"; assert_eq "S17 slash remote line" "$out" "sync: ok (in step with up/stream/main)"
+# S18: killing the watchdog after a quick fetch is silent — bash used to report
+# "Terminated: 15 ( sleep …; kill … )" on stderr for the unreaped subshell.
+fresh; err=$("$SC" "$TMP/A" 2>&1 >/dev/null)
+assert_eq "S18 no stderr noise" "$err" ""
 
 echo "context-budget.sh register"
 # Sandbox workspace = clone A with the measurer, its lib and sync-check copied in.

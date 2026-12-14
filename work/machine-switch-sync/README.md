@@ -1,6 +1,6 @@
 # Machine-switch sync — warn when a checkout is stale or unpushed at a laptop↔desktop switch
 
-**Status:** Complete — reviewed, fixed, merged to `main` (session 2)
+**Status:** Complete — shipped (PR #113); Codex relay of the sync: line verified live (s3).
 
 Created by: free session — one person moves work items between machines; work/<item>/ stays one shared copy carried by git, so the switch needs a guard.
 
