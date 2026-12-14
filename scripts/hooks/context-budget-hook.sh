@@ -36,7 +36,25 @@ check_hook=$(trim "$check_hook"); end_hook=$(trim "$end_hook")
 check_ev="${check_hook%%:*}"; envelope="${check_hook#*:}"
 end_ev="${end_hook%%:*}"; action="${end_hook#*:}"
 
-silent() { case "$envelope" in *-json-only) printf '%s' '{}' ;; esac; exit 0; }
+# A `sync:` line from hook registration (sync_msg, set below) rides out on the
+# next exit of a check/register firing — turn-end envelopes carry decisions only.
+silent() {
+  [ -n "${sync_msg:-}" ] && [ "${mode:-}" != end ] && emit "$sync_msg"
+  case "$envelope" in *-json-only) printf '%s' '{}' ;; esac; exit 0
+}
+emit() {
+  case "$envelope" in
+    stderr-exit2)  echo "$1" >&2; exit 2 ;;
+    text)          echo "$1" ;;
+    hso-event)     jq -n --arg ev "$ev" --arg ctx "$1" \
+                     '{hookSpecificOutput:{hookEventName:$ev,additionalContext:$ctx}}' ;;
+    hso)           jq -n --arg ctx "$1" '{hookSpecificOutput:{additionalContext:$ctx}}' ;;
+    hso-json-only) jq -nc --arg ctx "$1" '{hookSpecificOutput:{additionalContext:$ctx}}' ;;
+    inject-json-only) jq -nc --arg m "$1" '{injectSteps:[{ephemeralMessage:$m}]}' ;;
+    ctx)           jq -n --arg ctx "$1" '{additionalContext:$ctx}' ;;
+  esac
+  exit 0
+}
 
 # --- jq, before any parsing ---------------------------------------------------
 command -v jq >/dev/null 2>&1 || {
@@ -151,9 +169,10 @@ esac
 # before the vendor creates the token file, and `register` handles a missing
 # artifact as method=deferred.
 if [ "$register" = hook ]; then
+  # Its stdout is kept for the machine-switch `sync:` line only (sync_msg).
   [ -f "$BUDGET_STATE_DIR/sessions/$measure_as-$sid.json" ] \
-    || "$WORKSPACE_ROOT/scripts/context-budget.sh" register \
-         --runtime "$measure_as" --transcript "$transcript" >/dev/null 2>&1 || true
+    || sync_msg=$("$WORKSPACE_ROOT/scripts/context-budget.sh" register \
+         --runtime "$measure_as" --transcript "$transcript" 2>/dev/null | grep '^sync:')
 fi
 # Prompt-sent: a prompt carrying a supervised chat's tag binds it to its session.
 ide_prompt=$(printf '%s' "$input" | jq -r '.prompt // empty' 2>/dev/null)
@@ -176,14 +195,6 @@ if [ "$mode" = end ]; then
   exit 0
 fi
 msg=$(budget_hook_message "$status" "$tokens" "$threshold")
-case "$envelope" in
-  stderr-exit2)  echo "$msg" >&2; exit 2 ;;
-  text)          echo "$msg" ;;
-  hso-event)     jq -n --arg ev "$ev" --arg ctx "$msg" \
-                   '{hookSpecificOutput:{hookEventName:$ev,additionalContext:$ctx}}' ;;
-  hso)           jq -n --arg ctx "$msg" '{hookSpecificOutput:{additionalContext:$ctx}}' ;;
-  hso-json-only) jq -nc --arg ctx "$msg" '{hookSpecificOutput:{additionalContext:$ctx}}' ;;
-  inject-json-only) jq -nc --arg m "$msg" '{injectSteps:[{ephemeralMessage:$m}]}' ;;
-  ctx)           jq -n --arg ctx "$msg" '{additionalContext:$ctx}' ;;
-esac
-exit 0
+[ -n "${sync_msg:-}" ] && msg="$sync_msg
+$msg"
+emit "$msg"

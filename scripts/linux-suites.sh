@@ -30,7 +30,7 @@ command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1 \
   || { echo "linux-suites: Docker is not running (or not installed) — start it and re-run" >&2; exit 1; }
 
 git ls-files -z | COPYFILE_DISABLE=1 tar --no-mac-metadata --no-xattrs --null -T - -cf - 2>/dev/null \
-  | docker run --rm -i -e LOC="$loc" -e SUITES="$suites" ubuntu:24.04 bash -c '
+  | docker run --rm -i --init -e LOC="$loc" -e SUITES="$suites" ubuntu:24.04 bash -c '
 export DEBIAN_FRONTEND=noninteractive; apt-get update -qq >/dev/null && apt-get install -y -qq git jq procps python3 rsync >/dev/null 2>&1
 mkdir /w && cd /w && tar xf - 2>/dev/null && chown -R ubuntu /w
 su ubuntu -s /bin/bash -c "export LANG=\$LOC LC_ALL=\$LOC; unset USER; cd /w && git init -q -b main && git -c user.email=t@t -c user.name=t add -A >/dev/null && git -c user.email=t@t -c user.name=t commit -qm x

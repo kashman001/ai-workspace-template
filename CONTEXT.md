@@ -250,7 +250,8 @@ numbers live on disk; never estimate them. Thresholds: `context-budget.env`
   (untrusted Codex, Copilot CLI outside `trustedFolders`) run
   `scripts/context-budget.sh register` by hand. On a work item, run
   `register --project <item>`: without it the item's thresholds don't apply
-  and its launcher refuses `not_owner`.
+  and its launcher refuses `not_owner`. A `sync:` line (checkout behind/ahead of
+  origin) — in its output or a hook's context — goes to the user before any work.
 - Every work-unit boundary: `scripts/context-budget.sh record --label "<what just finished>"`.
   The label feeds the budget ledger, and the exit code is your signal when no
   hook has spoken. `1` (WARN) — finish the unit only if small, then roll over

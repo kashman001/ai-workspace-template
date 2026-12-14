@@ -356,4 +356,6 @@ End by telling the user how the successor starts (don't `/compact` — rollover
 replaces compaction): under a supervisor, that it starts on its own; for
 `--clear`, that they press `/clear` and the prompt is seeded for them; for a
 fresh process, the terminal it runs in, or the printed `run:` line / pasted
-prompt if nothing was launched.
+prompt if nothing was launched. Then run `scripts/sync-check.sh`; relay any
+`AHEAD`/`DIVERGED` line with a reminder to push before the successor runs on
+another machine — never push yourself.
