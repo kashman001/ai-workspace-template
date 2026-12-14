@@ -560,8 +560,8 @@ files only — `git add` a new file first; exit 1 if any suite failed).
 inbox I3r/I3s fail for the container, not the code (s19). But `su` as the
 last command of `bash -c` is exec'd as PID 1, and it never reaps orphans: a
 killed orphan stays a zombie and `kill -0` still calls it alive. That is why
-`test-session-loop-vscode.sh` A28a/b fail in `linux-suites.sh` and pass in CI
-(L133; `docker run --init` puts a reaping init at PID 1). Install `rsync`
+`test-session-loop-vscode.sh` A28a/b failed in `linux-suites.sh` and passed in
+CI; `linux-suites.sh` now runs `docker run --init`, a reaping init at PID 1 (L133). Install `rsync`
 too (`sync-vendored-skills.sh`; absent on slim images). Any `[…]` bracket
 holding a multi-byte character (`—`, `├`) breaks under `LC_ALL=C`; use
 alternation `(a|b)` (L111, L112).
