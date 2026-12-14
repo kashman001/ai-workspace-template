@@ -148,7 +148,12 @@ grep -rIn --exclude-dir=.git --exclude='*.html' -e '<[a-z-]\+>' -e 'TODO' -e 'Fi
     `check-service-access.sh`. Its `secret-scan` job runs gitleaks (with
     `.gitleaks.toml`) over the commits each push or PR adds, so a commit that
     skipped the pre-commit hook is still caught; to block merges on it, make
-    `secret-scan` a required status check on `main`.
+    `secret-scan` a required status check on `main`. A change that touches
+    only work-item bookkeeping (`work/<item>/` `handoff.md`,
+    `handoff-archive.md`, `next-session.md`, `decisions.md`; decided by
+    `scripts/ci-change-scope.sh`) runs just the ledger check and
+    `secret-scan`; the other jobs report "skipped", which counts as passing
+    for required checks. The weekly run always runs everything.
 
   Add a check by dropping a `scripts/tests/test-*` or `scripts/check-*`
   script; mark it `# run-checks: slow` if it takes more than a few seconds,
