@@ -572,7 +572,7 @@ Caught 2026-10-08: the first `checks` run (37884567606) failed `test-plan.sh`,
 
 ## `origin/main` is protected — deliver local main through a PR
 
-**Last confirmed:** 2026-12-05
+**Last confirmed:** 2026-12-13
 
 `git push origin main` is refused (`push declined due to repository rule
 violations`): the ruleset on `main` requires a pull request and passing
@@ -583,6 +583,13 @@ and open a PR with `gh pr create --base main --head deliver/<name>` (the
 checkout stays on `main`, so without `--head` it targets the wrong branch);
 after it merges, `git pull --ff-only` (or merge) in the main
 checkout before the next delivery.
+
+**Stacked PRs:** a PR whose base is another PR's branch is **closed, not
+retargeted**, when that base branch is deleted (`gh pr merge --delete-branch`
+on the lower PR). A closed PR whose base is gone cannot be reopened: open a new
+PR from the same head with `--base main` (PR #116 → #117, 2026-12-13). Either
+merge the lower PR without `--delete-branch` and retarget the upper one with
+`gh pr edit <n> --base main` first, or avoid stacking.
 
 ## zsh: a shell variable named `path` wipes `PATH`
 
