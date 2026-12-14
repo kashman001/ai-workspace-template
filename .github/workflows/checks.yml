@@ -43,6 +43,41 @@ jobs:
           SECRET_LIVE: '1'
         run: bash scripts/tests/test-secret-live.sh
 
+  # The same live test against Linux Secret Service (secret-tool → libsecret →
+  # gnome-keyring): a throwaway keyring on a private D-Bus session, unlocked with
+  # a dummy password; it dies with the job. Test values only.
+  linux-secret-store:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install a Secret Service
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq gnome-keyring libsecret-tools dbus-x11
+      - name: Live secret-store test
+        env:
+          SECRET_LIVE: '1'
+        run: |
+          dbus-run-session -- bash -c 'printf ci | gnome-keyring-daemon --unlock --components=secrets >/dev/null
+            bash scripts/tests/test-secret-live.sh'
+
+  # The same live test against the macOS Keychain (`security`), in a temporary
+  # keychain made the default for the job, so the runner's own is untouched.
+  macos-secret-store:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Temporary default keychain
+        run: |
+          kc="$RUNNER_TEMP/ci.keychain-db"
+          security create-keychain -p ci "$kc"
+          security set-keychain-settings "$kc"   # no auto-lock timeout
+          security unlock-keychain -p ci "$kc"
+          security list-keychains -d user -s "$kc"
+          security default-keychain -d user -s "$kc"
+      - name: Live secret-store test
+        env:
+          SECRET_LIVE: '1'
+        run: bash scripts/tests/test-secret-live.sh
+
   # Server-side twin of scripts/git-hooks/pre-commit's secret scan: a commit that skipped the hook
   # (--no-verify, or a clone without setup.sh) is still caught before merge.
   # Scans only the commits new to this PR/push, with the repo's .gitleaks.toml.
