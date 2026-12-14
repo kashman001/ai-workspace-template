@@ -149,6 +149,60 @@ A two-line status bar rendered by [ccstatusline](https://www.npmjs.com/package/c
 > Customize later via `/statusline` in Claude Code, or re-run the ccstatusline
 > editor. Changes land in `~/.config/ccstatusline/settings.json`.
 
+### 1a. Copilot CLI status line and approvals
+
+Copilot CLI has a native equivalent of the status line: `statusLine.command`
+in `~/.copilot/settings.json` receives session JSON on stdin and prints one
+footer row per line. `scripts/statusline-copilot.sh` prints four rows
+(read-only, never reads the transcript, needs `jq` and `git`):
+
+```
+<model> · <context%> · <N> prem · <aiu> · <elapsed>
+⎇ <branch> · wt:<worktree>
+ctx <tokens> tok
+<ROLE> · <work item> · <context%>     (or: no work item)
+```
+
+Wire it with `scripts/setup-copilot-cli.sh` (runbook:
+`docs/runbooks/copilot-cli.md`), or by hand — merge the key into `~/.copilot/settings.json`:
+
+```json
+"statusLine": {
+  "type": "command",
+  "command": "/absolute/path/to/scripts/statusline-copilot.sh",
+  "padding": 0,
+  "refreshInterval": 60
+}
+```
+
+Facts verified against Copilot CLI 1.0.125's real payload:
+
+- The live context numbers are `context_window.current_context_used_percentage`
+  and `current_context_tokens`. The top-level `used_percentage` and token
+  totals count API calls only and read 0 in a fresh session.
+- There is **no dollar cost**; the script shows `cost.total_premium_requests`
+  and `ai_used.formatted` instead.
+- Row 4 needs `.context-budget/sessions/copilot-cli-<sid>.json` to name a
+  `project`; unregistered sessions show `no work item`. It shows the live
+  context %, not the ledger: Copilot ledger entries all log the session as
+  `events.jsonl`, so they cannot be matched to one session.
+- `statusLine` and `defaultPermissionMode` are **user-global only** (not in
+  the repo-overridable list), so the footer runs in every repo.
+- Set `STATUSLINE_DUMP=/tmp/x.json` in the command to capture the payload.
+
+**Approvals (Claude auto-mode equivalent).** Set in `~/.copilot/settings.json`:
+`"defaultPermissionMode": "assisted"` plus `assistedApprovalInstructions`
+(your trust boundaries and what must still prompt — the counterpart of Claude's
+`autoMode.environment`). Assisted mode is an LLM judge and **not a security
+boundary**; `/permissions assisted|manual|allow-all` switches the current
+session. Neither key can be set per repo.
+
+**Per-repo guard.** `.github/hooks/workspace-guard.json` registers a
+deny-only `preToolUse` hook (`guard-shell.sh`) that refuses `git push` to
+the branches in `PROTECTED_BRANCHES` (set in the hook's `env` in
+`.github/hooks/workspace-guard.json`; default `main|master`) — changes go in via a PR.
+Everything else follows normal approval. Repo hooks run only after the folder is trusted — confirm with `/env`.
+
 ---
 
 ## 2. superpowers (Claude Code plugin)
