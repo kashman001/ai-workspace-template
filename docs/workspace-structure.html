@@ -6,7 +6,7 @@
 <title>Dev-AI Workspace Structure — ai-workspace-template guide</title>
 <link rel="stylesheet" href="kit/kit.css">
 <script src="kit/kit.js" defer></script>
-<!-- source-md-sha1: 593e1dd495652121736afdcb0dd092da6299b340 -->
+<!-- source-md-sha1: 6238473840f780f236106949d73b11f1977ab674 -->
 </head>
 <body class="doc">
 <main>
@@ -736,11 +736,13 @@ their network access. Note in the registry which is canonical.</li>
 ├── check-service-access.sh        # Credential/service access preflight checker
 ├── check-repo-context.sh          # Warn-only repo context freshness check
 ├── check-ledger.py                # Work-item ledger shape validation (newest-first, well-formed blocks)
+├── check-bookkeeping.sh           # Changed launchers keep START HERE; changed decisions.md: dated note headings, none removed
+├── check-secrets.sh               # gitleaks over what the checkout changes vs upstream (unpushed commits + edits)
 ├── check-drift.sh                 # Staleness sweep: dead doc paths, aged gotchas, CONTEXT.md size, docs index, vendored age, wrappers, copied figures, slash commands
 ├── check-plans.sh                 # Run plan.sh check on every committed plan
 ├── check-skill-descriptions.sh    # Model-invoked skill descriptions stay under a byte budget
 ├── run-checks.sh                  # Run every tests/ suite and check-* script; --fast for pre-commit
-├── ci-change-scope.sh             # CI: `light` for a bookkeeping-only change (ledger check + secret scan), else `full`
+├── ci-change-scope.sh             # `light` for a bookkeeping-only change, else `full` (CI and run-checks.sh)
 ├── linux-suites.sh                # Run the suites on Linux in Docker (by hand; slow) — the cross-platform gate
 ├── git-hooks/pre-commit           # Pre-commit hook: gitleaks; opt-in run-checks.sh --fast
 ├── onboard-repo.sh                # Mechanical half of repo onboarding
@@ -908,10 +910,12 @@ from the harness-engineering article
 (<code>work/harness-engineering/source-notes.md</code>).</p>
 <p>"Gate" below means <code>scripts/run-checks.sh</code>: full in CI
 (<code>.github/workflows/checks.yml</code>, on push, PR, and weekly; a
-bookkeeping-only change runs only <code>check-ledger.py</code>, per
-<code>scripts/ci-change-scope.sh</code>), <code>--fast</code> in the
-pre-commit hook (<code>scripts/git-hooks/pre-commit</code>) when opted
-in.</p>
+bookkeeping-only change, in CI or locally, runs only
+<code>check-ledger.py</code>, <code>check-bookkeeping.sh</code> and
+<code>check-secrets.sh</code>, per
+<code>scripts/ci-change-scope.sh</code>; <code>--all</code> forces the
+full set), <code>--fast</code> in the pre-commit hook
+(<code>scripts/git-hooks/pre-commit</code>) when opted in.</p>
 <table>
 <thead>
 <tr>

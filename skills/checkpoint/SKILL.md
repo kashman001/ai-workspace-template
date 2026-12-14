@@ -70,9 +70,12 @@ in any order. Reference plans, specs and diffs by path; the hand-off carries poi
      `docs/operational-knowledge.md`, classify it (see "Classify before you write"
      below). Then run the drift sweep, which lists the entries past the doc's
      6-month review age along with dead doc paths, an oversize `CONTEXT.md`,
-     and docs missing from `docs/README.md`:
+     and docs missing from `docs/README.md`. Skip it when
+     `scripts/ci-change-scope.sh --checkout` prints `light`: the session
+     changed only work-item bookkeeping, which the sweep never reads, and
+     the weekly CI run reports aging entries anyway.
      ```bash
-     scripts/check-drift.sh
+     [ "$(scripts/ci-change-scope.sh --checkout)" = light ] || scripts/check-drift.sh
      ```
      Fix dead paths and index gaps you caused. Put the rest in the hand-off
      for a person to look at. Don't act on gotcha hits yourself. A person re-confirms an entry (bumps its date), updates it, or
@@ -82,7 +85,7 @@ in any order. Reference plans, specs and diffs by path; the hand-off carries poi
    `grep -n 'Promote?: yes\|Promote?: maybe' work/*/decisions.md work/*/map.md` is either
    promoted now (flipped to `done → ADR-NNNN`) or a `maybe` whose condition you checked and
    found still unmet; and `scripts/check-drift.sh` ran with its output either fixed or carried
-   into the hand-off.
+   into the hand-off, or was skipped because `ci-change-scope.sh --checkout` printed `light`.
 
 2. **Write a hand-off doc** for the next chunk. It lives under `work/<project-name>/` —
    on a work item with a ledger, as a new block in `work/<project-name>/handoff.md`.

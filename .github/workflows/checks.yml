@@ -1,6 +1,7 @@
 # Runs every workspace check (scripts/run-checks.sh, full tier) on push, PR, and weekly.
 # A change that touches only work-item bookkeeping (scripts/ci-change-scope.sh says
-# `light`) runs just the ledger check and the secret scan; the required checks the
+# `light`) runs just the checks that apply to those files (ledger shape, launcher
+# and decision-note format, secrets) and the secret-scan job; the required checks the
 # light path does not run report "skipped", which the ruleset accepts. Fail-closed:
 # if the scope job fails or gives no answer, every job runs. The weekly run is always full.
 # Adopters who don't want CI: delete this file (docs/template-usage.md →
@@ -50,12 +51,29 @@ jobs:
     needs: scope
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
+    env:
+      # check-bookkeeping.sh and check-secrets.sh look at what changed since this
+      # commit (scripts/lib/change-base.sh); full history so it is reachable.
+      CHANGE_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
     steps:
       - uses: actions/checkout@v4
-      # Light path: the one check that reads bookkeeping files (handoff.md and its archive).
-      - name: Ledger check (bookkeeping-only change)
+        with:
+          fetch-depth: 0
+      # Light path: only the checks that apply to bookkeeping files: ledger shape,
+      # launcher and decision-note format, secrets.
+      - name: Install gitleaks (bookkeeping-only change)
         if: needs.scope.outputs.scope == 'light'
-        run: python3 scripts/check-ledger.py
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/gitleaks.tar.gz" https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Bookkeeping checks (bookkeeping-only change)
+        if: needs.scope.outputs.scope == 'light'
+        run: |
+          python3 scripts/check-ledger.py
+          bash scripts/check-bookkeeping.sh
+          bash scripts/check-secrets.sh
       - name: Set up required dependencies
         if: needs.scope.outputs.scope != 'light'
         run: |

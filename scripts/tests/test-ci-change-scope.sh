@@ -32,5 +32,20 @@ expect "F10 prefix outside work/"  'xwork/foo/handoff.md\n'                     
 expect "F11 the workflow itself"   '.github/workflows/checks.yml\n'              full
 expect "F12 decisions elsewhere"   'docs/decisions.md\n'                         full
 
+echo "C: --checkout scopes this checkout's changes against its upstream"
+TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+W="$TMP/w"; mkdir -p "$W/scripts/lib" "$W/work/a"
+cp "$SRC_ROOT/scripts/ci-change-scope.sh" "$W/scripts/"; cp "$SRC_ROOT/scripts/lib/change-base.sh" "$W/scripts/lib/"
+printf 'x\n' > "$W/work/a/handoff.md"
+g() { git -C "$W" -c user.name=t -c user.email=t@t -c core.hooksPath=/dev/null "$@"; }
+git init -q --bare -b main "$TMP/o.git"; git init -q -b main "$W"; g add -A; g commit -qm i
+g remote add origin "$TMP/o.git"; g push -q origin main 2>/dev/null; g fetch -q origin
+cs() { bash "$W/scripts/ci-change-scope.sh" --checkout; }
+[ "$(cs)" = full ] && ok "C1 nothing changed: full" || bad "C1 nothing changed: full"
+printf 'y\n' >> "$W/work/a/handoff.md"; g commit -qam ledger
+[ "$(cs)" = light ] && ok "C2 committed ledger edit: light" || bad "C2 committed ledger edit: light"
+printf '#\n' >> "$W/scripts/ci-change-scope.sh"
+[ "$(cs)" = full ] && ok "C3 plus uncommitted script edit: full" || bad "C3 plus uncommitted script edit: full"
+
 echo; echo "passed=$PASS failed=$FAIL"
 [ "$FAIL" -eq 0 ]

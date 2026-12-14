@@ -263,3 +263,10 @@ holder never refreshed.
 **Why:** The user asked to stop spending the full suite on bookkeeping; only `check-ledger.py` reads those files. A job skipped by `if:` satisfies a required check, so the ruleset needs no change.
 **Rejected:** `paths-ignore` on the trigger (required checks never report, so the PR can't merge, and the ruleset has no bypass actors). A denylist of code paths (a new file kind would skip CI silently). The ledger check in a separate non-required job (a failure wouldn't block the merge). Gating with plain `needs:` (a failed scope job would skip, so pass, every gated check).
 **Promote?:** no.
+
+## 2026-12-14 — L148: run-checks.sh scopes itself; light path runs every bookkeeping check
+
+**Decision:** `run-checks.sh` decides its own scope locally from the files changed against the upstream (committed, staged or not; untracked ignored), so every caller (hand, agent, pre-commit) gets the light path without remembering a rule; `--all` and `CI` force the full set. The light path, local and CI, runs `check-ledger.py`, the new `check-bookkeeping.sh` and the new `check-secrets.sh`. Format rules apply only to touched files.
+**Why:** The user wants no full runs for bookkeeping anywhere, but still the security, secret and format checks those files need. Agent-facing guidance alone would be forgotten; the runner is the one place every local run passes through.
+**Rejected:** A `--changed` opt-in flag (callers must remember it). Including untracked files in the scope (stray scratch dirs would force full runs forever). Enforcing START HERE / dated headings on every file (16 legacy launchers and a few old notes fail; touched-only holds new work to it without a rewrite). Leaving CI's checkout shallow (the changed-file checks would see no change and pass vacuously; `CHANGE_BASE` + full fetch fixes it).
+**Promote?:** no.
