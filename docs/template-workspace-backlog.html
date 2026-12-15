@@ -75,7 +75,7 @@
 <main class="wrap">
 
   <div class="scorecards">
-    <div class="sc"><div class="num">15</div><div class="lab">Open</div></div>
+    <div class="sc"><div class="num">16</div><div class="lab">Open</div></div>
     <div class="sc green"><div class="num">192</div><div class="lab">Resolved</div></div>
     <div class="sc blue"><div class="num">5</div><div class="lab">Decided</div></div>
     <div class="sc"><div class="num">0</div><div class="lab">Won't fix</div></div>
@@ -268,6 +268,14 @@
     <p><span class="k">Evidence</span> &mdash; 2026-12-13 (<code>work/harness-unhobbling</code> node 23): <code>shellcheck</code> is not on the dev host, and neither <code>scripts/run-checks.sh</code> nor <code>.github/workflows/</code> runs it. PR #104 changed <code>check-drift.sh</code> with only <code>bash -n</code> and its tests to check it.</p>
     <p><span class="k">Impact</span> &mdash; Quoting and portability bugs in the bash scripts reach <code>main</code> unless a test happens to hit them.</p>
     <p><span class="k">Fix</span> &mdash; Add shellcheck as an optional dependency, and a check that runs it when it is present (skip and say so when absent), or run it in CI. Fix or suppress the first findings with a reason each.</p>
+  </div>
+
+  <div class="find low">
+    <h3><span class="id">L150</span> <code>kube-to-secret-store.py</code>: no safe backup flag, and re-converting after every local-cluster rebuild is manual
+      <span class="sev low">Low</span><span class="status open">Open</span><span class="area">scripts/kube-to-secret-store.py</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-12-14, moving a Rancher Desktop login into the Keychain on a downstream machine: Rancher Desktop wrote a fresh plain login back three times in one session (first start, a restart, a Kubernetes version change), and each needed a hand re-run; a throwaway wait loop did the last one. The script tells the caller to make a backup but does not make one, and a plain <code>cp</code> leaves the plain login readable by others or lands it in the workspace.</p>
+    <p><span class="k">Impact</span> &mdash; Between a rebuild and the next re-run, the kubeconfig holds a plain login again unless someone remembers to run the script; a careless backup is a second plain copy.</p>
+    <p><span class="k">Fix</span> &mdash; Add <code>--backup</code> (a 0600 copy next to the kubeconfig, path printed, refuses a path under the workspace). Then decide whether a re-convert mode is worth it (e.g. <code>--watch</code> that re-converts when the file changes, or a hook) versus the warning <code>check-service-access.sh</code> already gives. The docs half shipped with this card: <code>docs/service-access.md</code> &rarr; &ldquo;Cluster logins&rdquo; now names local cluster tools, gives the safe backup command, and says to prove the change with <code>kubectl get nodes</code>.</p>
   </div>
 
   <!-- ========================= DECISIONS ========================= -->
@@ -483,6 +491,7 @@
       <tr><td>2026-12-13</td><td>Added and resolved <strong>L144</strong>: <code>sync-check.sh</code> printed <code>Terminated: 15</code> on stderr after a quick fetch (unreaped watchdog). Noted on archived <strong>L142</strong>: Codex relays the <code>sync:</code> line, verified live. Scorecard now 15/187/5/0/6.</td></tr>
       <tr><td>2026-12-13</td><td>Added and resolved <strong>L145</strong>: the pre-commit hook runs <code>check-ledger.py</code> on any staged work-item ledger, so a malformed rotation cannot be committed (was CI-only). Scorecard now 15/188/5/0/6.</td></tr>
       <tr><td>2026-12-13</td><td>Added and resolved <strong>L146</strong>: CI runs the live secret-store test on Linux and macOS too (new <code>linux-secret-store</code>, <code>macos-secret-store</code> jobs). Scorecard now 15/189/5/0/6.</td></tr>
+      <tr><td>2026-12-14</td><td>Added <strong>L150</strong>: <code>kube-to-secret-store.py</code> lacks a safe <code>--backup</code> flag and a way to re-convert after local-cluster rebuilds; the docs half (local cluster tools rewrite the login, the safe backup command, verify with <code>kubectl get nodes</code>) shipped in <code>docs/service-access.md</code>. Scorecard now 16/192/5/0/6.</td></tr>
     </tbody>
   </table>
 
