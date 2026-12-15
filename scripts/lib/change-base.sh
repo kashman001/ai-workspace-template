@@ -1,6 +1,6 @@
 # File: scripts/lib/change-base.sh
 # Purpose: The commit a checkout's changes are measured from, shared by
-#          scripts/run-checks.sh (bookkeeping-only scope) and
+#          scripts/run-checks.sh (its local tier) and
 #          scripts/check-secrets.sh (what to scan): the merge-base with
 #          origin/HEAD (else origin/main); with no such remote branch, HEAD.
 #          CHANGE_BASE=<commit> (set by CI to the PR base or the pushed-over

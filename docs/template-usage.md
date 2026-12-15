@@ -148,17 +148,20 @@ grep -rIn --exclude-dir=.git --exclude='*.html' -e '<[a-z-]\+>' -e 'TODO' -e 'Fi
     `check-service-access.sh`. Its `secret-scan` job runs gitleaks (with
     `.gitleaks.toml`) over the commits each push or PR adds, so a commit that
     skipped the pre-commit hook is still caught; to block merges on it, make
-    `secret-scan` a required status check on `main`. A change that touches
-    only work-item bookkeeping (`work/<item>/` `handoff.md`,
-    `handoff-archive.md`, `next-session.md`, `decisions.md`; decided by
-    `scripts/ci-change-scope.sh`) runs just the checks that apply to those
-    files: `check-ledger.py` (ledger shape), `check-bookkeeping.sh` (a
-    touched launcher keeps its START HERE heading; a touched `decisions.md`
-    adds only dated note headings and removes none), `check-secrets.sh`,
-    and `secret-scan`. The other jobs report "skipped", which counts as
+    `secret-scan` a required status check on `main`. Each change runs at a
+    tier `scripts/ci-change-scope.sh` picks from its paths (`--explain` says
+    why): **light** when it touches only work-item bookkeeping
+    (`work/<item>/` `handoff.md`, `handoff-archive.md`, `next-session.md`,
+    `decisions.md`) — `check-ledger.py` (ledger shape),
+    `check-bookkeeping.sh` (a touched launcher keeps its START HERE heading;
+    a touched `decisions.md` adds only dated note headings and removes
+    none), `check-secrets.sh` and `secret-scan`; **docs** when it touches
+    only Markdown outside `skills/`, `scripts/`, `.claude/` and `.github/` —
+    those plus every check tagged `# run-checks: tier=docs`; **full**
+    otherwise. Jobs a lower tier leaves out report "skipped", which counts as
     passing for required checks. The weekly run always runs everything.
-    `scripts/run-checks.sh` does the same locally (`--all` forces the full
-    set), and the pre-commit hook format-checks a staged launcher or
+    `scripts/run-checks.sh` does the same locally (`--tier` to choose,
+    `--all` forces the full set), and the pre-commit hook format-checks a staged launcher or
     decision log on every commit.
 
   Add a check by dropping a `scripts/tests/test-*` or `scripts/check-*`

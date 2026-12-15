@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# run-checks: tier=light  (bookkeeping files and secrets: runs in every tier)
 # File: scripts/check-bookkeeping.sh
 # Purpose: Format of the work-item bookkeeping files this checkout changes
 #          against its upstream (scripts/lib/change-base.sh). Only touched

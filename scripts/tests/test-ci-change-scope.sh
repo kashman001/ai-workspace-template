@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # File: scripts/tests/test-ci-change-scope.sh
 # Purpose: ci-change-scope.sh answers `light` only for a non-empty, all-bookkeeping
-#          change list, and `full` for everything else: code, docs, plan nodes,
-#          other work/ files, look-alike paths, and an empty list.
+#          change list; `docs` for a non-empty list of Markdown outside code
+#          (skills/, scripts/, .claude/, .github/); and `full` for everything
+#          else: code, non-Markdown files, look-alike paths, and an empty list.
 set -u
 SRC_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 
@@ -22,15 +23,36 @@ echo "F: anything else → full"
 expect "F1 empty list"             ''                                            full
 expect "F2 a script"               'scripts/run-checks.sh\n'                     full
 expect "F3 bookkeeping + code"     'work/foo/handoff.md\nscripts/plan.sh\n'      full
-expect "F4 code first"             'CONTEXT.md\nwork/foo/handoff.md\n'           full
-expect "F5 work-item README"       'work/foo/README.md\n'                        full
-expect "F6 plan node"              'work/foo/plans/01-x/plan.md\n'               full
-expect "F7 nested handoff"         'work/foo/sub/handoff.md\n'                   full
-expect "F8 work/ root file"        'work/handoff.md\n'                           full
+expect "F4 code first"             'scripts/plan.sh\nwork/foo/handoff.md\n'      full
 expect "F9 look-alike name"        'work/foo/handoff.md.bak\n'                   full
-expect "F10 prefix outside work/"  'xwork/foo/handoff.md\n'                      full
 expect "F11 the workflow itself"   '.github/workflows/checks.yml\n'              full
-expect "F12 decisions elsewhere"   'docs/decisions.md\n'                         full
+expect "F13 a skill file"          'skills/plans/SKILL.md\n'                     full
+expect "F14 Markdown under scripts/" 'scripts/README.md\n'                       full
+expect "F15 Claude command"        '.claude/commands/plan.md\n'                  full
+expect "F16 docs HTML page"        'docs/workspace-structure.html\n'             full
+expect "F17 docs + a script"       'docs/README.md\nscripts/plan.sh\n'           full
+expect "F18 look-alike extension"  'docs/README.mdx\n'                           full
+
+echo "D: Markdown outside code → docs"
+expect "D1 a doc"                  'docs/operational-knowledge.md\n'             docs
+expect "D2 CONTEXT.md"             'CONTEXT.md\n'                                docs
+expect "D3 root docs together"     'README.md\nGLOSSARY.md\nnotes/part1.md\n'    docs
+expect "D4 bookkeeping + doc"      'CONTEXT.md\nwork/foo/handoff.md\n'           docs
+expect "D5 work-item README"       'work/foo/README.md\n'                        docs
+expect "D6 plan node"              'work/foo/plans/01-x/plan.md\n'               docs
+expect "D7 nested handoff"         'work/foo/sub/handoff.md\n'                   docs
+expect "D8 work/ root file"        'work/handoff.md\n'                           docs
+expect "D10 prefix outside work/"  'xwork/foo/handoff.md\n'                      docs
+expect "D12 decisions elsewhere"   'docs/decisions.md\n'                         docs
+expect "D13 skills look-alike dir" 'docs/skills/x.md\n'                          docs
+
+echo "E: --explain prints the tier, then the path that set it"
+ex() { printf '%b' "$1" | bash "$SRC_ROOT/scripts/ci-change-scope.sh" --explain; }
+expect_ex() { local got; got="$(ex "$2")"; [ "$got" = "$3" ] && ok "$1" || bad "$1 (want [$3] got [$got])"; }
+expect_ex "E1 light"  'work/a/handoff.md\n'                    "$(printf 'light\nlight: every path is work-item bookkeeping')"
+expect_ex "E2 docs names the first doc" 'work/a/handoff.md\ndocs/a.md\nCONTEXT.md\n' "$(printf 'docs\ndocs: docs/a.md is Markdown outside code')"
+expect_ex "E3 full names the path"  'docs/a.md\nscripts/x.sh\n'     "$(printf 'full\nfull: scripts/x.sh is not Markdown outside code')"
+expect_ex "E4 full on empty"  ''                                  "$(printf 'full\nfull: no changed paths')"
 
 echo "C: --checkout scopes this checkout's changes against its upstream"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
@@ -44,6 +66,8 @@ cs() { bash "$W/scripts/ci-change-scope.sh" --checkout; }
 [ "$(cs)" = full ] && ok "C1 nothing changed: full" || bad "C1 nothing changed: full"
 printf 'y\n' >> "$W/work/a/handoff.md"; g commit -qam ledger
 [ "$(cs)" = light ] && ok "C2 committed ledger edit: light" || bad "C2 committed ledger edit: light"
+printf 'z\n' > "$W/work/a/README.md"; g add work/a/README.md
+[ "$(cs)" = docs ] && ok "C4 plus staged work-item README: docs" || bad "C4 plus staged work-item README: docs"
 printf '#\n' >> "$W/scripts/ci-change-scope.sh"
 [ "$(cs)" = full ] && ok "C3 plus uncommitted script edit: full" || bad "C3 plus uncommitted script edit: full"
 

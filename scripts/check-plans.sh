@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# run-checks: tier=docs  (reads real-tree Markdown outside code)
 # File: scripts/check-plans.sh
 # Purpose: Lint every committed plan — run `plan.sh check` on each
 #          work/<item>/plans/NN-<slug>/ (the node-directory format; older flat

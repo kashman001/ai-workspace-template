@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# run-checks: tier=docs  (reads real-tree Markdown outside code)
 # File: scripts/tests/test-template-version.sh
 # Purpose: The workspace-level template version marker (TEMPLATE_VERSION at
 #          the root) exists, parses, is named by the docs, and survives the
