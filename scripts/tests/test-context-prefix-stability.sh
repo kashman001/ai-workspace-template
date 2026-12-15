@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# run-checks: tier=docs  (reads real-tree Markdown outside code)
 # File: scripts/tests/test-context-prefix-stability.sh
 # Purpose: check-workspace-structure.sh flags a date-like line in CONTEXT.md
 #          (backlog L49, "Cache the prefix, vary the tail" in

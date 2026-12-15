@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# run-checks: tier=docs  (reads real-tree Markdown outside code)
 # File: scripts/tests/test-template-instantiation.sh
 # Purpose: Clean-room template instantiation test (usage-scenarios Gap 6).
 #          Clones the workspace repo into mktemp -d, runs setup.sh and

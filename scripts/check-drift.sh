@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# run-checks: tier=docs  (reads real-tree Markdown outside code)
 # File: scripts/check-drift.sh
 # Purpose: Read-only staleness sweep. One line per finding; exit 1 if any
 #          `DRIFT` line, 0 if clean or only `WARN` lines. Checks:

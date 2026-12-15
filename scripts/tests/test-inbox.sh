@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# run-checks: tier=docs  (reads real-tree Markdown outside code)
 # File: scripts/tests/test-inbox.sh
 # Purpose: Contract of scripts/inbox.sh (work/concurrent-sessions spec S1-S3,
 #          S10, S12; ticket 02): `add` writes one well-formed entry file,

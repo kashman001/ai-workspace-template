@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# run-checks: tier=docs  (reads real-tree Markdown outside code)
 # File: scripts/check-repo-context.sh
 # Purpose: Warn-only freshness check for per-repo context docs. For each covered
 #          repo, compare the provenance "Source commit" recorded in its

@@ -69,14 +69,14 @@
   <p class="lede">An adversarial pass over the template as a reusable, public starting point — plus a tracked
   backlog of the issues it surfaced. This file is the source of truth for template-improvement work; keep it current
   (see <a href="#maintaining">Maintaining this backlog</a>).</p>
-  <p class="meta">Reviewed 2026-06-24 · re-reviewed 2026-06-25 · Last updated 2026-12-14 · scope: all tracked files · repo: kashman001/ai-workspace-template (public)</p>
+  <p class="meta">Reviewed 2026-06-24 · re-reviewed 2026-06-25 · Last updated 2026-12-15 · scope: all tracked files · repo: kashman001/ai-workspace-template (public)</p>
 </div></header>
 
 <main class="wrap">
 
   <div class="scorecards">
     <div class="sc"><div class="num">16</div><div class="lab">Open</div></div>
-    <div class="sc green"><div class="num">192</div><div class="lab">Resolved</div></div>
+    <div class="sc green"><div class="num">193</div><div class="lab">Resolved</div></div>
     <div class="sc blue"><div class="num">5</div><div class="lab">Decided</div></div>
     <div class="sc"><div class="num">0</div><div class="lab">Won't fix</div></div>
     <div class="sc green"><div class="num">6</div><div class="lab">Strengths</div></div>
@@ -492,6 +492,7 @@
       <tr><td>2026-12-13</td><td>Added and resolved <strong>L145</strong>: the pre-commit hook runs <code>check-ledger.py</code> on any staged work-item ledger, so a malformed rotation cannot be committed (was CI-only). Scorecard now 15/188/5/0/6.</td></tr>
       <tr><td>2026-12-13</td><td>Added and resolved <strong>L146</strong>: CI runs the live secret-store test on Linux and macOS too (new <code>linux-secret-store</code>, <code>macos-secret-store</code> jobs). Scorecard now 15/189/5/0/6.</td></tr>
       <tr><td>2026-12-14</td><td>Added <strong>L150</strong>: <code>kube-to-secret-store.py</code> lacks a safe <code>--backup</code> flag and a way to re-convert after local-cluster rebuilds; the docs half (local cluster tools rewrite the login, the safe backup command, verify with <code>kubectl get nodes</code>) shipped in <code>docs/service-access.md</code>. Scorecard now 16/192/5/0/6.</td></tr>
+      <tr><td>2026-12-15</td><td>Added and resolved <strong>L151</strong>: a third check tier, <code>docs</code> (Markdown outside code), and one tag-based tier&rarr;checks rule (<code># run-checks: tier=light|docs</code>, <code>run-checks.sh --tier</code>) shared by CI and local runs; <code>ci-change-scope.sh --explain</code> says why. Scorecard 192 &rarr; 193 resolved.</td></tr>
     </tbody>
   </table>
 

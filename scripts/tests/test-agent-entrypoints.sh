@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# run-checks: tier=docs  (reads real-tree Markdown outside code)
 # File: scripts/tests/test-agent-entrypoints.sh
 # Purpose: Static agent-entrypoint plumbing check — every runtime's discovery
 #          file is a symlink that resolves to the single master CONTEXT.md,

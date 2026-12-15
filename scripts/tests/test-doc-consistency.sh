@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# run-checks: tier=docs  (reads real-tree Markdown outside code)
 # File: scripts/tests/test-doc-consistency.sh
 # Purpose: pin docs/context-budget.md to the session scripts, both ways: every
 #          verb and reason code the doc names exists in the scripts, and every

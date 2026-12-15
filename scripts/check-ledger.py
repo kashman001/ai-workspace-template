@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# run-checks: tier=light  (bookkeeping files and secrets: runs in every tier)
 """
 File: scripts/check-ledger.py
 Purpose: Validate the shape of every work-item ledger (work/<project>/handoff.md

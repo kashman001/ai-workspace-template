@@ -6,10 +6,10 @@
 #          plus a total, exits 0 only when nothing failed. Exit 77 is a skip
 #          with a reason locally, but a FAIL under CI unless the check carries
 #          `# run-checks: may-skip-in-ci`; `# run-checks: slow` drops a check
-#          from --fast. Locally, a bookkeeping-only change (ci-change-scope.sh
-#          says light) runs only check-ledger.py, check-bookkeeping.sh and
-#          check-secrets.sh, unless
-#          --all or CI.
+#          from --fast. --tier light|docs|full runs the checks tagged
+#          `# run-checks: tier=<t>` at or below that tier (untagged = full;
+#          light ⊂ docs ⊂ full). Without --tier: CI runs full; locally the
+#          tier is what ci-change-scope.sh --checkout says. --all is full.
 set -u
 SRC_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
@@ -179,10 +179,10 @@ rcb() { (cd "$B" && PATH="$GLS:$PATH" env -u CI bash scripts/run-checks.sh "$@" 
 printf '# Session Handoff — 2 (2026-12-13): two\n\nb\n\n# Session Handoff — 1 (2026-12-12): one\n\na\n' > "$B/work/item/handoff.md"
 bg commit -qam "ledger"; echo "scratch" > "$B/untracked.txt"
 out="$(rcb --list)"
-assert_eq "R9 light: lists only the bookkeeping and secret checks" "$out" "$(printf 'scripts/check-ledger.py\nscripts/check-bookkeeping.sh\nscripts/check-secrets.sh')"
+assert_eq "R9 light: lists only the bookkeeping and secret checks" "$out" "$(printf 'scripts/check-bookkeeping.sh\nscripts/check-ledger.py\nscripts/check-secrets.sh')"
 out="$(rcb)"; rc=$?
 assert_eq "R9 light: exit 0 (the failing suite is not run)" "$rc" "0"
-assert_contains "R9 light: says so" "$out" "bookkeeping-only change"
+assert_contains "R9 light: says so" "$out" "light tier — every path is work-item bookkeeping"
 out="$(rcb --all)"; rc=$?
 assert_eq "R9 --all: full run, failing suite reached" "$rc" "1"
 out="$(cd "$B" && PATH="$GLS:$PATH" CI=true bash scripts/run-checks.sh --list 2>&1)"
@@ -193,6 +193,60 @@ assert_contains "R9 uncommitted code edit: full list" "$out" "scripts/tests/test
 bg checkout -q -- scripts/check-ok.sh; bg remote remove origin
 out="$(rcb --list)"
 assert_contains "R9 no remote, clean tree: full list" "$out" "scripts/tests/test-fail.sh"
+
+echo "R11: --tier picks checks by tag; a docs-only change selects docs locally; --all or CI without --tier runs all"
+D="$TMP/docs"; DO="$TMP/docs-origin.git"; fixture "$D"
+printf '#!/usr/bin/env bash\necho "full run reached"\nexit 1\n' > "$D/scripts/tests/test-fail.sh"
+printf '#!/usr/bin/env bash\n# run-checks: tier=docs\necho doc ok\n' > "$D/scripts/tests/test-doc.sh"
+printf '#!/usr/bin/env bash\n# run-checks: tier=docs\n# run-checks: slow\necho slow doc ok\n' > "$D/scripts/check-slowdoc.sh"
+printf '#!/usr/bin/env bash\n# run-checks: tier=light\necho light ok\n' > "$D/scripts/check-lite.sh"
+printf '#!/usr/bin/env bash\n# run-checks: tier=bogus\necho bogus\n' > "$D/scripts/tests/test-bogus.sh"
+mkdir -p "$D/scripts/lib" "$D/docs"
+cp "$RC" "$SRC_ROOT/scripts/ci-change-scope.sh" "$D/scripts/"
+cp "$SRC_ROOT/scripts/lib/change-base.sh" "$D/scripts/lib/"
+printf '# Doc\n' > "$D/docs/guide.md"
+dg() { git -C "$D" -c user.name=t -c user.email=t@t -c core.hooksPath=/dev/null "$@"; }
+git init -q --bare -b main "$DO"; git init -q -b main "$D"; dg add -A; dg commit -qm init
+dg remote add origin "$DO"; dg push -q origin main 2>/dev/null; dg fetch -q origin
+rcd() { (cd "$D" && env -u CI bash scripts/run-checks.sh "$@" 2>&1); }
+docs_list="$(printf 'scripts/tests/test-doc.sh\nscripts/check-lite.sh\nscripts/check-slowdoc.sh')"
+assert_eq "R11 --tier docs: docs- and light-tagged checks" "$(rcd --tier docs --list)" "$docs_list"
+assert_eq "R11 --tier=light: light-tagged only" "$(rcd --tier=light --list)" "scripts/check-lite.sh"
+assert_eq "R11 --tier docs --fast: drops the slow one" "$(rcd --tier docs --fast --list)" "$(printf 'scripts/tests/test-doc.sh\nscripts/check-lite.sh')"
+assert_contains "R11 an unknown tier tag counts as full" "$(rcd --tier full --list)" "scripts/tests/test-bogus.sh"
+assert_absent "R11 ... and is not in docs" "$(rcd --tier docs --list)" "test-bogus.sh"
+out="$(cd "$D" && CI=true bash scripts/run-checks.sh --tier docs 2>&1)"; rc=$?
+assert_eq "R11 --tier docs under CI: exit 0 (the failing suite is not run)" "$rc" "0"
+assert_contains "R11 --tier docs: total names the tier" "$out" "run-checks (docs tier): 3 passed, 0 failed, 0 skipped"
+assert_contains "R11 --tier given: says so" "$out" "docs tier — --tier given"
+printf 'more\n' >> "$D/docs/guide.md"; dg commit -qam "doc edit"
+assert_eq "R11 docs-only change: selects docs" "$(rcd --list)" "$docs_list"
+assert_contains "R11 docs-only change: names the path" "$(rcd)" "docs tier — docs/guide.md is Markdown outside code"
+out="$(rcd --all)"; rc=$?
+assert_eq "R11 --all: full run, failing suite reached" "$rc" "1"
+assert_contains "R11 CI without --tier: full list" "$(cd "$D" && CI=true bash scripts/run-checks.sh --list 2>&1)" "scripts/tests/test-fail.sh"
+echo "x" >> "$D/scripts/check-ok.sh"
+assert_contains "R11 doc + uncommitted code edit: full list" "$(rcd --list)" "scripts/tests/test-fail.sh"
+dg checkout -q -- scripts/check-ok.sh
+out="$(rcd --tier docs --all)"; rc=$?
+assert_eq "R11 --tier docs with --all: refused" "$rc" "2"
+out="$(rcd --tier nope)"; rc=$?
+assert_eq "R11 unknown --tier: refused" "$rc" "2"
+
+echo "R12: this repo's tier tags — the checks known to read real-tree docs run in the docs tier"
+# Found by running the full suite twice, once with every Markdown file outside
+# code replaced by junk: a check whose result changes reads real docs. Re-run
+# that audit (docs/workspace-structure.md → run-checks.sh) when adding one.
+LIGHT_CHECKS="check-bookkeeping.sh check-ledger.py check-secrets.sh"
+DOCS_CHECKS="check-drift.sh check-plans.sh check-workspace-structure.sh check-repo-context.sh
+  tests/test-agent-entrypoints.sh tests/test-doc-consistency.sh tests/test-inbox.sh
+  tests/test-template-instantiation.sh tests/test-template-version.sh tests/test-context-prefix-stability.sh"
+tag() { sed -n 's/^# run-checks: tier=\([a-z]*\).*/\1/p' "$SRC_ROOT/scripts/$1" | head -1; }
+for c in $LIGHT_CHECKS; do assert_eq "R12 $c is tier=light" "$(tag "$c")" "light"; done
+for c in $DOCS_CHECKS; do
+  [ -f "$SRC_ROOT/scripts/$c" ] || { ok "R12 $c absent here (pruned)"; continue; }
+  assert_eq "R12 $c is tier=docs" "$(tag "$c")" "docs"
+done
 
 echo
 echo "pass=$PASS fail=$FAIL"

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# run-checks: tier=docs  (reads real-tree Markdown outside code)
 # File: scripts/check-workspace-structure.sh
 # Purpose: Validate the workspace — required dirs exist, symlinks resolve, scripts executable,
 #          .gitignore keeps the registry README visible, and .gitattributes keeps

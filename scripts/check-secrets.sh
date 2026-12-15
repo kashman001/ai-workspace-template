@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# run-checks: tier=light  (bookkeeping files and secrets: runs in every tier)
 # File: scripts/check-secrets.sh
 # Purpose: Secret-scan what this checkout changes against its upstream, with
 #          .gitleaks.toml: the commits not yet on it, and the uncommitted

@@ -613,7 +613,7 @@ scripts/
 ├── check-plans.sh                 # Run plan.sh check on every committed plan
 ├── check-skill-descriptions.sh    # Model-invoked skill descriptions stay under a byte budget
 ├── run-checks.sh                  # Run every tests/ suite and check-* script; --fast for pre-commit
-├── ci-change-scope.sh             # `light` for a bookkeeping-only change, else `full` (CI and run-checks.sh)
+├── ci-change-scope.sh             # Changed paths → check tier: `light` (bookkeeping), `docs` (Markdown outside code), `full`; --explain says why
 ├── linux-suites.sh                # Run the suites on Linux in Docker (by hand; slow) — the cross-platform gate
 ├── git-hooks/pre-commit           # Pre-commit hook: gitleaks; opt-in run-checks.sh --fast
 ├── onboard-repo.sh                # Mechanical half of repo onboarding
@@ -717,7 +717,13 @@ scripts/
   nothing failed. `--fast` leaves out checks marked `# run-checks: slow`
   (over ~3s or networked) — that tier runs in the pre-commit hook
   `scripts/git-hooks/pre-commit` when opted in (`workspace.precommitChecks`); CI (`.github/workflows/checks.yml`) runs
-  the full set. A check exits 77 to skip (last output line is the reason)
+  `--tier <t>` with the tier `ci-change-scope.sh` gives. `--tier light|docs|full`
+  runs the checks tagged `# run-checks: tier=<t>` at or below it (untagged =
+  `full`; `light` ⊂ `docs` ⊂ `full`); without `--tier`, a local run takes the
+  tier from `ci-change-scope.sh --checkout` and `--all` forces `full`. Tag a
+  check `tier=docs` when it reads real-tree Markdown outside code; to audit,
+  run `--all` in a clone with every such file replaced by junk and tag each
+  check whose result changes (R12 in `test-run-checks.sh` pins the list). A check exits 77 to skip (last output line is the reason)
   when it needs something the machine lacks; under CI a skip fails the run
   unless the check carries `# run-checks: may-skip-in-ci`. New checks are picked up by name —
   no list to update; each must ship with a suite that makes it fail
@@ -752,8 +758,8 @@ from the harness-engineering article (`work/harness-engineering/source-notes.md`
 
 "Gate" below means `scripts/run-checks.sh`: full in CI
 (`.github/workflows/checks.yml`, on push, PR, and weekly; a bookkeeping-only
-change, in CI or locally, runs only `check-ledger.py`, `check-bookkeeping.sh`
-and `check-secrets.sh`, per `scripts/ci-change-scope.sh`; `--all` forces the
+or docs-only change, in CI or locally, runs only the checks tagged for its tier
+— `light` or `docs` — per `scripts/ci-change-scope.sh`; `--all` forces the
 full set), `--fast` in the pre-commit hook (`scripts/git-hooks/pre-commit`) when
 opted in.
 
