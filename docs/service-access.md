@@ -252,8 +252,17 @@ kubectl still works and the file holds no secret. It uses only kubectl's local
 
 - Re-run it after anything that writes a plain login back (a "get
   credentials" command, a tool regenerating its kubeconfig); users already on
-  `exec` are skipped. A backup made beforehand holds the plain login: delete
-  it once the converted file works.
+  `exec` are skipped. Local cluster tools (Rancher Desktop, Docker Desktop,
+  minikube, k3d, kind) write a fresh plain login each time they create or
+  rebuild the cluster — first start, a Kubernetes version change, a reset — so
+  expect to re-run it after each; the check below flags the file.
+- Back up owner-only and outside the workspace, never under it (not even
+  `.tmp/`): `(umask 077; cp ~/.kube/config ~/.kube/config.pre-keychain.bak)`.
+  The backup holds the plain login: delete it once the converted file works.
+- Prove the change against a running cluster: `kubectl get nodes`. The
+  script's read-back proves only the store; the live call proves kubectl can
+  run `secret.sh` and log in. With the cluster down, "connection refused"
+  means nothing is listening — it says nothing about the login.
 - The `exec` entry names the script's absolute path: if the workspace moves,
   re-point it (`kubectl config set-credentials <user> --exec-command=…`).
 - `scripts/check-service-access.sh` warns about any file still holding a
