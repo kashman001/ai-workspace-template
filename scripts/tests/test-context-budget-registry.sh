@@ -31,7 +31,7 @@ LIVE_START="$(ps -o lstart= -p "$LIVE_PID" | sed 's/^ *//;s/ *$//')"
 trap 'kill "$LIVE_PID" 2>/dev/null; wait "$LIVE_PID" 2>/dev/null; rm -rf "$TMP"' EXIT
 sleep 0 & DEAD_PID=$!; wait "$DEAD_PID" 2>/dev/null
 # Hermetic: the suite may itself run under a supervised session.
-unset TF_SESSION_PROJECT TF_SESSION_SEQ TF_SESSION_LOOP_PROJECT
+unset WORKSPACE_SESSION_PROJECT WORKSPACE_SESSION_SEQ WORKSPACE_SESSION_LOOP_PROJECT
 
 PASS=0; FAIL=0
 ok()   { PASS=$((PASS+1)); echo "  ok: $1"; }
@@ -128,10 +128,10 @@ run_as aaa register --quiet >/dev/null
 assert_eq "R2e: not after another session took the slot" "$(jq -r '.project // ""' "$SESS/claude-aaa.json")" ""
 seed_owner aaa "" "" 1   # restore R2's state for the cases below
 
-echo "R3: a stub successor binds to an open launch through TF_SESSION_PROJECT + TF_SESSION_SEQ"
+echo "R3: a stub successor binds to an open launch through WORKSPACE_SESSION_PROJECT + WORKSPACE_SESSION_SEQ"
 jq -n '{schema:1, seq:5, launch:{launched_at:"2026-01-01T00:00:00Z", by:"session", pending:null}, session:null}' > "$REC"
 mk_transcript succ 1000
-err=$(TF_SESSION_PROJECT=testproj TF_SESSION_SEQ=5 run_as succ register 2>&1 >/dev/null)
+err=$(WORKSPACE_SESSION_PROJECT=testproj WORKSPACE_SESSION_SEQ=5 run_as succ register 2>&1 >/dev/null)
 assert_eq "R3a: session filled by the successor" "$(rec .session.session_id)" "succ"
 assert_eq "R3b: session.seq is the advanced number" "$(rec .session.seq)" "5"
 assert_eq "R3c: seq not advanced by registration" "$(rec .seq)" "5"
@@ -140,31 +140,31 @@ assert_eq "R3e: registry record carries the project" "$(jq -r .project "$SESS/cl
 # R3f: the number must match — a stale variable never claims a launch.
 jq -n '{schema:1, seq:5, launch:{pending:null}, session:null}' > "$REC"; cp "$REC" "$TMP/before"
 mk_transcript stale 1000
-err=$(TF_SESSION_PROJECT=testproj TF_SESSION_SEQ=4 run_as stale register 2>&1 >/dev/null)
+err=$(WORKSPACE_SESSION_PROJECT=testproj WORKSPACE_SESSION_SEQ=4 run_as stale register 2>&1 >/dev/null)
 assert_same "R3f: seq mismatch leaves the record untouched" "$REC" "$TMP/before"
 assert_contains "R3g: and says why" "$err" "not bound"
 assert_eq "R3h: registered project-less" "$(jq -r '.project // ""' "$SESS/claude-stale.json")" ""
 # R3i: both variables are required.
-err=$(TF_SESSION_PROJECT=testproj run_as stale register 2>&1 >/dev/null)
+err=$(WORKSPACE_SESSION_PROJECT=testproj run_as stale register 2>&1 >/dev/null)
 assert_same "R3i: project without a number does not bind" "$REC" "$TMP/before"
 # R3j: a variable naming no work directory invents nothing.
-TF_SESSION_PROJECT=nosuchproj TF_SESSION_SEQ=1 run_as stale register --quiet >/dev/null
+WORKSPACE_SESSION_PROJECT=nosuchproj WORKSPACE_SESSION_SEQ=1 run_as stale register --quiet >/dev/null
 [ ! -e "$TMP/work/nosuchproj" ] && ok "R3j: no work item invented" || bad "R3j: work/nosuchproj created"
 # R3k: the record must exist — an env launch always has one (the launcher wrote it).
 rm -f "$REC"
-err=$(TF_SESSION_PROJECT=testproj TF_SESSION_SEQ=1 run_as stale register 2>&1 >/dev/null)
+err=$(WORKSPACE_SESSION_PROJECT=testproj WORKSPACE_SESSION_SEQ=1 run_as stale register 2>&1 >/dev/null)
 [ ! -f "$REC" ] && ok "R3k: env binding never creates a record" || bad "R3k: record created from env"
 assert_contains "R3l: says not bound" "$err" "not bound"
 # R3m: an env-bound successor nulls launch.pending (binding consumes the launch).
 jq -n '{schema:1, seq:6, launch:{pending:{pid:1, pid_start:"x", prompt:"p"}}, session:null}' > "$REC"
-TF_SESSION_PROJECT=testproj TF_SESSION_SEQ=6 run_as succ register --quiet >/dev/null
+WORKSPACE_SESSION_PROJECT=testproj WORKSPACE_SESSION_SEQ=6 run_as succ register --quiet >/dev/null
 assert_eq "R3m: launch.pending emptied on bind" "$(rec .launch.pending)" "null"
 assert_eq "R3n: the rest of launch survives" "$(rec '.launch | type')" "object"
 # R3o: children are excluded by construction — a sub-agent inheriting the pair
 # must not take the item.
 jq -n '{schema:1, seq:6, launch:{pending:null}, session:null}' > "$REC"; cp "$REC" "$TMP/before"
 mk_transcript agent-env 1000
-TF_SESSION_PROJECT=testproj TF_SESSION_SEQ=6 run_as succ register \
+WORKSPACE_SESSION_PROJECT=testproj WORKSPACE_SESSION_SEQ=6 run_as succ register \
   --transcript "$PROJ_DIR/agent-env.jsonl" --parent-session succ --quiet >/dev/null 2>&1
 assert_same "R3o: a child leaves the open launch alone" "$REC" "$TMP/before"
 
@@ -435,7 +435,7 @@ out=$(run_as aaa supervised --project testproj 2>/dev/null); rc=$?
 assert_eq "T20g: unprobeable pid rc" "$rc" "2"
 case "$out" in *"cannot be checked from here"*) ok "T20g: unprobeable line" ;; *) bad "T20g: line was: $out" ;; esac
 rm -f "$REC"
-out=$(TF_SESSION_LOOP_PROJECT=testproj run_as aaa supervised --project testproj 2>/dev/null); rc=$?
+out=$(WORKSPACE_SESSION_LOOP_PROJECT=testproj run_as aaa supervised --project testproj 2>/dev/null); rc=$?
 assert_eq "T20d: env-only ambiguous rc" "$rc" "2"
 out=$(run_as aaa supervised --project testproj --quiet 2>/dev/null); rc=$?
 assert_eq "T20e: quiet is silent" "$out" ""
@@ -639,7 +639,7 @@ s1_supervisor
 err=$(run_as s1stop record --label s1i 2>&1 >/dev/null)
 assert_contains "S1i: bare record resolves its own project" "$err" "successor: NOT STAGED"
 s1_edit '.session = null'
-err=$(TF_SESSION_PROJECT=testproj TF_SESSION_SEQ="$(rec .seq)" run_as s1stop register --project testproj 2>&1 >/dev/null)
+err=$(WORKSPACE_SESSION_PROJECT=testproj WORKSPACE_SESSION_SEQ="$(rec .seq)" run_as s1stop register --project testproj 2>&1 >/dev/null)
 assert_contains "S1j: register speaks" "$err" "successor: NOT STAGED"
 err=$(run_as s1stop record --project testproj --label s1k --quiet 2>&1 >/dev/null)
 assert_eq "S1k: --quiet suppresses it" "$err" ""
@@ -666,13 +666,13 @@ assert_contains "S7a4: it says how to take over" "$err" "stop the supervisor fir
 assert_absent "S7a5: nothing claims a binding" "$err" "register: bound"
 assert_eq "S7a6: registry record owns no project" "$(jq -r .project "$SESS/claude-s7h.json")" ""
 s7_seed '.session = null'
-TF_SESSION_PROJECT=testproj TF_SESSION_SEQ=3 run_as s7h register --quiet >/dev/null 2>&1
+WORKSPACE_SESSION_PROJECT=testproj WORKSPACE_SESSION_SEQ=3 run_as s7h register --quiet >/dev/null 2>&1
 assert_eq "S7b: matching env pair (supervisor's child) fills the slot" "$(rec .session.session_id)" "s7h"
 s7_seed '.session = null'
-TF_SESSION_PROJECT=testproj TF_SESSION_SEQ=3 run_as s7h register --project testproj --quiet >/dev/null 2>&1
+WORKSPACE_SESSION_PROJECT=testproj WORKSPACE_SESSION_SEQ=3 run_as s7h register --project testproj --quiet >/dev/null 2>&1
 assert_eq "S7b2: --project plus the matching env pair also fills" "$(rec .session.session_id)" "s7h"
 s7_seed '.session = null'
-TF_SESSION_PROJECT=other TF_SESSION_SEQ=3 run_as s7h register --project testproj --quiet >/dev/null 2>&1
+WORKSPACE_SESSION_PROJECT=other WORKSPACE_SESSION_SEQ=3 run_as s7h register --project testproj --quiet >/dev/null 2>&1
 assert_same "S7b3: an env pair naming another item does not pass the gate" "$REC" "$TMP/before"
 s7_seed ".session.pid = $DEAD_PID | .session.pid_start = \"x\""
 run_as s7h register --project testproj --quiet >/dev/null 2>&1

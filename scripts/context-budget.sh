@@ -838,7 +838,7 @@ owner_live() {  # $1 = session block json; 0 live / 1 dead or unknowable
 }
 
 # How the successor finds its number (stage3-design-v2 "How the successor finds
-# its number"): explicit --project; else TF_SESSION_PROJECT + TF_SESSION_SEQ
+# its number"): explicit --project; else WORKSPACE_SESSION_PROJECT + WORKSPACE_SESSION_SEQ
 # (attached launch, supervisor); else a record whose launch.pending names this
 # very process (in-place restart); else nothing — registered project-less,
 # measures only. Never a guess from file mtimes.
@@ -848,15 +848,15 @@ bind_work_item() {
   if [ -n "$PROJECT" ]; then
     [ -d "$WORKSPACE_ROOT/work/$PROJECT" ] || die "no such work directory: work/$PROJECT"
     via="project"
-  elif [ -n "${TF_SESSION_PROJECT:-}" ]; then
-    if [ -z "${TF_SESSION_SEQ:-}" ]; then
-      note "register: TF_SESSION_PROJECT=$TF_SESSION_PROJECT without TF_SESSION_SEQ — not bound"
-    elif [ ! -d "$WORKSPACE_ROOT/work/$TF_SESSION_PROJECT" ]; then
-      note "register: TF_SESSION_PROJECT=$TF_SESSION_PROJECT names no work directory — not bound"
-    elif [ ! -f "$(record_path "$TF_SESSION_PROJECT")" ]; then
-      note "register: work/$TF_SESSION_PROJECT has no record to bind TF_SESSION_SEQ=$TF_SESSION_SEQ to — not bound"
+  elif [ -n "${WORKSPACE_SESSION_PROJECT:-}" ]; then
+    if [ -z "${WORKSPACE_SESSION_SEQ:-}" ]; then
+      note "register: WORKSPACE_SESSION_PROJECT=$WORKSPACE_SESSION_PROJECT without WORKSPACE_SESSION_SEQ — not bound"
+    elif [ ! -d "$WORKSPACE_ROOT/work/$WORKSPACE_SESSION_PROJECT" ]; then
+      note "register: WORKSPACE_SESSION_PROJECT=$WORKSPACE_SESSION_PROJECT names no work directory — not bound"
+    elif [ ! -f "$(record_path "$WORKSPACE_SESSION_PROJECT")" ]; then
+      note "register: work/$WORKSPACE_SESSION_PROJECT has no record to bind WORKSPACE_SESSION_SEQ=$WORKSPACE_SESSION_SEQ to — not bound"
     else
-      PROJECT="$TF_SESSION_PROJECT"; via="env"; want_seq="$TF_SESSION_SEQ"
+      PROJECT="$WORKSPACE_SESSION_PROJECT"; via="env"; want_seq="$WORKSPACE_SESSION_SEQ"
     fi
   fi
   if [ -z "$via" ] && [ -n "$RUNTIME_PID" ]; then
@@ -904,7 +904,7 @@ bind_record() {  # $1 = via (project|env|pending), $2 = seq the env demands or e
   else
     seen_seq="$seq"
     if [ -n "$2" ] && [ "$2" != "$seq" ]; then
-      note "register: TF_SESSION_SEQ=$2 but work/$PROJECT record seq=$seq — not bound"; return 0
+      note "register: WORKSPACE_SESSION_SEQ=$2 but work/$PROJECT record seq=$seq — not bound"; return 0
     fi
     owner=$(printf '%s' "$cur" | jq -c '.session // null')
     if [ "$owner" = null ]; then
@@ -938,11 +938,11 @@ bind_record() {  # $1 = via (project|env|pending), $2 = seq the env demands or e
     fi
   fi
   # S7 — while the item's supervisor is live (cmd_supervised's exit 0, nothing
-  # weaker), only the supervisor's own child — the TF_SESSION_PROJECT/
-  # TF_SESSION_SEQ pair it exports, matching this record — may change the owner.
+  # weaker), only the supervisor's own child — the WORKSPACE_SESSION_PROJECT/
+  # WORKSPACE_SESSION_SEQ pair it exports, matching this record — may change the owner.
   # The owner refreshing itself is not a change. No override flag, by design.
   if [ "$action" != refreshed ] && ( QUIET=1 cmd_supervised ) >/dev/null 2>&1 \
-     && ! { [ "${TF_SESSION_PROJECT:-}" = "$PROJECT" ] && [ "${TF_SESSION_SEQ:-}" = "$seen_seq" ]; }; then
+     && ! { [ "${WORKSPACE_SESSION_PROJECT:-}" = "$PROJECT" ] && [ "${WORKSPACE_SESSION_SEQ:-}" = "$seen_seq" ]; }; then
     supervised_refusal "$action"
     return 0
   fi
@@ -1137,8 +1137,8 @@ cmd_supervised() {
     [ "$QUIET" -eq 1 ] || echo "ambiguous work/$PROJECT/session-state.json names supervisor pid ${pid:-unknown} but it is not alive"
     return 2
   fi
-  if [ "${TF_SESSION_LOOP_PROJECT:-}" = "$PROJECT" ]; then
-    [ "$QUIET" -eq 1 ] || echo "ambiguous TF_SESSION_LOOP_PROJECT names $PROJECT but the record names no supervisor"
+  if [ "${WORKSPACE_SESSION_LOOP_PROJECT:-}" = "$PROJECT" ]; then
+    [ "$QUIET" -eq 1 ] || echo "ambiguous WORKSPACE_SESSION_LOOP_PROJECT names $PROJECT but the record names no supervisor"
     return 2
   fi
   [ "$QUIET" -eq 1 ] || echo "unsupervised"

@@ -53,7 +53,7 @@ probe_parse() {
   # A probe runs from outside any chain: the env a live supervisor exports
   # (a probe started from a supervised session inherits it) would make every
   # attended session here look supervised (no_supervisor at its hand stage).
-  unset TF_SESSION_LOOP TF_SESSION_LOOP_PROJECT TF_SESSION_PROJECT TF_SESSION_SEQ
+  unset WORKSPACE_SESSION_LOOP WORKSPACE_SESSION_LOOP_PROJECT WORKSPACE_SESSION_PROJECT WORKSPACE_SESSION_SEQ
   CB="$ROOT/scripts/context-budget.sh"; LN="$ROOT/scripts/launch-next-session.sh"
   SL="$ROOT/scripts/session-loop.sh"; FLEET="$ROOT/scripts/fleet.sh"
 }
@@ -106,7 +106,7 @@ probe_write_turn_script() {
 # from the workspace root: bind the item if the record does not already name
 # this session, put this session's block on top of the ledger, then either
 # stop (the number in .probe-stop-at) or write the successor's launcher and
-# roll over — `--emit` under a supervisor (TF_SESSION_LOOP=1), attached
+# roll over — `--emit` under a supervisor (WORKSPACE_SESSION_LOOP=1), attached
 # otherwise (from a tool shell the launcher prints the `run:` line).
 #   --write-launcher <n>   only write the launcher for session n
 #   --no-launch            everything but the launcher call
@@ -132,7 +132,7 @@ me="${CLAUDE_CODE_SESSION_ID:-}"
   || "$CB" register --project "$P" --runtime claude
 seq="$(jq -r '.seq // empty' "$REC" 2>/dev/null)"
 [ -n "$seq" ] || { log "turn: no number for ${me:-?}"; exit 9; }
-under=""; [ "${TF_SESSION_LOOP:-}" = 1 ] && under=" under the supervisor"
+under=""; [ "${WORKSPACE_SESSION_LOOP:-}" = 1 ] && under=" under the supervisor"
 blk="# Session Handoff — $seq ($(date -u +%F)): probe turn\n\n**Summary.** Session #$seq ($me) ran its turn$under.\n"
 if grep -q '^-->' "$W/handoff.md"; then
   awk -v blk="$blk" '{print} /^-->/ && !d {print ""; print blk; d=1}' "$W/handoff.md" > "$W/handoff.md.new"
@@ -144,7 +144,7 @@ stop_at="$(cat "$W/.probe-stop-at" 2>/dev/null)"
 if [ -n "$stop_at" ] && [ "$seq" -ge "$stop_at" ]; then log "session #$seq ($me): stopping here"; exit 0; fi
 write_launcher "$((seq + 1))"
 [ "${1:-}" = "--no-launch" ] && { log "session #$seq ($me): launcher written, not launched"; exit 0; }
-if [ "${TF_SESSION_LOOP:-}" = 1 ]; then
+if [ "${WORKSPACE_SESSION_LOOP:-}" = 1 ]; then
   "$LN" "$P" --emit > "$W/launcher-$seq.log" 2>&1; rc=$?
 else
   "$LN" "$P" > "$W/launcher-$seq.log" 2>&1 </dev/null; rc=$?

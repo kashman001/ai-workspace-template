@@ -32,7 +32,7 @@ export HOME="$TMP/home"
 SLUG="$(pwd | tr '/.' '--')"
 PROJ_DIR="$HOME/.claude/projects/$SLUG"; mkdir -p "$PROJ_DIR"
 # Hermetic: the suite may itself run under a supervised session.
-unset TF_SESSION_PROJECT TF_SESSION_SEQ TF_SESSION_LOOP TF_SESSION_LOOP_PROJECT
+unset WORKSPACE_SESSION_PROJECT WORKSPACE_SESSION_SEQ WORKSPACE_SESSION_LOOP WORKSPACE_SESSION_LOOP_PROJECT
 # A process that is live for the whole suite, and one that is certainly dead.
 sleep 600 & LIVE_PID=$!
 LIVE_START="$(ps -o lstart= -p "$LIVE_PID" | sed 's/^ *//;s/ *$//')"
@@ -55,7 +55,7 @@ assert_refused() {  # $1=label $2=rc $3=out $4=code
 
 # All runtime-identity env vars cleared per call unless a test sets one.
 run_lns() { env -u CLAUDE_CODE_SESSION_ID -u CODEX_THREAD_ID -u OPENCODE_SESSION_ID \
-  -u COPILOT_AGENT_SESSION_ID -u VSCODE_TARGET_SESSION_LOG -u TF_SESSION_LOOP \
+  -u COPILOT_AGENT_SESSION_ID -u VSCODE_TARGET_SESSION_LOG -u WORKSPACE_SESSION_LOOP \
   -u ROLLOVER_RELAUNCH -u ROLLOVER_RUNTIME -u CONTEXT_LOCK_STALE_SECS "$@"; }
 as_me() { run_lns CLAUDE_CODE_SESSION_ID=sid-me "$LNS" testproj "$@"; }
 rec() { jq -r "$1" "$REC" 2>/dev/null; }
@@ -108,12 +108,12 @@ assert_eq "E3h: session is null"                     "$(rec .session)" "null"
 assert_eq "E3i: staged.by is the caller's session id" "$(rec .staged.by)" "sid-a"
 assert_eq "E3j: staged.successor"                    "$(rec .staged.successor)" "9"
 assert_contains "E3k: staged.command carries the prompt" "$(rec .staged.command)" 'rollover\ session\ #9'
-assert_contains "E3l: staged.command carries the env pair" "$(rec .staged.command)" "TF_SESSION_PROJECT=testproj TF_SESSION_SEQ=9 "
+assert_contains "E3l: staged.command carries the env pair" "$(rec .staged.command)" "WORKSPACE_SESSION_PROJECT=testproj WORKSPACE_SESSION_SEQ=9 "
 assert_eq "E3m: launch.pending is null"              "$(rec .launch.pending)" "null"
 assert_contains "E3n: --emit prints the staged command" "$out" "cmd: $(rec .staged.command)"
 # The stub successor registers with the two environment variables.
 mk_transcript sid-b
-out=$(run_lns TF_SESSION_PROJECT=testproj TF_SESSION_SEQ=9 CLAUDE_CODE_SESSION_ID=sid-b \
+out=$(run_lns WORKSPACE_SESSION_PROJECT=testproj WORKSPACE_SESSION_SEQ=9 CLAUDE_CODE_SESSION_ID=sid-b \
   "$CB" register --runtime claude 2>&1); rc=$?
 assert_contains "E4a: successor bound via env"   "$out" "bound work/testproj seq=9 via=env"
 assert_eq "E4b: session filled by the successor" "$(rec .session.session_id)" "sid-b"
@@ -132,11 +132,11 @@ reset
 out=$(as_me --dry-run 2>&1); rc=$?
 assert_eq       "P1a: dry-run exit 0"          "$rc" "0"
 assert_contains "P1b: verbatim prompt"         "$out" "$PROMPT"
-assert_contains "P1c: claude argv with --name" "$out" "cmd: TF_SESSION_PROJECT=testproj TF_SESSION_SEQ=9 claude --name testproj"
+assert_contains "P1c: claude argv with --name" "$out" "cmd: WORKSPACE_SESSION_PROJECT=testproj WORKSPACE_SESSION_SEQ=9 claude --name testproj"
 assert_eq       "P1d: dry-run wrote nothing"   "$(rec .seq)" "8"
 out=$(as_me --runtime codex --dry-run 2>&1)
 assert_contains "P2a: --runtime flag wins"   "$out" "runtime=codex"
-assert_contains "P2b: codex argv"            "$out" "TF_SESSION_SEQ=9 codex "
+assert_contains "P2b: codex argv"            "$out" "WORKSPACE_SESSION_SEQ=9 codex "
 assert_not_contains "P2c: no --name off claude" "$out" "--name"
 jq '.session.runtime = "opencode"' "$REC" > "$REC.t" && mv "$REC.t" "$REC"
 out=$(run_lns OPENCODE_SESSION_ID=sid-me "$LNS" testproj --dry-run 2>&1)
@@ -218,11 +218,11 @@ assert_contains "V6b: with a warning"                         "$out" "warning"
 
 echo "N: no_supervisor"
 reset
-out=$(run_lns TF_SESSION_LOOP=1 CLAUDE_CODE_SESSION_ID=sid-me "$LNS" testproj --emit 2>&1); rc=$?
+out=$(run_lns WORKSPACE_SESSION_LOOP=1 CLAUDE_CODE_SESSION_ID=sid-me "$LNS" testproj --emit 2>&1); rc=$?
 assert_refused "N1 (supervised session, no supervisor)" "$rc" "$out" no_supervisor
 assert_eq "N1c: nothing written" "$(rec .seq)" "8"
 mk_sup "$LIVE_PID"
-out=$(run_lns TF_SESSION_LOOP=1 CLAUDE_CODE_SESSION_ID=sid-me "$LNS" testproj --emit 2>&1); rc=$?
+out=$(run_lns WORKSPACE_SESSION_LOOP=1 CLAUDE_CODE_SESSION_ID=sid-me "$LNS" testproj --emit 2>&1); rc=$?
 assert_eq "N2: with a live supervisor it stages" "$rc" "0"
 reset
 out=$(as_me --emit 2>&1); rc=$?
@@ -371,7 +371,7 @@ echo "M: bare launch (attached, no tty) and mode=off"
 reset
 out=$(as_me 2>&1 </dev/null); rc=$?
 assert_eq       "M1a: exit 0"                      "$rc" "0"
-assert_contains "M1b: run: line with the env pair" "$out" "run: TF_SESSION_PROJECT=testproj TF_SESSION_SEQ=9 claude"
+assert_contains "M1b: run: line with the env pair" "$out" "run: WORKSPACE_SESSION_PROJECT=testproj WORKSPACE_SESSION_SEQ=9 claude"
 assert_eq       "M1c: seq 9"                       "$(rec .seq)" "9"
 assert_eq       "M1d: staged null (nothing to consume)" "$(rec .staged)" "null"
 assert_eq       "M1e: pending null"                "$(rec .launch.pending)" "null"

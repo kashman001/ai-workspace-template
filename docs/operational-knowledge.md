@@ -496,18 +496,18 @@ directories; for anything live, `git clone` the branch into a scratch
 directory and run there (phase 7 of `template-improvement-review` did exactly
 that), never the worktree and never the main checkout.
 
-## Supervised sessions' tool shells inherit `TF_SESSION_LOOP=1` — a hand `--emit` from a sub-agent is refused `no_supervisor`
+## Supervised sessions' tool shells inherit `WORKSPACE_SESSION_LOOP=1` — a hand `--emit` from a sub-agent is refused `no_supervisor`
 
 **Last confirmed:** 2026-09-21
 
-`session-loop.sh` exports `TF_SESSION_LOOP=1` and `TF_SESSION_LOOP_PROJECT=<p>`
+`session-loop.sh` exports `WORKSPACE_SESSION_LOOP=1` and `WORKSPACE_SESSION_LOOP_PROJECT=<p>`
 to its child session, and every tool shell inside that session — including a
 sub-agent's — inherits them. A sub-agent that runs `launch-next-session.sh
 <other-item> --emit` by hand (a probe, a test) is therefore refused
 `no_supervisor`: the launcher reads "started by a supervisor" from the env and
 finds no live supervisor for that item. Correct for the chain, surprising from
-inside it. The probe lib and the stub-twin suite `unset TF_SESSION_LOOP
-TF_SESSION_LOOP_PROJECT TF_SESSION_PROJECT TF_SESSION_SEQ` first; do the same
+inside it. The probe lib and the stub-twin suite `unset WORKSPACE_SESSION_LOOP
+WORKSPACE_SESSION_LOOP_PROJECT WORKSPACE_SESSION_PROJECT WORKSPACE_SESSION_SEQ` first; do the same
 in any ad-hoc run.
 
 ## `plan.sh verify` exports `WORKSPACE_ROOT` — a sandbox-building suite must unset it
@@ -520,7 +520,7 @@ over their own resolution. A suite that builds a sandbox workspace and runs
 hooks in it therefore passes from `run-checks.sh` but goes red under `plan.sh
 verify`: the hooks write to the real checkout, not the sandbox
 (`test-probe-twins.sh` T3d/T3e did). Unset `WORKSPACE_ROOT` alongside the
-`TF_SESSION_*` variables at the top of any such suite.
+`WORKSPACE_SESSION_*` variables at the top of any such suite.
 
 ## Shell scripts and tests — BSD-only idioms pass on macOS and break on Linux CI
 

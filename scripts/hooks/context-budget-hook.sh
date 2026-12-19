@@ -113,19 +113,19 @@ if [ "$mode" = end ]; then
   trap ide_stop EXIT
   case "$action" in
     sigterm)
-      guard; [ -n "${TF_SESSION_LOOP_PROJECT:-}" ] || silent
-      budget_hook_exit "$rt" "$sid" "$TF_SESSION_LOOP_PROJECT"; exit 0 ;;
+      guard; [ -n "${WORKSPACE_SESSION_LOOP_PROJECT:-}" ] || silent
+      budget_hook_exit "$rt" "$sid" "$WORKSPACE_SESSION_LOOP_PROJECT"; exit 0 ;;
     sigterm+block)
       # Before the measurement below: that returns early on a missing transcript
       # or a non-STOP status, and the exit must not depend on either.
-      guard; [ -n "${TF_SESSION_LOOP_PROJECT:-}" ] \
-        && budget_hook_exit "$rt" "$sid" "$TF_SESSION_LOOP_PROJECT" ;;
+      guard; [ -n "${WORKSPACE_SESSION_LOOP_PROJECT:-}" ] \
+        && budget_hook_exit "$rt" "$sid" "$WORKSPACE_SESSION_LOOP_PROJECT" ;;
     block) guard ;;
     decide)
       # opencode kills from inside its own plugin process, so it needs the
       # decision without the signal.
-      [ -n "${TF_SESSION_LOOP_PROJECT:-}" ] || silent
-      budget_hook_should_exit "$sid" "$TF_SESSION_LOOP_PROJECT" || silent
+      [ -n "${WORKSPACE_SESSION_LOOP_PROJECT:-}" ] || silent
+      budget_hook_should_exit "$sid" "$WORKSPACE_SESSION_LOOP_PROJECT" || silent
       echo "session-loop: terminating $rt session $sid at the turn boundary" >&2
       echo exit; exit 0 ;;
   esac

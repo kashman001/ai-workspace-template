@@ -63,7 +63,7 @@ summary() {
 cat > "$TMP/hook.sh" <<'EOF'
 #!/usr/bin/env bash
 set -u
-echo "hook: terminating agent pid $PPID" >> "$TF_EXIT_LOG"
+echo "hook: terminating agent pid $PPID" >> "$TEE_EXIT_LOG"
 kill -TERM "$PPID"
 exit 0
 EOF
@@ -75,7 +75,7 @@ cat > "$TMP/agent.sh" <<'EOF'
 #!/usr/bin/env bash
 set -u
 echo "agent: turn start"
-"$TF_HOOK"
+"$TEE_HOOK"
 sleep 30
 echo "agent: STILL ALIVE"    # must never appear
 EOF
@@ -87,22 +87,22 @@ chmod +x "$TMP/agent.sh"
 cat > "$TMP/sup.sh" <<'EOF'
 #!/usr/bin/env bash
 set -u
-"$TF_CHILD"
+"$TEE_CHILD"
 echo "supervisor: terminal regained rc=$?"
 EOF
 chmod +x "$TMP/sup.sh"
 
 echo "T1: a turn-end hook terminates the agent at the turn boundary"
-export TF_EXIT_LOG="$TMP/exit.log"; : > "$TF_EXIT_LOG"
-export TF_HOOK="$TMP/hook.sh"
-export TF_CHILD="$TMP/agent.sh"
+export TEE_EXIT_LOG="$TMP/exit.log"; : > "$TEE_EXIT_LOG"
+export TEE_HOOK="$TMP/hook.sh"
+export TEE_CHILD="$TMP/agent.sh"
 if [ -n "$NO_PTY" ]; then
   skip "T1a: the hook ran and saw the agent pid ($NO_PTY)"
   skip "T1b: the supervisor regained the terminal ($NO_PTY)"
   skip "T1c: the agent did not survive the hook ($NO_PTY)"
 else
   out="$(run_script "$TMP/sup.sh")"
-  assert_contains "T1a: the hook ran and saw the agent pid" "$(cat "$TF_EXIT_LOG")" "terminating agent pid"
+  assert_contains "T1a: the hook ran and saw the agent pid" "$(cat "$TEE_EXIT_LOG")" "terminating agent pid"
   assert_contains "T1b: the supervisor regained the terminal" "$out" "supervisor: terminal regained"
   case "$out" in *"STILL ALIVE"*) bad "T1c: the agent survived the hook" ;;
                  *) ok "T1c: the agent did not survive the hook" ;; esac
@@ -129,25 +129,25 @@ if [ -n "$LIVE" ]; then
   echo "T4: LIVE firing test — runtime=$LIVE"
   echo "  (see docs/superpowers/plans/2026-08-26-session-supervisor.md Task 2"
   echo "   for the per-runtime wiring this mode expects to be in place)"
-  : > "$TF_EXIT_LOG"
+  : > "$TEE_EXIT_LOG"
   # Wiring the probe hook is per-runtime. Where a runtime can take it on the
   # command line we do that, because the alternative — editing the user-global
   # config — leaves a hook that SIGTERMs every session on the machine if the
-  # cleanup step is ever missed. Set TF_LIVE_HOOK to the absolute path of the
+  # cleanup step is ever missed. Set TEE_LIVE_HOOK to the absolute path of the
   # hook; leave it unset to run against whatever is already configured.
   #   codex  0.149.0: `-c` overrides config per-invocation. Schema is
   #                   Claude-Code-shaped ([[hooks.Stop]] / [[hooks.Stop.hooks]]),
   #                   and a CLI-supplied hook has no persisted trust, hence
   #                   --dangerously-bypass-hook-trust.
-  #   gemini 0.46.0: hooks come only from settings.json, so TF_LIVE_HOOK cannot
+  #   gemini 0.46.0: hooks come only from settings.json, so TEE_LIVE_HOOK cannot
   #                   be injected here — wire a workspace-level
   #                   .gemini/settings.json next to the run instead.
   LIVE_PRE=()
-  if [ -n "${TF_LIVE_HOOK:-}" ]; then
+  if [ -n "${TEE_LIVE_HOOK:-}" ]; then
     case "$LIVE" in
       codex) LIVE_PRE=(--dangerously-bypass-hook-trust
-                       -c "hooks.Stop=[{hooks=[{type=\"command\",command=\"$TF_LIVE_HOOK\"}]}]") ;;
-      *)     echo "  note: TF_LIVE_HOOK is not injectable for $LIVE; wire it in that runtime's settings" ;;
+                       -c "hooks.Stop=[{hooks=[{type=\"command\",command=\"$TEE_LIVE_HOOK\"}]}]") ;;
+      *)     echo "  note: TEE_LIVE_HOOK is not injectable for $LIVE; wire it in that runtime's settings" ;;
     esac
   fi
   case "$LIVE" in
@@ -160,8 +160,8 @@ if [ -n "$LIVE" ]; then
   esac
   command -v "${LIVE_CMD[0]}" >/dev/null 2>&1 \
     || { bad "T4a: ${LIVE_CMD[0]} is not on PATH"; summary; exit 1; }
-  TF_SESSION_LOOP=1 TF_EXIT_LOG="$TF_EXIT_LOG" "${LIVE_CMD[@]}" >"$TMP/live.out" 2>&1 || true
-  assert_contains "T4a: the turn-end hook fired" "$(cat "$TF_EXIT_LOG")" "terminating agent pid"
+  WORKSPACE_SESSION_LOOP=1 TEE_EXIT_LOG="$TEE_EXIT_LOG" "${LIVE_CMD[@]}" >"$TMP/live.out" 2>&1 || true
+  assert_contains "T4a: the turn-end hook fired" "$(cat "$TEE_EXIT_LOG")" "terminating agent pid"
 fi
 
 summary
