@@ -222,13 +222,13 @@ fi
 git -C "$ROOT" rev-parse --git-dir >/dev/null 2>&1 || { echo "error: $ROOT is not a git repository" >&2; exit 3; }
 
 cd "$ROOT" || exit 3
-export TF_SESSION_LOOP=1
-export TF_SESSION_LOOP_PROJECT="$PROJECT"   # the turn-end hooks locate the work item through it
+export WORKSPACE_SESSION_LOOP=1
+export WORKSPACE_SESSION_LOOP_PROJECT="$PROJECT"   # the turn-end hooks locate the work item through it
 # The silence kill is the one limit that ends a working session, so the child
 # is told it: the launcher states it in a hands-off successor's prompt. Only
 # when the watchdog runs and kills; an inherited value is cleared otherwise.
-if [ "$ALARM" -gt 0 ] && [ "$KILL_AFTER" -gt 0 ]; then export TF_SESSION_KILL_AFTER="$KILL_AFTER"
-else unset TF_SESSION_KILL_AFTER; fi
+if [ "$ALARM" -gt 0 ] && [ "$KILL_AFTER" -gt 0 ]; then export WORKSPACE_SESSION_KILL_AFTER="$KILL_AFTER"
+else unset WORKSPACE_SESSION_KILL_AFTER; fi
 rec_write true \
   '.chain = {supervisor: {pid: $pid, pid_start: $ps, started_at: $at},
              used: ((.chain // {}).used // 0), cap: $cap, closed: ((.chain // {}).closed // null),
@@ -406,7 +406,7 @@ while :; do
     || broken staged_invalid "leg=staged seq=$seq — the staged block changed underneath the consume"
   USED=$((USED + 1))
   inbox_pending
-  export TF_SESSION_PROJECT="$PROJECT" TF_SESSION_SEQ="$seq"
+  export WORKSPACE_SESSION_PROJECT="$PROJECT" WORKSPACE_SESSION_SEQ="$seq"
   say "starting session #$seq ($USED of $MAX_SESSIONS)"
   started_at="$(date +%s)"; started_iso="$(date -u +%FT%TZ)"
   head_before="$(git -C "$ROOT" rev-parse HEAD 2>/dev/null || echo none)"

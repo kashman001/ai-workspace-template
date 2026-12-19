@@ -371,6 +371,17 @@ plain exit does (`adopted`/`filled`: the same number; after a stop-door
 `close`, `minted`: the next). Exit 1 from `--status`
 means at least one item still needs the import or a look.
 
+**Renamed environment variables (`TF_SESSION_*` → `WORKSPACE_SESSION_*`).**
+The supervisor's variables to its children were renamed:
+`TF_SESSION_{LOOP,LOOP_PROJECT,PROJECT,SEQ,KILL_AFTER}` became
+`WORKSPACE_SESSION_…`. The scripts do not read the old names. A supervisor
+started before the sync still exports the old ones, so the children it
+starts after the sync think they run unsupervised: the turn-end hook does not
+end them, and their rollover does not stage for the supervisor. Stop every
+`session-loop.sh` before you pull this change and start it again afterwards.
+That includes a supervisor that runs from the main checkout of the workspace
+you are pulling into.
+
 ## The launcher — `scripts/launch-next-session.sh`
 
 ```sh
@@ -391,7 +402,7 @@ runs the launcher. The launcher checks both files itself; a failed gate is
 | `chain_closed` | `chain.closed` is set — a session ended this chain on purpose; `session-loop.sh <p> --reopen` (starts the supervisor) or `--reopen-only` (reopens and exits, for an unsupervised rollover) |
 | `runtime_path_unsupported` | an unknown runtime; `--clear` off claude, or on an owner with no pid. (`--emit` on copilot-vscode is no longer refused: it stages the session driver, see "VS Code chats in a chain" below) |
 | `supervised_stage_only` | a plain launch or `--clear` while a supervisor is live — stage with `--emit` instead |
-| `no_supervisor` | `--emit` from a session the supervisor started (`TF_SESSION_LOOP=1`) but none is live |
+| `no_supervisor` | `--emit` from a session the supervisor started (`WORKSPACE_SESSION_LOOP=1`) but none is live |
 | `owner_live` | another session owns the item and its process is alive — roll over from it, or `register --takeover` |
 | `not_owner` | no owner, or a dead owner this session has not adopted — `register --project <p>` first |
 | `worktree_unsynced` | invoked from a worktree with uncommitted/unpushed `work/<p>/` changes, or the main checkout dirty or un-pullable |
@@ -410,7 +421,7 @@ launched, how, and the predecessor (`rolled_over` for the owner that rolled;
 past), `session` empties, and:
 
 - **attached** (the default): the successor starts in the foreground with the
-  env pair `TF_SESSION_PROJECT=<p> TF_SESSION_SEQ=<n>` ahead of the vendor
+  env pair `WORKSPACE_SESSION_PROJECT=<p> WORKSPACE_SESSION_SEQ=<n>` ahead of the vendor
   command, or — from a tool shell, or under `ROLLOVER_RELAUNCH=off` — the
   ready-to-run line is printed instead;
 - **`--emit`** (under a supervisor): the command goes into `staged` and is
@@ -457,7 +468,7 @@ is measured but cannot roll the item over (`not_owner` at the launcher).
 **A supervised item keeps its owner.** While the item's supervisor is live (the
 `supervised` verb's exit 0), `register` refuses every change of owner —
 `opened`, `filled`, `adopted`, `minted`, `takeover` — unless the caller carries
-the `TF_SESSION_PROJECT` + `TF_SESSION_SEQ` pair the supervisor exports to its
+the `WORKSPACE_SESSION_PROJECT` + `WORKSPACE_SESSION_SEQ` pair the supervisor exports to its
 child, matching the record. The owner refreshing itself (`refreshed`) is
 allowed. A refused session gets `register: reason=supervised …` (pointing a
 helper to `scripts/inbox.sh brief <item>`), is measured only, and the record is
@@ -467,7 +478,7 @@ loop), then run `register --takeover`.
 
 **How the successor finds its number** (no guessing, no time window): the
 launcher passes it in the environment on attached launches and under the
-supervisor (`TF_SESSION_PROJECT` + `TF_SESSION_SEQ`; both required, and the
+supervisor (`WORKSPACE_SESSION_PROJECT` + `WORKSPACE_SESSION_SEQ`; both required, and the
 record's `seq` must agree); on `/clear` the process is the same, so its pid and
 start time match `launch.pending`; whoever explicitly runs
 `register --project <p>` against an open launch (number advanced, owner empty)
@@ -503,7 +514,7 @@ supervisor's pid is alive with the recorded start time). `--reset-cap` resets
 `chain.closed` and exits 0 without starting (no `relaunch_off` gate), so a
 closed item can roll over unsupervised (`--clear`, a fresh process); a chain
 at its cap is the verdict `cap` before anything is staged. It then writes `chain.supervisor` (pid, start
-time) and exports `TF_SESSION_LOOP=1` and `TF_SESSION_LOOP_PROJECT=<p>`, which
+time) and exports `WORKSPACE_SESSION_LOOP=1` and `WORKSPACE_SESSION_LOOP_PROJECT=<p>`, which
 the sessions and their hooks inherit.
 
 **Plans.** When the item has a plan (`docs/plans.md`), the chain binds it at
@@ -567,7 +578,7 @@ violations — repair the plan, then restart).
 **Ending a session that staged.** `--emit` is the last thing a supervised
 session does: the vendor's turn-end hook (`Stop` for claude and codex,
 `agentStop` for copilot, `session.idle` for opencode) reads the record, and when
-`staged.by` is this session's own id under `TF_SESSION_LOOP=1`, it SIGTERMs the
+`staged.by` is this session's own id under `WORKSPACE_SESSION_LOOP=1`, it SIGTERMs the
 agent at the turn boundary, so the supervisor's `eval` returns. Unset, every
 mechanism here is inert and plain `claude` behaves exactly as before.
 
@@ -600,7 +611,7 @@ writing again resets the interval.
 **One rule for silence: the `silent` page and the kill apply in hands-off mode
 only.** In interactive mode the human at the keyboard is the stall detector, so
 a child waiting for an answer is never paged or killed for silence. The
-supervisor exports the kill limit as `TF_SESSION_KILL_AFTER` to every child it
+supervisor exports the kill limit as `WORKSPACE_SESSION_KILL_AFTER` to every child it
 starts (only while the watchdog both runs and kills), and only a hands-off
 child's launch prompt states it, so the agent knows that one silent stretch
 longer than the limit ends the session.
@@ -647,7 +658,7 @@ the chain; a chat already running finishes in VS Code.
 driver** instead, and the supervisor waits on it like any child:
 
 ```sh
-TF_SESSION_PROJECT=<p> TF_SESSION_SEQ=<n> scripts/vscode-chat-session.sh <p> <n> '<the canonical prompt>'
+WORKSPACE_SESSION_PROJECT=<p> WORKSPACE_SESSION_SEQ=<n> scripts/vscode-chat-session.sh <p> <n> '<the canonical prompt>'
 ```
 
 The driver runs `code chat -r -m agent "<prompt> [ide-session:<p>:<nonce>]"`
@@ -708,9 +719,9 @@ chat hooks enabled (`chat.useHooks`, committed in `.vscode/settings.json`);
 Copilot signed in. **Start VS Code from the Dock or the OS launcher before
 starting the chain.** If VS Code is not running, `code chat` starts it, and a
 VS Code started from an agent's shell hands that shell's env to every chat — a
-session identity and the chain's `TF_SESSION_*` (live probe P8). The driver
+session identity and the chain's `WORKSPACE_SESSION_*` (live probe P8). The driver
 scrubs those variables (`CLAUDE_CODE_*`, `CODEX_*`, `COPILOT_AGENT_SESSION_ID`,
-`TF_SESSION_*`, …) from its `code chat` call, but a VS Code someone else
+`WORKSPACE_SESSION_*`, …) from its `code chat` call, but a VS Code someone else
 cold-started from such a shell keeps them. Do not type in the supervised chat
 during a hands-off chain. Try a chain interactive first:
 `scripts/session-loop.sh <p> --runtime copilot-vscode --max-sessions 2` with
@@ -751,7 +762,7 @@ what a one-line message cannot carry.
 | a page `blocked` — past its context budget with no successor staged | the chain is stranded; the supervisor will not invent a successor | finish the rollover (its closing step stages one) or quit deliberately |
 | a page `staged_alive` — staged a successor and still running | the turn-end hook did not end the session that staged | check the runtime's turn-end hook wiring ("Vendor hook deployments") |
 | `refused reason=not_owner` at `--emit` | this session is not the record's owner (never registered, or already rolled over) | `scripts/context-budget.sh register --project <p>`, then stage again |
-| `refused reason=no_supervisor` at `--emit` | this session was started by a supervisor (`TF_SESSION_LOOP=1`) but none is live — also the shape a sub-agent's shell sees, since it inherits the chain's env | start one (`scripts/session-loop.sh <p>`), roll over attached, or unset the four `TF_SESSION_*` variables for a hand run |
+| `refused reason=no_supervisor` at `--emit` | this session was started by a supervisor (`WORKSPACE_SESSION_LOOP=1`) but none is live — also the shape a sub-agent's shell sees, since it inherits the chain's env | start one (`scripts/session-loop.sh <p>`), roll over attached, or unset the four `WORKSPACE_SESSION_*` variables for a hand run |
 | the supervisor refuses `chain_closed` | a session ended this chain on purpose | `--reopen`; `--reopen-only` to reopen without starting a supervisor |
 | the supervisor refuses `relaunch_off` | this work item says it must not be run unattended | `--relaunch-override` |
 | `broken reason=staged_invalid leg=spent` at start | the staged command was already run by hand | roll over from that session, or null `staged` by hand |
@@ -994,7 +1005,7 @@ envelope, which event ends a turn and how, and what a logout looks like
 what must not drift between runtimes: the throttle (`CHECK_EVERY`, default
 60s), escalation-only emission (one WARN and one STOP per session, tracked in
 `.context-budget/hook-<runtime>-<session>.status`), the message text, and the
-turn-end exit predicate (`staged.by` is this session, under `TF_SESSION_LOOP=1`).
+turn-end exit predicate (`staged.by` is this session, under `WORKSPACE_SESSION_LOOP=1`).
 Fail-open throughout: any error exits 0 (gemini and antigravity: `{}`); a missing `jq` prints
 `refused reason=jq_missing` on stderr before anything is parsed. The per-vendor
 files beside the dispatcher are one-line shims onto it, kept so the committed

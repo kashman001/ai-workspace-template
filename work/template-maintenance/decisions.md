@@ -277,3 +277,10 @@ holder never refreshed.
 **Why:** Contributed back from kashman001/Stanford-Agent-AI#3: every instance that followed §5 started with red CI. Fixing it once in the template beats every instance patching its docs.
 **Rejected:** Rewriting each reference as an upstream URL (what the downstream did locally: touches many docs, and new references would regress silently). A separate template-only list in `check-drift.sh` (ALLOW already means "looks dead but isn't"). Marking the tests only in instances (each instance would rediscover it). Accepted cost: in the template, a vanished fixture now SKIPs in CI instead of failing; its SKIP line in the run-checks output still shows it.
 **Promote?:** no.
+
+## 2026-12-19 — L155: session-loop env vars move from `TF_SESSION_*` to `WORKSPACE_SESSION_*`
+
+**Decision:** Rename `TF_SESSION_{LOOP,LOOP_PROJECT,PROJECT,SEQ,KILL_AFTER}` to `WORKSPACE_SESSION_…` across scripts, tests, hooks and docs, with no fallback for the old names. The test-only `TF_{EXIT_LOG,HOOK,CHILD,LIVE_HOOK}` in `test-turn-end-exit.sh` become `TEE_…`. Resolved cards and `work/**` history keep the old names.
+**Why:** "TF" is Token Factory, the downstream workspace the session loop was ported from (3ce1765). Adopters cannot read it. The user chose `WORKSPACE_SESSION_`, which matches `WORKSPACE_ROOT`.
+**Rejected:** `WS_SESSION_` (a substring of `AWS_SESSION_TOKEN`, so an unanchored `env | grep` prints a credential). `AGENT_SESSION_` (a substring of `COPILOT_AGENT_SESSION_ID`). `AWT_` (repo initials that adopters rename, and it collides with Java AWT). `SESSION_LOOP_` (already the config namespace). Reading both names during a transition (two names to keep forever for a one-time restart; the upgrade note in `docs/context-budget.md` covers it).
+**Promote?:** no.

@@ -162,7 +162,7 @@ entry it closed and its disposition (`done` or `declined`, with the note).
   refuses any change of owner (`reason=supervised`, see
   `docs/context-budget.md`).
 - **The gate trusts the environment.** `register` lets through any process
-  that carries the supervisor's `TF_SESSION_PROJECT`/`TF_SESSION_SEQ` pair,
+  that carries the supervisor's `WORKSPACE_SESSION_PROJECT`/`WORKSPACE_SESSION_SEQ` pair,
   which means anything started from the owner session's environment: its
   subagents, or a helper launched from the owner's shell. Start helpers from
   a fresh terminal.

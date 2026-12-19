@@ -320,9 +320,9 @@ xrun() {
   # The inner subshell absorbs bash's "Terminated: 15" job notice, which the
   # harness shell would otherwise print for X4 and make a pass look like a crash.
   if [ "$1" = 1 ]; then
-    ( env TF_SESSION_LOOP=1 WORKSPACE_ROOT="$XTMP" "$XTMP/agent.sh" "$2" >/dev/null 2>&1 ) 2>/dev/null
+    ( env WORKSPACE_SESSION_LOOP=1 WORKSPACE_ROOT="$XTMP" "$XTMP/agent.sh" "$2" >/dev/null 2>&1 ) 2>/dev/null
   else
-    ( env -u TF_SESSION_LOOP WORKSPACE_ROOT="$XTMP" "$XTMP/agent.sh" "$2" >/dev/null 2>&1 ) 2>/dev/null
+    ( env -u WORKSPACE_SESSION_LOOP WORKSPACE_ROOT="$XTMP" "$XTMP/agent.sh" "$2" >/dev/null 2>&1 ) 2>/dev/null
   fi
   XRC=$?
 }
@@ -332,7 +332,7 @@ xsaid() { grep -v 'STILL ALIVE' "$XTMP/hook.err" || true; }
 echo "X1: budget_hook_exit is inert outside the supervisor"
 xsent sid-1
 xrun 0 sid-1
-assert_empty "X1a: silent with TF_SESSION_LOOP unset" "$(xsaid)"
+assert_empty "X1a: silent with WORKSPACE_SESSION_LOOP unset" "$(xsaid)"
 assert_contains "X1b: the agent survived" "$(xerr)" "STILL ALIVE"
 
 echo "X2: it is inert when the staged block belongs to another session"
@@ -359,7 +359,7 @@ mkdir -p "$XTMP/bin"; ln -sf "$(command -v bash)" "$XTMP/bin/codex"
 printf '%s\n' '"$XTMP/hook.sh" codex "$2" p 2>>"$XTMP/hook.err"; sleep 2' > "$XTMP/inner.sh"
 printf '%s\n' '"$XTMP/bin/codex" "$XTMP/inner.sh" app-server "$1"; sleep 1; echo "TUI ALIVE" >> "$XTMP/hook.err"' > "$XTMP/outer.sh"
 xsent sid-1; : > "$XTMP/hook.err"
-( env TF_SESSION_LOOP=1 WORKSPACE_ROOT="$XTMP" XTMP="$XTMP" "$XTMP/bin/codex" "$XTMP/outer.sh" sid-1 >/dev/null 2>&1 ) 2>/dev/null
+( env WORKSPACE_SESSION_LOOP=1 WORKSPACE_ROOT="$XTMP" XTMP="$XTMP" "$XTMP/bin/codex" "$XTMP/outer.sh" sid-1 >/dev/null 2>&1 ) 2>/dev/null
 XRC=$?
 assert_contains "X4n-a: the exit was announced" "$(xerr)" "session-loop: terminating"
 case "$(xerr)" in *"TUI ALIVE"*) bad "X4n-b: the TUI survived (the app-server child was killed instead)" ;;
@@ -370,10 +370,10 @@ echo "X5: budget_hook_should_exit is the predicate the plugin path shares"
 # opencode kills from inside its own plugin process (process.pid), not from a
 # hook child's $PPID, so it needs the decision without the signal.
 xpred() {
-  local pre=""; [ "$1" = 1 ] && pre="TF_SESSION_LOOP=1"
+  local pre=""; [ "$1" = 1 ] && pre="WORKSPACE_SESSION_LOOP=1"
   # env -u first: the suite may itself run inside a session-loop supervisor,
-  # and an inherited TF_SESSION_LOOP would fake "inside" for the outside case.
-  env -u TF_SESSION_LOOP $pre WORKSPACE_ROOT="$XTMP" bash -c '
+  # and an inherited WORKSPACE_SESSION_LOOP would fake "inside" for the outside case.
+  env -u WORKSPACE_SESSION_LOOP $pre WORKSPACE_ROOT="$XTMP" bash -c '
     . "$1/scripts/hooks/context-budget-hook-lib.sh"
     budget_hook_should_exit "$2" p; echo "rc=$?"' _ "$SRC_ROOT" "$2" 2>&1
 }
@@ -384,19 +384,19 @@ assert_eq "X5c: rc 1 outside the supervisor" "$(xpred 0 sid-1)" "rc=1"
 echo "X6: the Stop wrapper is inert unless the supervisor set it up"
 : > "$XTMP/w.err"
 out=$(echo '{"session_id":"sid-1","transcript_path":"/h/.claude/projects/p/sid-1.jsonl","stop_hook_active":false}' \
-      | env -u TF_SESSION_LOOP WORKSPACE_ROOT="$XTMP" \
+      | env -u WORKSPACE_SESSION_LOOP WORKSPACE_ROOT="$XTMP" \
         "$HOOKS/context-budget-stop-hook.sh" claude 2>"$XTMP/w.err"); rc=$?
-assert_eq "X6a: exit 0 with TF_SESSION_LOOP unset" "$rc" "0"
-assert_empty "X6b: silent with TF_SESSION_LOOP unset" "$out$(cat "$XTMP/w.err")"
+assert_eq "X6a: exit 0 with WORKSPACE_SESSION_LOOP unset" "$rc" "0"
+assert_empty "X6b: silent with WORKSPACE_SESSION_LOOP unset" "$out$(cat "$XTMP/w.err")"
 out=$(echo '{"session_id":"sid-1","transcript_path":"/h/.claude/projects/p/sid-1.jsonl","stop_hook_active":false}' \
-      | env -u TF_SESSION_LOOP_PROJECT TF_SESSION_LOOP=1 WORKSPACE_ROOT="$XTMP" \
+      | env -u WORKSPACE_SESSION_LOOP_PROJECT WORKSPACE_SESSION_LOOP=1 WORKSPACE_ROOT="$XTMP" \
         "$HOOKS/context-budget-stop-hook.sh" claude 2>"$XTMP/w.err"); rc=$?
-assert_eq "X6c: exit 0 with no TF_SESSION_LOOP_PROJECT" "$rc" "0"
-assert_empty "X6d: silent with no TF_SESSION_LOOP_PROJECT" "$out$(cat "$XTMP/w.err")"
+assert_eq "X6c: exit 0 with no WORKSPACE_SESSION_LOOP_PROJECT" "$rc" "0"
+assert_empty "X6d: silent with no WORKSPACE_SESSION_LOOP_PROJECT" "$out$(cat "$XTMP/w.err")"
 
 echo "X7: the Stop wrapper respects stop_hook_active (no second SIGTERM)"
 out=$(echo '{"session_id":"sid-1","transcript_path":"/h/.claude/projects/p/sid-1.jsonl","stop_hook_active":true}' \
-      | env TF_SESSION_LOOP=1 TF_SESSION_LOOP_PROJECT=p WORKSPACE_ROOT="$XTMP" \
+      | env WORKSPACE_SESSION_LOOP=1 WORKSPACE_SESSION_LOOP_PROJECT=p WORKSPACE_ROOT="$XTMP" \
         "$HOOKS/context-budget-stop-hook.sh" claude 2>&1); rc=$?
 assert_eq "X7a: exit 0 on a hook-continued turn" "$rc" "0"
 assert_empty "X7b: silent on a hook-continued turn" "$out"
@@ -464,7 +464,7 @@ fcase() {
   local name="$1" stdin="$2" envw="$3"; shift 3
   local h="$1"; shift
   [ -n "${FNORESET:-}" ] || reset_state
-  printf '%s' "$stdin" | env -u TF_SESSION_LOOP -u TF_SESSION_LOOP_PROJECT \
+  printf '%s' "$stdin" | env -u WORKSPACE_SESSION_LOOP -u WORKSPACE_SESSION_LOOP_PROJECT \
       CHECK_EVERY=0 WORKSPACE_ROOT="$TMP" $envw "$HOOKS/$h" "$@" \
       >"$TMP/f.out" 2>"$TMP/f.err"; local rc=$?
   { echo "rc=$rc"; echo "--- stdout"; cat "$TMP/f.out"
@@ -477,7 +477,7 @@ fcase() {
 }
 mkdir -p "$TMP/projects/p"; touch "$TMP/f1.jsonl" "$TMP/projects/p/f1.jsonl" "$TMP/projects/p/side-f1.jsonl"
 WARN="FAKE_STATUS=WARN FAKE_TOKENS=125000"; STOP="FAKE_STATUS=STOP FAKE_TOKENS=151000"; OK="FAKE_STATUS=OK"
-SUP="TF_SESSION_LOOP=1 TF_SESSION_LOOP_PROJECT=p"
+SUP="WORKSPACE_SESSION_LOOP=1 WORKSPACE_SESSION_LOOP_PROJECT=p"
 # claude: PostToolUse check hook, Stop turn-end hook
 pc="{\"session_id\":\"f1\",\"transcript_path\":\"$TMP/projects/p/f1.jsonl\"}"
 fcase claude-post-ok   "$pc" "$OK"   context-budget-claude-hook.sh
@@ -600,14 +600,14 @@ kreset() { rm -f "$KT/.context-budget"/hook-* "$KT/calls.log" "$KT/k.err"; }
 # "agent" that outlives it, so a SIGTERM to $PPID hits the agent, not the suite.
 kagent() {
   local in="$1"; shift
-  ( printf '%s' "$in" | env -u TF_SESSION_LOOP_PROJECT WORKSPACE_ROOT="$KT" CHECK_EVERY=0 \
+  ( printf '%s' "$in" | env -u WORKSPACE_SESSION_LOOP_PROJECT WORKSPACE_ROOT="$KT" CHECK_EVERY=0 \
       CLAUDE_PROJECT_DIR="$KT" COPILOT_STATE_DIR="$KT/cphome/session-state" \
       bash -c '"$@" 2>>"'"$KT"'/k.err"; sleep 0.5; echo "STILL ALIVE" >>"'"$KT"'/k.err"' agent "$@" \
       >/dev/null 2>&1 ) 2>/dev/null
 }
 jq -n --arg by "$ksid" '{schema:1, seq:3, staged:{successor:3, command:"true", by:$by}}' > "$KT/work/p/session-state.json"
 kreset
-kagent "$kstop" env TF_SESSION_LOOP=1 TF_SESSION_LOOP_PROJECT=p "$KT/scripts/hooks/context-budget-stop-hook.sh" claude
+kagent "$kstop" env WORKSPACE_SESSION_LOOP=1 WORKSPACE_SESSION_LOOP_PROJECT=p "$KT/scripts/hooks/context-budget-stop-hook.sh" claude
 case "$(cat "$KT/k.err")" in *"terminating claude session"*) bad "K1a: claude Stop shim acted on a Copilot payload (SIGTERM as claude)" ;;
   *) ok "K1a: claude Stop shim refuses a Copilot payload, even supervised and staged" ;; esac
 assert_contains "K1b: the agent survived the claude shim" "$(cat "$KT/k.err")" "STILL ALIVE"
@@ -624,7 +624,7 @@ assert_contains "K1e: control: Claude's own SessionStart still registers" "$(cat
 jq -n '{schema:1, seq:3, staged:{successor:3, command:"true", by:"claude-own"}}' > "$KT/work/p/session-state.json"
 kreset
 kagent "$(jq -cn --arg t "$HOME/.claude/projects/x/claude-own.jsonl" '{session_id:"claude-own",transcript_path:$t,stop_hook_active:false}')" \
-  env TF_SESSION_LOOP=1 TF_SESSION_LOOP_PROJECT=p "$KT/scripts/hooks/context-budget-stop-hook.sh" claude
+  env WORKSPACE_SESSION_LOOP=1 WORKSPACE_SESSION_LOOP_PROJECT=p "$KT/scripts/hooks/context-budget-stop-hook.sh" claude
 assert_contains "K1f: control: Claude's own Stop still runs the turn-end exit" "$(cat "$KT/k.err")" "terminating claude session claude-own"
 kreset
 kagent "$(jq -cn --arg s "$ksid" '{hook_event_name:"SessionEnd",session_id:$s,cwd:"/x",reason:"exit"}')" \
@@ -663,7 +663,7 @@ mkdir -p "$(dirname "$ctx")"; : > "$ctx"
 jq -n --arg by "$csid" '{schema:1, seq:3, staged:{successor:3, command:"true", by:$by}}' > "$KT/work/p/session-state.json"
 kreset
 kagent "$(jq -cn --arg s "$csid" --arg t "$ctx" '{hook_event_name:"Stop",session_id:$s,turn_id:"t1",cwd:"/x",transcript_path:$t,stop_hook_active:false}')" \
-  env TF_SESSION_LOOP=1 TF_SESSION_LOOP_PROJECT=p "$KT/scripts/hooks/context-budget-stop-hook.sh" claude
+  env WORKSPACE_SESSION_LOOP=1 WORKSPACE_SESSION_LOOP_PROJECT=p "$KT/scripts/hooks/context-budget-stop-hook.sh" claude
 case "$(cat "$KT/k.err")" in *"terminating claude session"*) bad "K3a: claude Stop shim acted on a Codex payload (SIGTERM as claude)" ;;
   *) ok "K3a: claude Stop shim refuses a Codex payload, even supervised and staged" ;; esac
 assert_empty "K3b: no claude stamp" "$(ls "$KT/.context-budget" | grep '^hook-claude-' || true)"
@@ -683,7 +683,7 @@ assert_empty "K3e: claude SessionEnd refuses a Codex rollout transcript_path (no
   "$(grep release "$KT/calls.log" 2>/dev/null || true)"
 kreset
 kagent "$(jq -cn --arg s "$csid" --arg t "$ctx" '{hook_event_name:"Stop",session_id:$s,turn_id:"t1",cwd:"/x",transcript_path:$t,stop_hook_active:false}')" \
-  env TF_SESSION_LOOP=1 TF_SESSION_LOOP_PROJECT=p "$KT/scripts/hooks/context-budget-stop-hook.sh" codex
+  env WORKSPACE_SESSION_LOOP=1 WORKSPACE_SESSION_LOOP_PROJECT=p "$KT/scripts/hooks/context-budget-stop-hook.sh" codex
 assert_contains "K3f: control: the codex Stop shim still acts on its own payload" "$(cat "$KT/k.err")" "terminating codex session $csid"
 
 kreset

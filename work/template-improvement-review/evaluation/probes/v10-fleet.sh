@@ -48,7 +48,7 @@ probe_assert_eq "V10h: launch.predecessor.session_id"             "$(rec '.launc
 probe_assert_eq "V10i: the dispatch records survived the rollover" "$(drec task-a '.generations[-1].status')/$(drec task-b '.generations[-1].status')" "open/open"
 
 echo "V10: the successor re-dispatches generation 2 and sweeps the parent's children"
-(cd "$ROOT" && TF_SESSION_PROJECT="$PROJECT" TF_SESSION_SEQ=2 as_succ "$CB" register --runtime claude >/dev/null 2>&1)
+(cd "$ROOT" && WORKSPACE_SESSION_PROJECT="$PROJECT" WORKSPACE_SESSION_SEQ=2 as_succ "$CB" register --runtime claude >/dev/null 2>&1)
 probe_assert_eq "V10j: the successor bound by the env pair"        "$(rec '.session.seq')/$(rec '.session.session_id')" "2/$succ"
 (cd "$ROOT" && as_succ "$FLEET" dispatch-close --project "$PROJECT" --task task-a --status ROLLOVER_NEEDED >/dev/null 2>&1); rc=$?
 probe_assert_eq "V10k: dispatch-close rc 0"                        "$rc" "0"

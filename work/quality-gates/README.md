@@ -52,6 +52,12 @@ and the natural anchor for AI test tooling.
   (flakiness, runtime) belong with the flake policy designed here, not in a
   separate convention. The card is resolved as "routed"; this README is the
   only remaining record of the obligation.
+- **Trust-pyramid talk: product-repo points** (2026-12-18, from
+  `work/trust-pyramid-review/`, gap E): enforced directory boundaries,
+  banning hard-to-use APIs behind a sanctioned wrapper, lint messages that
+  name the root-cause fix, a comment policy, and "new lint rules first, then
+  clean out old instances". Points and caveats (speaker's claims, not
+  measured): `work/trust-pyramid-review/quality-gates-input.md`.
 
 ## Files
 

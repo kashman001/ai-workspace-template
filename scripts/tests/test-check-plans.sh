@@ -22,7 +22,7 @@ fixture() {
   cp -R "$SRC_ROOT/scripts/tests/fixtures/plan-01-concept" "$1/work/demo/plans/01-concept"
   printf '# an old-format plan, not linted\n' > "$1/work/old/plans/phase-1.md"
 }
-run() { (cd "$1" && unset TF_SESSION_PROJECT && bash scripts/check-plans.sh 2>&1); }
+run() { (cd "$1" && unset WORKSPACE_SESSION_PROJECT && bash scripts/check-plans.sh 2>&1); }
 
 echo "P1: clean plans — exit 0"
 fixture "$TMP/w"; out="$(run "$TMP/w")"; rc=$?

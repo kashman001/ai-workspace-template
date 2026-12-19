@@ -209,7 +209,7 @@ signal only arrives when you run `record` — in an extended discussion, run
    | --- | --- | --- |
    | `chain_closed` | a session ended this chain on purpose | `scripts/session-loop.sh <project> --reopen` (a human's call) |
    | `supervised_stage_only` | a supervisor is live — a supervised chain is staged, never launched | use `--emit` (below) |
-   | `no_supervisor` | you were started by a supervisor but none is live now | start one, or roll over attached; from a sub-agent's shell, unset the four `TF_SESSION_*` variables — they are inherited from the parent's chain |
+   | `no_supervisor` | you were started by a supervisor but none is live now | start one, or roll over attached; from a sub-agent's shell, unset the four `WORKSPACE_SESSION_*` variables — they are inherited from the parent's chain |
    | `owner_live` | another live session owns the item | roll over from it, or `scripts/context-budget.sh register --project <project> --takeover` |
    | `not_owner` | you never registered against this item, or already rolled over | `scripts/context-budget.sh register --project <project>` |
    | `worktree_unsynced` | invoked from a worktree with uncommitted/unpushed `work/<project>/` changes | commit and push first |
@@ -276,8 +276,8 @@ signal only arrives when you run `record` — in an extended discussion, run
    (with `--runtime <rt>` to hand the work to another runtime, or when the
    successor needs a different MCP fragment — a running session cannot attach a
    new server). Under `ROLLOVER_RELAUNCH=off`, or from a tool shell (no
-   terminal), it prints the ready-to-run line (`run: TF_SESSION_PROJECT=<p>
-   TF_SESSION_SEQ=<n> claude …`) instead of executing it; tell the user where it
+   terminal), it prints the ready-to-run line (`run: WORKSPACE_SESSION_PROJECT=<p>
+   WORKSPACE_SESSION_SEQ=<n> claude …`) instead of executing it; tell the user where it
    is. **A committed `ROLLOVER_RELAUNCH=auto` IS your authorization to launch
    the successor. Do not ask for permission.** Before concluding you *cannot*
    launch, run `--dry-run` and read what it prints — a believed blocker is not a
