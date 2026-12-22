@@ -6,7 +6,7 @@
 <title>Dev-AI Workspace Structure — ai-workspace-template guide</title>
 <link rel="stylesheet" href="kit/kit.css">
 <script src="kit/kit.js" defer></script>
-<!-- source-md-sha1: 6238473840f780f236106949d73b11f1977ab674 -->
+<!-- source-md-sha1: a079a5e1a93739ff93e0f92526c6e129ac07328b -->
 </head>
 <body class="doc">
 <main>
@@ -737,12 +737,14 @@ their network access. Note in the registry which is canonical.</li>
 ├── check-repo-context.sh          # Warn-only repo context freshness check
 ├── check-ledger.py                # Work-item ledger shape validation (newest-first, well-formed blocks)
 ├── check-bookkeeping.sh           # Changed launchers keep START HERE; changed decisions.md: dated note headings, none removed
+├── check-shell-idioms.py          # Shell lint: BSD-only sed/stat, multi-byte brackets, hook suites that keep WORKSPACE_ROOT
+├── check-backlog-counts.sh        # Template backlog scorecard numbers match the cards
 ├── check-secrets.sh               # gitleaks over what the checkout changes vs upstream (unpushed commits + edits)
 ├── check-drift.sh                 # Staleness sweep: dead doc paths, aged gotchas, CONTEXT.md size, docs index, vendored age, wrappers, copied figures, slash commands
 ├── check-plans.sh                 # Run plan.sh check on every committed plan
 ├── check-skill-descriptions.sh    # Model-invoked skill descriptions stay under a byte budget
 ├── run-checks.sh                  # Run every tests/ suite and check-* script; --fast for pre-commit
-├── ci-change-scope.sh             # `light` for a bookkeeping-only change, else `full` (CI and run-checks.sh)
+├── ci-change-scope.sh             # Changed paths → check tier: `light` (bookkeeping), `docs` (Markdown outside code), `full`; --explain says why
 ├── linux-suites.sh                # Run the suites on Linux in Docker (by hand; slow) — the cross-platform gate
 ├── git-hooks/pre-commit           # Pre-commit hook: gitleaks; opt-in run-checks.sh --fast
 ├── onboard-repo.sh                # Mechanical half of repo onboarding
@@ -866,12 +868,24 @@ checks marked <code># run-checks: slow</code> (over ~3s or networked) —
 that tier runs in the pre-commit hook
 <code>scripts/git-hooks/pre-commit</code> when opted in
 (<code>workspace.precommitChecks</code>); CI
-(<code>.github/workflows/checks.yml</code>) runs the full set. A check
-exits 77 to skip (last output line is the reason) when it needs
-something the machine lacks; under CI a skip fails the run unless the
-check carries <code># run-checks: may-skip-in-ci</code>. New checks are
-picked up by name — no list to update; each must ship with a suite that
-makes it fail ("Authoring a Team Capability"). Adopter setup:
+(<code>.github/workflows/checks.yml</code>) runs
+<code>--tier &lt;t&gt;</code> with the tier
+<code>ci-change-scope.sh</code> gives.
+<code>--tier light|docs|full</code> runs the checks tagged
+<code># run-checks: tier=&lt;t&gt;</code> at or below it (untagged =
+<code>full</code>; <code>light</code> ⊂ <code>docs</code> ⊂
+<code>full</code>); without <code>--tier</code>, a local run takes the
+tier from <code>ci-change-scope.sh --checkout</code> and
+<code>--all</code> forces <code>full</code>. Tag a check
+<code>tier=docs</code> when it reads real-tree Markdown outside code; to
+audit, run <code>--all</code> in a clone with every such file replaced
+by junk and tag each check whose result changes (R12 in
+<code>test-run-checks.sh</code> pins the list). A check exits 77 to skip
+(last output line is the reason) when it needs something the machine
+lacks; under CI a skip fails the run unless the check carries
+<code># run-checks: may-skip-in-ci</code>. New checks are picked up by
+name — no list to update; each must ship with a suite that makes it fail
+("Authoring a Team Capability"). Adopter setup:
 <code>docs/template-usage.md</code> → "Automatic checks (pre-commit and
 CI)". Tested by <code>scripts/tests/test-run-checks.sh</code>.</li>
 <li><code>session-loop.sh</code> — the session-loop supervisor: launches
@@ -910,11 +924,10 @@ from the harness-engineering article
 (<code>work/harness-engineering/source-notes.md</code>).</p>
 <p>"Gate" below means <code>scripts/run-checks.sh</code>: full in CI
 (<code>.github/workflows/checks.yml</code>, on push, PR, and weekly; a
-bookkeeping-only change, in CI or locally, runs only
-<code>check-ledger.py</code>, <code>check-bookkeeping.sh</code> and
-<code>check-secrets.sh</code>, per
-<code>scripts/ci-change-scope.sh</code>; <code>--all</code> forces the
-full set), <code>--fast</code> in the pre-commit hook
+bookkeeping-only or docs-only change, in CI or locally, runs only the
+checks tagged for its tier — <code>light</code> or <code>docs</code> —
+per <code>scripts/ci-change-scope.sh</code>; <code>--all</code> forces
+the full set), <code>--fast</code> in the pre-commit hook
 (<code>scripts/git-hooks/pre-commit</code>) when opted in.</p>
 <table>
 <thead>
@@ -1024,6 +1037,21 @@ freshness</td>
 <td>Check</td>
 <td>Script</td>
 <td>Gate (fast); after each ledger write (checkpoint, rollover)</td>
+</tr>
+<tr>
+<td><code>scripts/check-shell-idioms.py</code></td>
+<td>Shell idioms that break on Linux or under <code>LC_ALL=C</code>;
+hook suites unset <code>WORKSPACE_ROOT</code></td>
+<td>Check</td>
+<td>Script</td>
+<td>Gate (fast)</td>
+</tr>
+<tr>
+<td><code>scripts/check-backlog-counts.sh</code></td>
+<td>Template backlog scorecard matches its cards</td>
+<td>Check</td>
+<td>Script</td>
+<td>Gate (fast)</td>
 </tr>
 <tr>
 <td><code>scripts/check-drift.sh</code></td>

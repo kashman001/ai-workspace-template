@@ -258,6 +258,8 @@ live session executes (statusline script, hooks) updates only after
 
 **Last confirmed:** 2026-09-10
 
+**Enforced by:** `scripts/link-local-work.sh`, tested by `scripts/tests/test-link-local-work.sh`
+
 A `work/<item>/` ignored via `.gitignore` or `.git/info/exclude` is not in
 the index, so `git worktree add` never materializes it. Claude Code's
 background sessions, `EnterWorktree`, and `Agent(isolation: worktree)` all
@@ -363,6 +365,8 @@ because identity lookup, the decoration, could not resolve a runtime.
 
 **Last confirmed:** 2026-08-27
 
+**Enforced by:** the suite itself: it probes for a pty and skips without one
+
 The suite drives the real turn-end exit path, so it uses `script(1)` to
 allocate a pty. Run **detached** — `nohup`, a background job harness, anything
 whose stdio is a socket — `script` cannot allocate one:
@@ -451,7 +455,9 @@ private remote.
 
 ## A clean auto-merge is not a correct merge — watch derived counts
 
-**Last confirmed:** 2026-09-21
+**Last confirmed:** 2026-12-22
+
+**Enforced by:** `scripts/check-backlog-counts.sh`, for the backlog scorecard only; other derived counts still need a look
 
 **Symptom.** A conflicted merge is resolved, every conflict marker is gone, the
 file parses, and the result is still wrong — in a place git never flagged.
@@ -512,7 +518,9 @@ in any ad-hoc run.
 
 ## `plan.sh verify` exports `WORKSPACE_ROOT` — a sandbox-building suite must unset it
 
-**Last confirmed:** 2026-10-18
+**Last confirmed:** 2026-12-22
+
+**Enforced by:** `scripts/check-shell-idioms.py` (a suite that copies `scripts/hooks` must unset it)
 
 `plan.sh verify` runs a node's `check` with `WORKSPACE_ROOT` exported (so the
 check can name repo paths), and the hooks honour an inherited `WORKSPACE_ROOT`
@@ -524,7 +532,9 @@ verify`: the hooks write to the real checkout, not the sandbox
 
 ## Shell scripts and tests — BSD-only idioms pass on macOS and break on Linux CI
 
-**Last confirmed:** 2026-12-08
+**Last confirmed:** 2026-12-22
+
+**Enforced by:** `scripts/check-shell-idioms.py` (`sed -i ''`, `stat -f %`, multi-byte brackets; not the other traps here)
 
 The `checks` CI job runs on ubuntu (GNU tools); a macOS run is not proof. Three
 traps that pass on a Mac and fail or no-op on Linux:
@@ -573,6 +583,8 @@ Caught 2026-10-08: the first `checks` run (37884567606) failed `test-plan.sh`,
 ## `origin/main` is protected — deliver local main through a PR
 
 **Last confirmed:** 2026-12-13
+
+**Enforced by:** the GitHub ruleset on `main`
 
 `git push origin main` is refused (`push declined due to repository rule
 violations`): the ruleset on `main` requires a pull request and passing
@@ -626,6 +638,8 @@ or log out and back in.
 ## macOS: a folder opened by a wrong-case path silently loses VS Code agent-host hooks
 
 **Last confirmed:** 2026-12-07
+
+**Enforced by:** `scripts/remote-ide.sh` resolves the real path, tested by `scripts/tests/test-remote-ide.sh`
 
 Symptom: a Copilot chat in VS Code (seen in `code serve-web`) runs, but no
 `.github/hooks` command fires; the session log has `hook.start`/`hook.end`
