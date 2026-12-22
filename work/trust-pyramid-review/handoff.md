@@ -6,6 +6,24 @@ Read the TOP block only; older blocks are in handoff-archive.md. Forward
 Convention: docs/work-directory-conventions.md.
 -->
 
+# Session Handoff — 4 (2026-12-22): item closed; everything merged and the supervisor restarted
+
+Nothing was built. Session 3's leftovers are done: PRs #132, #133 and #134 are
+merged, the main checkout matches `origin/main` (7304fe6), and the restarted
+supervisor exports the new `WORKSPACE_SESSION_*` names (seen in session 4's own
+environment). PR #133 got no review: its only comment is Sourcery saying its
+monthly quota is used up. Closed the item: README status, `work/README.md` row
+and launcher updated on branch `work/trust-pyramid-review-closeout`.
+
+- **Open questions:** none for this item. The accepted ideas continue as backlog
+  M58, M59, L152, L153 and L154, and as the "Incoming scope" bullet in
+  `work/quality-gates/README.md`.
+- **Optional cleanup for the user:** worktrees `.claude/worktrees/session-prefix`
+  and `.claude/worktrees/trust-pyramid-pr` (both clean, branches merged), and
+  `.tmp/sort-main-checkout.sh` with `.tmp/main-checkout-backup/`.
+- **Suggested skills:** `implement` for a backlog card; `grill-with-docs` to
+  start `quality-gates`.
+
 # Session Handoff — 3 (2026-12-19): TF_ → WORKSPACE_SESSION_ rename shipped as PR #133
 
 Finished the rename in worktree `.claude/worktrees/session-prefix`. Added the
@@ -40,13 +58,3 @@ were rejected because they are substrings of AWS_SESSION_TOKEN and
 COPILOT_AGENT_SESSION_ID. AWT_ was rejected as repo initials, and
 SESSION_LOOP_ is already the config namespace. Renamed 32 files in a worktree
 and committed them as local WIP. Not verified, not pushed. Rolled over at WARN.
-
-# Session Handoff — 1 (2026-12-18): item scaffolded from a first read of the talk
-
-A free session read the talk's auto-captions (yt-dlp), compared its seven
-ideas with the template, and found that the verification skills and
-"promote to a check" are already present. It wrote six candidate gaps A–F
-with first evidence into `source-notes.md`. The user chose a new item over
-reopening the closed `external-tools-review` or folding the review into
-`quality-gates`. Nothing audited yet. Next: the gap audit in
-`next-session.md`.

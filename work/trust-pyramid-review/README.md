@@ -1,6 +1,6 @@
 # Trust Pyramid Review — check Lauren Tan's "All Code Is Slop (Except Mine)" talk against the workspace
 
-**Status:** Closed — all six verdicts accepted; work filed as backlog M58, M59, L152, L153, L154 and a `work/quality-gates/` input (s2). s2 started the follow-on `TF_` → `WORKSPACE_SESSION_` rename (see `next-session.md`).
+**Status:** Closed (2026-12-22, s4) — all six verdicts accepted and filed as backlog M58, M59, L152–L154 and a `work/quality-gates/` input; the `WORKSPACE_SESSION_*` rename (L155) shipped in PR #133
 
 Created by: free session — the user asked to study the talk and suggest what this workspace could adopt.
 
