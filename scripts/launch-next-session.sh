@@ -6,7 +6,7 @@
 #          write advances `seq`, copies the outgoing owner into
 #          `launch.predecessor`, empties `session`, and writes `staged` (--emit)
 #          or `launch.pending` (--clear). The successor finds its number through
-#          TF_SESSION_PROJECT + TF_SESSION_SEQ on the command line (attached
+#          WORKSPACE_SESSION_PROJECT + WORKSPACE_SESSION_SEQ on the command line (attached
 #          launches, the supervisor) or through `launch.pending` (--clear, same
 #          process). The prompt wording is load-bearing and lives ONLY here.
 # Usage:   launch-next-session.sh <project>
@@ -202,7 +202,7 @@ fi
 
 # ---- supervision -------------------------------------------------------------
 # `supervised` exit 0 = positively live, 1 = positively not, 2 = ambiguous (a
-# marker whose pid is dead, or TF_SESSION_LOOP_PROJECT with no marker). Only
+# marker whose pid is dead, or WORKSPACE_SESSION_LOOP_PROJECT with no marker). Only
 # positive evidence refuses; ambiguity warns and proceeds (a spurious staged
 # command is harmless, a refused repair strands the chain).
 _sup_out="$("$WORKSPACE_ROOT/scripts/context-budget.sh" supervised --project "$PROJECT" 2>&1)"
@@ -210,9 +210,9 @@ SUP_RC=$?
 if [ "$SUP_RC" -eq 0 ] && [ -z "$EMIT" ]; then
   refuse supervised_stage_only "pid=$(printf '%s' "$_sup_out" | sed -n 's/.*pid=\([0-9]*\).*/\1/p') — a supervised chain is STAGED, never launched: scripts/launch-next-session.sh $PROJECT --emit  then exit; the supervisor starts your successor itself"
 fi
-# A session the supervisor started (TF_SESSION_LOOP=1) is ended by its turn-end
+# A session the supervisor started (WORKSPACE_SESSION_LOOP=1) is ended by its turn-end
 # hook once it stages; with no live supervisor nothing would consume the command.
-if [ -n "$EMIT" ] && [ "${TF_SESSION_LOOP:-}" = "1" ] && [ "$SUP_RC" -eq 1 ]; then
+if [ -n "$EMIT" ] && [ "${WORKSPACE_SESSION_LOOP:-}" = "1" ] && [ "$SUP_RC" -eq 1 ]; then
   refuse no_supervisor "project=$PROJECT — this session was started by a supervisor but none is live; start one (scripts/session-loop.sh $PROJECT) or roll over attached"
 fi
 case "$SUP_RC" in
@@ -417,13 +417,13 @@ PROMPT="Work item $PROJECT - rollover session #$SEQ. Read \`work/$PROJECT/next-s
 # (session-loop.sh); a hands-off successor is told it, an interactive one is
 # never killed for silence and is told nothing. The copilot-vscode driver has no
 # watchdog (session-loop.sh), so it is told nothing either.
-case "${TF_SESSION_KILL_AFTER:-}" in
+case "${WORKSPACE_SESSION_KILL_AFTER:-}" in
   ''|0|*[!0-9]*) ;;
   *) [ -n "$EMIT" ] && [ "$LOOP_MODE" = handsoff ] && [ "$RUNTIME" != copilot-vscode ] \
-       && PROMPT="$PROMPT The supervisor ends this hands-off session if its transcript is silent for ${TF_SESSION_KILL_AFTER}s." ;;
+       && PROMPT="$PROMPT The supervisor ends this hands-off session if its transcript is silent for ${WORKSPACE_SESSION_KILL_AFTER}s." ;;
 esac
 # The env pair leads the command: how an attached successor finds its number.
-CMD=("TF_SESSION_PROJECT=$PROJECT" "TF_SESSION_SEQ=$SEQ")
+CMD=("WORKSPACE_SESSION_PROJECT=$PROJECT" "WORKSPACE_SESSION_SEQ=$SEQ")
 case "$RUNTIME" in
   claude)   CMD+=(claude --name "$PROJECT #$SEQ" "$PROMPT") ;;
   codex)    CMD+=(codex "$PROMPT") ;;
@@ -484,7 +484,7 @@ if [ -n "$EMIT" ]; then
   # The staged command, for the eye: the supervisor reads it from the record.
   echo "cmd: $CMD_LINE"
   note "emit: staged successor #$SEQ in work/$PROJECT/session-state.json (staged.command)"
-  [ "${TF_SESSION_LOOP:-}" = "1" ] \
+  [ "${WORKSPACE_SESSION_LOOP:-}" = "1" ] \
     && note "staged — this session ends at the end of this turn; there is no sentinel step."
   exit 0
 fi
@@ -496,7 +496,7 @@ fi
 
 # "off" means "do not LAUNCH a successor"; the rollover itself is recorded above.
 if [ "$MODE" = "off" ]; then
-  note "ROLLOVER_RELAUNCH=off — not launching; paste the prompt above manually (prefix: TF_SESSION_PROJECT=$PROJECT TF_SESSION_SEQ=$SEQ)"
+  note "ROLLOVER_RELAUNCH=off — not launching; paste the prompt above manually (prefix: WORKSPACE_SESSION_PROJECT=$PROJECT WORKSPACE_SESSION_SEQ=$SEQ)"
   exit 0
 fi
 

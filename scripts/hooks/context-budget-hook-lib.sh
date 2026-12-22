@@ -114,7 +114,7 @@ budget_hook_message() {
 # read from the one record the design already requires.
 #
 # Three conditions, all necessary:
-#   TF_SESSION_LOOP=1        — nobody is supervising otherwise (opt-in contract)
+#   WORKSPACE_SESSION_LOOP=1        — nobody is supervising otherwise (opt-in contract)
 #   staged != null           — a successor is staged (launch-next-session.sh --emit
 #                              is the only writer, and the supervisor consumes the
 #                              block BEFORE each run, so it can only be this run's)
@@ -129,7 +129,7 @@ budget_hook_message() {
 #   supervisor; rc 1 in every other case, including every error.
 budget_hook_should_exit() {
   local sid="${1:-}" proj="${2:-}" rec
-  [ "${TF_SESSION_LOOP:-}" = "1" ] || return 1
+  [ "${WORKSPACE_SESSION_LOOP:-}" = "1" ] || return 1
   [ -n "$sid" ] && [ -n "$proj" ] || return 1
   command -v jq >/dev/null 2>&1 || return 1
   # WORKSPACE_ROOT, not budget_hook_resolve_root(): the resolver deliberately

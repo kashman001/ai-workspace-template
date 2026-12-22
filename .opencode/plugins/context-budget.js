@@ -26,7 +26,7 @@ export const ContextBudget = async ({ $, directory }) => {
     // once per turn, after the assistant message completes, and the plugin lives
     // in the terminal-owning opencode process — so process.pid is the right
     // target here, the way $PPID is inside a spawned hook. Inert unless the
-    // shell hook says otherwise, which needs TF_SESSION_LOOP=1.
+    // shell hook says otherwise, which needs WORKSPACE_SESSION_LOOP=1.
     //
     // Proven end to end on 1.18.15 against `opencode --prompt` (the TUI form
     // launch-next-session.sh actually uses; one-shot `opencode run` cannot test

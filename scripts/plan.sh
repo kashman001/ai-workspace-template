@@ -38,7 +38,7 @@
 #          --runtime <r> names the runtime whose model knob applies (default: PLAN_RUNTIME,
 #          then the runtime of the session's registry record); `start` stamps the tier.
 # Resolution: project = --project → session registry binding (a registry
-#          record whose pid is an ancestor of this process) → TF_SESSION_PROJECT
+#          record whose pid is an ancestor of this process) → WORKSPACE_SESSION_PROJECT
 #          → the work item the cwd is inside → refuse. Plan = --plan →
 #          chain.plan in the item's session record (a closed one yields to the
 #          single open plan) → the single open plan → refuse; read verbs fall
@@ -122,9 +122,9 @@ cwd_project() {
   case "$here" in "$WORKSPACE_ROOT/work/"*) here="${here#"$WORKSPACE_ROOT/work/"}"; printf '%s' "${here%%/*}" ;; *) return 1 ;; esac
 }
 if [ -z "$PROJECT" ] && [ "$VERB" != plans ]; then
-  PROJECT="$(registry_project)" || PROJECT="${TF_SESSION_PROJECT:-}"
+  PROJECT="$(registry_project)" || PROJECT="${WORKSPACE_SESSION_PROJECT:-}"
   [ -n "$PROJECT" ] || PROJECT="$(cwd_project)" \
-    || die 2 "no work item: pass --project, or run from a registered session, TF_SESSION_PROJECT, or inside work/<item>/"
+    || die 2 "no work item: pass --project, or run from a registered session, WORKSPACE_SESSION_PROJECT, or inside work/<item>/"
 fi
 ITEM="$WORKSPACE_ROOT/work/$PROJECT"
 [ -d "$ITEM" ] || die 2 "work/$PROJECT is not a work item"

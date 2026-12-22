@@ -22,7 +22,7 @@ cp "$SRC_ROOT/scripts/plan.sh" "$TMP/scripts/"
 cp -R "$SRC_ROOT/scripts/tests/fixtures/plan-01-concept" "$TMP/work/demo/plans/01-concept"
 PLAN="$TMP/scripts/plan.sh"
 cd "$TMP/elsewhere"
-unset TF_SESSION_PROJECT
+unset WORKSPACE_SESSION_PROJECT
 # sed -i '' is BSD-only (GNU reads '' as the script); edit through a temp file instead.
 sedi() { local s="$1" f; shift; for f in "$@"; do sed "$s" "$f" > "$f.sedi" && mv "$f.sedi" "$f"; done; }
 
@@ -123,16 +123,16 @@ assert_eq "T6e: single open plan resolves" "$("$PLAN" status --project demo | cu
 mkdir -p "$TMP/work/empty/plans"
 "$PLAN" status --project empty >/dev/null 2>&1; assert_eq "T6f: no plan at all exits 2" "$?" "2"
 
-echo "T7: project resolution — flag, registry binding, TF_SESSION_PROJECT, cwd, refuse"
+echo "T7: project resolution — flag, registry binding, WORKSPACE_SESSION_PROJECT, cwd, refuse"
 "$PLAN" status >/dev/null 2>&1; assert_eq "T7a: nothing to resolve from exits 2" "$?" "2"
 "$PLAN" status --project nosuch >/dev/null 2>&1; assert_eq "T7b: --project naming no work item exits 2" "$?" "2"
-assert_eq "T7c: TF_SESSION_PROJECT" "$(TF_SESSION_PROJECT=demo "$PLAN" status | cut -d' ' -f2)" "01-concept"
+assert_eq "T7c: WORKSPACE_SESSION_PROJECT" "$(WORKSPACE_SESSION_PROJECT=demo "$PLAN" status | cut -d' ' -f2)" "01-concept"
 assert_eq "T7d: cwd inside the item" "$(cd "$TMP/work/demo/plans" && "$PLAN" status | cut -d' ' -f2)" "01-concept"
 start="$(ps -o lstart= -p $$ | sed 's/^ *//;s/ *$//')"
 jq -n --argjson pid $$ --arg ps "$start" '{runtime:"test",session_id:"t",project:"demo",pid:$pid,pid_start:$ps}' \
   > "$TMP/.context-budget/sessions/test-t.json"
 assert_eq "T7e: registry binding (this shell is an ancestor)" "$("$PLAN" status | cut -d' ' -f2)" "01-concept"
-assert_eq "T7f: registry binding beats TF_SESSION_PROJECT" "$(TF_SESSION_PROJECT=empty "$PLAN" status 2>/dev/null | cut -d' ' -f2)" "01-concept"
+assert_eq "T7f: registry binding beats WORKSPACE_SESSION_PROJECT" "$(WORKSPACE_SESSION_PROJECT=empty "$PLAN" status 2>/dev/null | cut -d' ' -f2)" "01-concept"
 jq '.pid_start = "Mon Jan  1 00:00:00 2001"' "$TMP/.context-budget/sessions/test-t.json" > "$TMP/r.json" && mv "$TMP/r.json" "$TMP/.context-budget/sessions/test-t.json"
 "$PLAN" status >/dev/null 2>&1; assert_eq "T7g: a recycled pid (pid_start differs) does not bind" "$?" "2"
 

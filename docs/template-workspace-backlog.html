@@ -76,7 +76,7 @@
 
   <div class="scorecards">
     <div class="sc"><div class="num">21</div><div class="lab">Open</div></div>
-    <div class="sc green"><div class="num">193</div><div class="lab">Resolved</div></div>
+    <div class="sc green"><div class="num">194</div><div class="lab">Resolved</div></div>
     <div class="sc blue"><div class="num">5</div><div class="lab">Decided</div></div>
     <div class="sc"><div class="num">0</div><div class="lab">Won't fix</div></div>
     <div class="sc green"><div class="num">6</div><div class="lab">Strengths</div></div>
@@ -159,7 +159,7 @@
       <span class="sev med">Medium</span><span class="status open">Open</span><span class="area">scripts/tests/, docs/operational-knowledge.md</span></h3>
     <p><span class="k">Evidence</span> &mdash; 2026-12-18, <code>work/trust-pyramid-review/findings.md</code> &rarr; A: 26 of 29 gotchas lack <code>Enforced by:</code>; about 5 are mechanical. With <code>WORKSPACE_ROOT</code> inherited (as <code>plan.sh verify</code> exports it), <code>test-vendor-budget-hooks.sh</code> and <code>test-link-local-work.sh</code> go 0&rarr;1 and write hook stamps into that root; 13 suites invoke hooks, 2 unset it.</p>
     <p><span class="k">Impact</span> &mdash; Under <code>plan.sh verify</code> those suites go red and write into the real checkout; BSD-only idioms and derived-count drift can recur unseen.</p>
-    <p><span class="k">Fix</span> &mdash; Unset <code>WORKSPACE_ROOT</code> and the <code>TF_SESSION_*</code> chain variables in the two suites. Add checks, each with a failing fixture suite: a lint for <code>sed -i ''</code>, <code>stat -f %</code> and multi-byte <code>[&hellip;]</code> brackets in shell; a lint that any suite referencing <code>scripts/hooks</code> unsets <code>WORKSPACE_ROOT</code>; the Resolved scorecard equals the archived-card count. Add <code>Enforced by:</code> to the four already-guarded entries (main protected, local-only work items, turn-end pty, VS Code wrong-case) and to the new checks&rsquo; entries.</p>
+    <p><span class="k">Fix</span> &mdash; Unset <code>WORKSPACE_ROOT</code> and the <code>WORKSPACE_SESSION_*</code> chain variables in the two suites. Add checks, each with a failing fixture suite: a lint for <code>sed -i ''</code>, <code>stat -f %</code> and multi-byte <code>[&hellip;]</code> brackets in shell; a lint that any suite referencing <code>scripts/hooks</code> unsets <code>WORKSPACE_ROOT</code>; the Resolved scorecard equals the archived-card count. Add <code>Enforced by:</code> to the four already-guarded entries (main protected, local-only work items, turn-end pty, VS Code wrong-case) and to the new checks&rsquo; entries.</p>
   </div>
 
   <div class="find med" id="M59">
@@ -534,6 +534,7 @@
       <tr><td>2026-12-14</td><td>Added <strong>L150</strong>: <code>kube-to-secret-store.py</code> lacks a safe <code>--backup</code> flag and a way to re-convert after local-cluster rebuilds; the docs half (local cluster tools rewrite the login, the safe backup command, verify with <code>kubectl get nodes</code>) shipped in <code>docs/service-access.md</code>. Scorecard now 16/192/5/0/6.</td></tr>
       <tr><td>2026-12-15</td><td>Added and resolved <strong>L151</strong>: a third check tier, <code>docs</code> (Markdown outside code), and one tag-based tier&rarr;checks rule (<code># run-checks: tier=light|docs</code>, <code>run-checks.sh --tier</code>) shared by CI and local runs; <code>ci-change-scope.sh --explain</code> says why. Scorecard 192 &rarr; 193 resolved.</td></tr>
       <tr><td>2026-12-18</td><td>Added <strong>M58, M59, L152, L153, L154</strong> from <code>work/trust-pyramid-review</code> (a conference talk on trusting agents through checks before rules): mechanical gotchas to checks and two leaking suites, a secret-read guard and <code>CONTEXT.md</code> trims, fix-naming check messages, a PR evidence template, a checks gate before unattended chains. Scorecard now 21/193/5/0/6.</td></tr>
+      <tr><td>2026-12-19</td><td>Added and resolved <strong>L155</strong>: the session-loop environment variables <code>TF_SESSION_*</code> (initials of the downstream workspace they came from) are now <code>WORKSPACE_SESSION_*</code>, with no fallback; restart any supervisor after pulling. Scorecard now 21/194/5/0/6.</td></tr>
     </tbody>
   </table>
 

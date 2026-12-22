@@ -86,7 +86,7 @@ The only new process. Started once by the human; owns the terminal; never talks
 to a model.
 
 ```
-export TF_SESSION_LOOP=1                 # opt-in marker; inherited by the agent and its hooks
+export WORKSPACE_SESSION_LOOP=1                 # opt-in marker; inherited by the agent and its hooks
 ROOT=$(resolve_workspace_root)           # via --git-common-dir; NEVER a bare relative path
 cd "$ROOT"                               # the chain runs in the main checkout (layer 2, point 4)
 S="$ROOT/work/<proj>"
@@ -599,7 +599,7 @@ of, the supervisor. Rule 5 is supervisor-only.
 
 ## Opt-in contract
 
-`TF_SESSION_LOOP` is the single discriminator, exported by the supervisor and
+`WORKSPACE_SESSION_LOOP` is the single discriminator, exported by the supervisor and
 inherited by the agent and its hooks.
 
 | | Plain `claude` (today) | Under the supervisor |

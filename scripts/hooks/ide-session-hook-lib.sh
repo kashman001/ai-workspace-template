@@ -45,7 +45,7 @@ ide_session_bind() {
   # shellcheck source=../lib/session-lib.sh
   . "$WORKSPACE_ROOT/scripts/lib/session-lib.sh" 2>/dev/null || return 0
   _session_excl_create "$d/bound.json" "$line" || return 0     # another chat claimed it first
-  TF_SESSION_PROJECT="$item" TF_SESSION_SEQ="$seq" COPILOT_AGENT_SESSION_ID="$sid" \
+  WORKSPACE_SESSION_PROJECT="$item" WORKSPACE_SESSION_SEQ="$seq" COPILOT_AGENT_SESSION_ID="$sid" \
     "$WORKSPACE_ROOT/scripts/context-budget.sh" register --runtime "$rt" --transcript "$tx" \
     >/dev/null 2>&1 </dev/null || true
   return 0

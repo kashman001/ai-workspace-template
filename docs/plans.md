@@ -206,7 +206,7 @@ a failing check); `2` usage or resolution failure. Refusals print `plan: <detail
 
 **Resolution.** The work item: `--project` → the session registry binding
 (a `.context-budget/sessions/*.json` record with a `project` whose `pid` and
-`pid_start` name an ancestor of the calling process) → `TF_SESSION_PROJECT`
+`pid_start` name an ancestor of the calling process) → `WORKSPACE_SESSION_PROJECT`
 → the `work/<item>/` the current directory is inside → refuse (`plans` skips
 this step: it reads every item). The plan:
 `--plan` → `chain.plan` in the item's `session-state.json` → the single open

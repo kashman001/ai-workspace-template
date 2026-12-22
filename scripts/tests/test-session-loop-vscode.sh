@@ -40,7 +40,7 @@ printf '#!/usr/bin/env bash\nprintf "%%s\\n" "$1" >> "%s"\n' "$NOTED" > "$TMP/no
 # Hermetic: the suite may itself run under a supervised session, and the hooks
 # honour an inherited WORKSPACE_ROOT. A leaked identity is set ON PURPOSE: the
 # driver must scrub it before `code chat` (decisions.md, env-leak guard).
-unset WORKSPACE_ROOT TF_SESSION_PROJECT TF_SESSION_SEQ TF_SESSION_LOOP TF_SESSION_LOOP_PROJECT \
+unset WORKSPACE_ROOT WORKSPACE_SESSION_PROJECT WORKSPACE_SESSION_SEQ WORKSPACE_SESSION_LOOP WORKSPACE_SESSION_LOOP_PROJECT \
   CODEX_THREAD_ID OPENCODE_SESSION_ID COPILOT_AGENT_SESSION_ID VSCODE_TARGET_SESSION_LOG ROLLOVER_RELAUNCH ROLLOVER_RUNTIME \
   IDE_SESSION_START_TIMEOUT IDE_SESSION_IDLE_TIMEOUT IDE_SESSION_SETTLE IDE_SESSION_POLL IDE_SESSION_CODE IDE_SESSION_APPROVE
 export CLAUDE_CODE_SESSION_ID=leaked-claude-sid
@@ -101,7 +101,7 @@ cat > "$TMP/bin/code" <<'EOF'
 #!/usr/bin/env bash
 set -u
 printf '%s\n' "$*" >> "$FAKE_DIR/code-calls.log"
-env | grep -E '^(CLAUDE_CODE_SESSION_ID|TF_SESSION_[A-Z_]*|COPILOT_AGENT_SESSION_ID)=' >> "$FAKE_DIR/code-env.log"
+env | grep -E '^(CLAUDE_CODE_SESSION_ID|WORKSPACE_SESSION_[A-Z_]*|COPILOT_AGENT_SESSION_ID)=' >> "$FAKE_DIR/code-env.log"
 case "${FAKE_CODE:-quit}" in cli-fail) exit 1 ;; no-submit) exit 0 ;; esac
 M="$FAKE_MAIN"; W="$M/work/testproj"; H="$M/scripts/hooks"; S="$COPILOT_STATE_DIR"; D="$W/.ide-session"
 prompt="${!#}"
@@ -172,7 +172,7 @@ chmod +x "$TMP/bin/code"
 
 # The canonical prompt for session N, as the launcher words it (TADR-0003).
 prompt_for() { printf 'Work item testproj - rollover session #%s. Read `work/testproj/next-session.md` and continue from **>>> START HERE <<<**.' "$1"; }
-driver_cmd() { printf 'TF_SESSION_PROJECT=testproj TF_SESSION_SEQ=%s scripts/vscode-chat-session.sh testproj %s %q' "$1" "$1" "$(prompt_for "$1")"; }
+driver_cmd() { printf 'WORKSPACE_SESSION_PROJECT=testproj WORKSPACE_SESSION_SEQ=%s scripts/vscode-chat-session.sh testproj %s %q' "$1" "$1" "$(prompt_for "$1")"; }
 # The seeded record: session #7 rolled over and staged #8 as the driver.
 seed() {  # $1 = launch.mode (default handsoff)
   jq -n --arg cmd "$(driver_cmd 8)" --arg mode "${1:-handsoff}" \

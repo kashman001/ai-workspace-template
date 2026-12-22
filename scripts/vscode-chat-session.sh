@@ -6,7 +6,7 @@
 #          the foreground until the chat's session is over, so the supervisor's
 #          gate, verdicts and record checks apply unchanged. The launcher stages
 #          it under --emit:
-#            TF_SESSION_PROJECT=<item> TF_SESSION_SEQ=<n> scripts/vscode-chat-session.sh <item> <n> '<prompt>'
+#            WORKSPACE_SESSION_PROJECT=<item> WORKSPACE_SESSION_SEQ=<n> scripts/vscode-chat-session.sh <item> <n> '<prompt>'
 #          The chat is tied to this session by a tag appended to the prompt,
 #          [ide-session:<item>:<nonce>], and by marker files in
 #          work/<item>/.ide-session/ that the hooks write
@@ -102,12 +102,12 @@ jq -cn --arg n "$NONCE" --arg p "$ITEM" --argjson s "$SEQ" --arg at "$(date -u +
 
 # Env-leak guard (decisions.md): `code chat` cold-starts VS Code when it is not
 # running, and every chat then inherits this shell's env — a session identity
-# (me_identity reads CLAUDE_CODE_SESSION_ID first) and the chain's TF_SESSION_*
+# (me_identity reads CLAUDE_CODE_SESSION_ID first) and the chain's WORKSPACE_SESSION_*
 # (the turn-end hook would SIGTERM VS Code itself). Scrub them.
 scrub=()
 for _v in $(compgen -e); do
   case "$_v" in
-    CLAUDE_CODE_*|CLAUDECODE|CODEX_*|COPILOT_AGENT_SESSION_ID|TF_SESSION_*|OPENCODE_SESSION_ID|ANTIGRAVITY_CONVERSATION_ID|VSCODE_TARGET_SESSION_LOG)
+    CLAUDE_CODE_*|CLAUDECODE|CODEX_*|COPILOT_AGENT_SESSION_ID|WORKSPACE_SESSION_*|OPENCODE_SESSION_ID|ANTIGRAVITY_CONVERSATION_ID|VSCODE_TARGET_SESSION_LOG)
       scrub+=(-u "$_v") ;;
   esac
 done

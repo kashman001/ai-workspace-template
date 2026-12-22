@@ -17,7 +17,7 @@
 #          for the session that already staged, owner_live for a stranger).
 #          Every case pins exit codes, reason/verdict codes and record fields.
 set -u
-unset TF_SESSION_LOOP TF_SESSION_LOOP_PROJECT TF_SESSION_PROJECT TF_SESSION_SEQ WORKSPACE_ROOT   # never inherit a live chain's env (or plan.sh verify's root)
+unset WORKSPACE_SESSION_LOOP WORKSPACE_SESSION_LOOP_PROJECT WORKSPACE_SESSION_PROJECT WORKSPACE_SESSION_SEQ WORKSPACE_ROOT   # never inherit a live chain's env (or plan.sh verify's root)
 SRC_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 PROBES="$SRC_ROOT/work/template-improvement-review/evaluation/probes"
 # run-checks: may-skip-in-ci (template-only fixture; an instance prunes it, template-usage.md §5)
@@ -65,7 +65,7 @@ hooks() {   # $1 = event: every command .claude/settings.json wires for it, as c
   [ -n "$cmds" ] || return 0
   while IFS= read -r cmd; do printf '%s' "$payload" | bash -c "$cmd" >> "$STUB_LOG" 2>&1 || true; done <<< "$cmds"
 }
-echo "start sid=$sid seq=${TF_SESSION_SEQ:-} loop=${TF_SESSION_LOOP:-}" >> "$STUB_LOG"
+echo "start sid=$sid seq=${WORKSPACE_SESSION_SEQ:-} loop=${WORKSPACE_SESSION_LOOP:-}" >> "$STUB_LOG"
 hooks SessionStart
 f="$(printf '%s' "$prompt" | grep -o 'work/[^`/ ]*/next-session.md' | head -1)"
 turn=""; [ -n "$f" ] && turn="$(grep -o 'bash work/[^` ]*\.sh' "$ROOT/$f" | head -1)"

@@ -13,7 +13,7 @@
 > conditional sentence may follow it: a hands-off successor staged under a
 > supervisor whose watchdog kills silent sessions is told the limit ("The
 > supervisor ends this hands-off session if its transcript is silent for
-> Ns."), read from `TF_SESSION_KILL_AFTER`, which `session-loop.sh` exports.
+> Ns."), read from `WORKSPACE_SESSION_KILL_AFTER`, which `session-loop.sh` exports.
 > Rejected: making the scaffold add a "First actions" section, which would
 > leave every existing launcher broken until rewritten.
 

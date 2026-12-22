@@ -67,10 +67,10 @@ cat > "$TMP/stub.sh" <<'EOF'
 #!/usr/bin/env bash
 set -u
 . "$STUB_MAIN/scripts/lib/session-lib.sh"
-W="$STUB_MAIN/work/testproj"; REC="$W/session-state.json"; me="${TF_SESSION_SEQ:?}"
-printf 'project=%s loop=%s loopproj=%s\n' "${TF_SESSION_PROJECT:-}" "${TF_SESSION_LOOP:-}" "${TF_SESSION_LOOP_PROJECT:-}" > "$STUB_DIR/env-$me"
+W="$STUB_MAIN/work/testproj"; REC="$W/session-state.json"; me="${WORKSPACE_SESSION_SEQ:?}"
+printf 'project=%s loop=%s loopproj=%s\n' "${WORKSPACE_SESSION_PROJECT:-}" "${WORKSPACE_SESSION_LOOP:-}" "${WORKSPACE_SESSION_LOOP_PROJECT:-}" > "$STUB_DIR/env-$me"
 printf '%s\n' "${CONTEXT_DUMB_ZONE_TOKENS:-}" > "$STUB_DIR/env-dumb-$me"
-printf "%s" "${TF_SESSION_KILL_AFTER:-}" > "$STUB_DIR/env-kill-$me"
+printf "%s" "${WORKSPACE_SESSION_KILL_AFTER:-}" > "$STUB_DIR/env-kill-$me"
 cp "$REC" "$STUB_DIR/seen-$me.json"
 now() { date -u +%FT%TZ; }
 edit() { session_record_update "$REC" true "$@" || { echo "stub: record edit failed" >&2; exit 9; }; }
@@ -380,7 +380,7 @@ reset
 jq '.session = {seq: 8, runtime: "claude", session_id: "sid-8", registered_at: "2026-09-18T00:00:00Z", launcher_hash: "x", user: "t", ended: null} | .staged = null' \
   "$REC" > "$REC.new" && mv "$REC.new" "$REC"
 printf '# Session Handoff — session 8\n' > "$W/handoff.md"
-out="$(TF_SESSION_LOOP=1 CLAUDE_CODE_SESSION_ID=sid-8 "$LN" testproj --emit --skip-freshness 2>&1 </dev/null)"; rc=$?
+out="$(WORKSPACE_SESSION_LOOP=1 CLAUDE_CODE_SESSION_ID=sid-8 "$LN" testproj --emit --skip-freshness 2>&1 </dev/null)"; rc=$?
 assert_eq "R7a: exit 4"                "$rc" "4"
 assert_contains "R7b: reason no_supervisor" "$out" "refused reason=no_supervisor"
 assert_eq "R7c: nothing staged"        "$(rec '.staged')" "null"
@@ -588,13 +588,13 @@ SESSION_LOOP_ALARM=1 SESSION_LOOP_ALARM_MAX=1 SESSION_LOOP_KILL_AFTER=1 \
 assert_eq "A5a: an interactive child silent past the limit runs to its own end" "$(verdicts)" "quit_plain seq=8"
 assert_eq "A5b: and draws no silent page" "$(grep -c 'page=silent' "$NOTED" | tr -d ' ')" "0"
 
-echo "A6: the silence limit is exported to the child (TF_SESSION_KILL_AFTER) only when the watchdog can kill"
+echo "A6: the silence limit is exported to the child (WORKSPACE_SESSION_KILL_AFTER) only when the watchdog can kill"
 reset; export STUB_BEHAVIOUR=quit
 SESSION_LOOP_ALARM=900 SESSION_LOOP_KILL_AFTER=14400 \
   "$SL" testproj --max-sessions 1 --min-lifetime 0 --stall-limit 0 >"$TMP/out" 2>&1 </dev/null
 assert_eq "A6a: the child sees the limit" "$(cat "$TMP/env-kill-8" 2>/dev/null)" "14400"
 reset; export STUB_BEHAVIOUR=quit
-TF_SESSION_KILL_AFTER=99 SESSION_LOOP_ALARM=900 SESSION_LOOP_KILL_AFTER=0 \
+WORKSPACE_SESSION_KILL_AFTER=99 SESSION_LOOP_ALARM=900 SESSION_LOOP_KILL_AFTER=0 \
   "$SL" testproj --max-sessions 1 --min-lifetime 0 --stall-limit 0 >"$TMP/out" 2>&1 </dev/null
 assert_eq "A6b: no kill configured, no limit exported (an inherited value is cleared)" "$(cat "$TMP/env-kill-8" 2>/dev/null)" ""
 

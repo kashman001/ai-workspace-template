@@ -18,7 +18,7 @@ CB="$TMP/scripts/context-budget.sh"
 REC="$TMP/work/testproj/session-state.json"
 HF="$TMP/work/testproj/handoff.md"
 PROJ_DIR="$HOME/.claude/projects/$(pwd | tr '/.' '--')"; mkdir -p "$PROJ_DIR"
-unset TF_SESSION_PROJECT TF_SESSION_SEQ TF_SESSION_LOOP_PROJECT
+unset WORKSPACE_SESSION_PROJECT WORKSPACE_SESSION_SEQ WORKSPACE_SESSION_LOOP_PROJECT
 
 PASS=0; FAIL=0
 ok()  { PASS=$((PASS+1)); echo "  ok: $1"; }
@@ -59,11 +59,11 @@ assert_eq "N3d: a takeover keeps seq as it is (2), never re-derives it" "$(rec .
 
 echo "N4: the successor's number comes from the record, and must match its env"
 jq -n '{schema:1, seq:5, launch:{pending:null}, session:null}' > "$REC"; mk_transcript s5
-TF_SESSION_PROJECT=testproj TF_SESSION_SEQ=5 run_as s5 register --quiet >/dev/null
+WORKSPACE_SESSION_PROJECT=testproj WORKSPACE_SESSION_SEQ=5 run_as s5 register --quiet >/dev/null
 assert_eq "N4a: bound at 5"          "$(rec .session.seq)" "5"
 assert_eq "N4b: seq still 5"         "$(rec .seq)" "5"
 jq '.session = null' "$REC" > "$REC.t" && mv "$REC.t" "$REC"; mk_transcript s6
-err=$(TF_SESSION_PROJECT=testproj TF_SESSION_SEQ=6 run_as s6 register 2>&1 >/dev/null)
+err=$(WORKSPACE_SESSION_PROJECT=testproj WORKSPACE_SESSION_SEQ=6 run_as s6 register 2>&1 >/dev/null)
 assert_eq       "N4c: a number the record does not hold binds nothing" "$(rec .session)" "null"
 assert_contains "N4d: says why" "$err" "not bound"
 assert_eq       "N4e: seq untouched" "$(rec .seq)" "5"
