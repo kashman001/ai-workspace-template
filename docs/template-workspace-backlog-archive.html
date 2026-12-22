@@ -1094,6 +1094,15 @@
       form) owns the chat and the VS Code row stands down, so day to day this repairs the VS Code-config-only case.</p>
   </div>
 
+  <div class="find med resolved" id="M58">
+    <h3><span class="id">M58</span> Mechanical gotchas are still prose; two suites carry the <code>WORKSPACE_ROOT</code> leak one of them warns about
+      <span class="sev med">Medium</span><span class="status resolved">Resolved</span><span class="area">scripts/tests/, docs/operational-knowledge.md</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-12-18, <code>work/trust-pyramid-review/findings.md</code> &rarr; A: 26 of 29 gotchas lack <code>Enforced by:</code>; about 5 are mechanical. With <code>WORKSPACE_ROOT</code> inherited (as <code>plan.sh verify</code> exports it), <code>test-vendor-budget-hooks.sh</code> and <code>test-link-local-work.sh</code> go 0&rarr;1 and write hook stamps into that root; 13 suites invoke hooks, 2 unset it.</p>
+    <p><span class="k">Impact</span> &mdash; Under <code>plan.sh verify</code> those suites go red and write into the real checkout; BSD-only idioms and derived-count drift can recur unseen.</p>
+    <p><span class="k">Fix</span> &mdash; Unset <code>WORKSPACE_ROOT</code> and the <code>WORKSPACE_SESSION_*</code> chain variables in the two suites. Add checks, each with a failing fixture suite: a lint for <code>sed -i ''</code>, <code>stat -f %</code> and multi-byte <code>[&hellip;]</code> brackets in shell; a lint that any suite referencing <code>scripts/hooks</code> unsets <code>WORKSPACE_ROOT</code>; the Resolved scorecard equals the archived-card count. Add <code>Enforced by:</code> to the four already-guarded entries (main protected, local-only work items, turn-end pty, VS Code wrong-case) and to the new checks&rsquo; entries.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-22 (branch <code>fix/m58-mechanical-gotchas</code>). New <code>scripts/check-shell-idioms.py</code> (the three idioms, plus: a suite that <em>copies</em> <code>scripts/hooks</code> must unset <code>WORKSPACE_ROOT</code>; suites that only name a hook path are left alone) and <code>scripts/check-backlog-counts.sh</code> (Open, Resolved, Decided, Won&rsquo;t fix), each with a suite that makes it fail. Five suites now unset <code>WORKSPACE_ROOT</code>: the two leaking ones and three that were safe only call by call. On their first run the checks also found a multi-byte bracket in <code>test-doc-consistency.sh</code>, and a Resolved count 3 too low since 2026-12-06; both corrected. <code>Enforced by:</code> added to seven gotchas.</p>
+  </div>
+
   <h2>Low</h2>
 
   <div class="find low resolved">

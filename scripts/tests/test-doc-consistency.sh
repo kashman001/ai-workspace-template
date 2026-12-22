@@ -87,7 +87,7 @@ else echo "  skip: work/plans/ pins (template-only, absent here)"; fi
 for f in $PLANS_DOCS; do
   [ -f "$SRC_ROOT/$f" ] && ok "paths: $f exists" || { bad "paths: $f missing"; continue; }
   missing="$(grep -oE "\`($PLANS_ROOTS)/[^\`]*\`" "$SRC_ROOT/$f" | tr -d '`' \
-    | grep -vE '[<*…|]' | sed 's: .*$::; s:/$::' | sort -u \
+    | grep -vE '<|\*|…|\|' | sed 's: .*$::; s:/$::' | sort -u \
     | while IFS= read -r p; do [ -e "$SRC_ROOT/$p" ] || printf '%s ' "$p"; done)"
   [ -z "$missing" ] && ok "paths: every path $f names exists" || bad "paths: named in $f, not on disk: $missing"
 done

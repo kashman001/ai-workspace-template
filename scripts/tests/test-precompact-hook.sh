@@ -5,6 +5,7 @@
 #          a work item. Self-contained: throwaway workspace in mktemp -d; asserts
 #          exit codes only (2 = block, 0 = allow), plus the settings entry.
 set -u
+unset WORKSPACE_ROOT   # else the sandbox hooks write to the inherited root
 SRC_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/scripts/hooks" "$TMP/.context-budget/sessions" "$TMP/work/p"

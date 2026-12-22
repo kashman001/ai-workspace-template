@@ -608,6 +608,8 @@ scripts/
 ├── check-repo-context.sh          # Warn-only repo context freshness check
 ├── check-ledger.py                # Work-item ledger shape validation (newest-first, well-formed blocks)
 ├── check-bookkeeping.sh           # Changed launchers keep START HERE; changed decisions.md: dated note headings, none removed
+├── check-shell-idioms.py          # Shell lint: BSD-only sed/stat, multi-byte brackets, hook suites that keep WORKSPACE_ROOT
+├── check-backlog-counts.sh        # Template backlog scorecard numbers match the cards
 ├── check-secrets.sh               # gitleaks over what the checkout changes vs upstream (unpushed commits + edits)
 ├── check-drift.sh                 # Staleness sweep: dead doc paths, aged gotchas, CONTEXT.md size, docs index, vendored age, wrappers, copied figures, slash commands
 ├── check-plans.sh                 # Run plan.sh check on every committed plan
@@ -778,6 +780,8 @@ opted in.
 | `scripts/check-service-access.sh` | Service credentials reachable | Check | Script | Gate (full only); before service work |
 | `scripts/check-repo-context.sh` | Per-repo context docs not stale (warn only) | Check | Script | Gate (fast) |
 | `scripts/check-ledger.py` | Work-item ledger shape | Check | Script | Gate (fast); after each ledger write (checkpoint, rollover) |
+| `scripts/check-shell-idioms.py` | Shell idioms that break on Linux or under `LC_ALL=C`; hook suites unset `WORKSPACE_ROOT` | Check | Script | Gate (fast) |
+| `scripts/check-backlog-counts.sh` | Template backlog scorecard matches its cards | Check | Script | Gate (fast) |
 | `scripts/check-drift.sh` | Dead doc paths, aged gotchas, `CONTEXT.md` size, docs index, vendored age, wrappers, copied figures, slash commands | Check | Script | Gate (full only, and weekly); checkpoint step 1 |
 | `scripts/tests/test-*` | Each script's behaviour, and doc–script agreement (`test-doc-consistency.sh`) | Check | Script | Gate (fast unless marked slow) |
 | `scripts/run-checks.sh` | Runs every check and suite above | Check (runner) | Script | Pre-commit (opt-in), CI, by hand |
