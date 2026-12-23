@@ -6,7 +6,8 @@
 #            1. dead backticked docs/…, skills/…, scripts/… paths in tracked .md
 #               files (work/, docs/archive/, docs/superpowers/ skipped; ADRs are
 #               history, so their hits are WARN; template-only docs an
-#               instance prunes are allow-listed in ALLOW)
+#               instance prunes are allow-listed in ALLOW), and dead relative
+#               Markdown links in the same files (outside code)
 #            2. operational-knowledge gotchas past the 6-month review age
 #            3. CONTEXT.md over its Z0 byte budget
 #            4. docs/ entries not linked from docs/README.md
@@ -98,11 +99,29 @@ done)
 [ -n "$paths" ] && echo "$paths"
 grep -q '^DRIFT ' <<< "$paths" && fail=1
 
+# 1b. Dead relative Markdown links, resolved from the file's directory. Fenced
+#     blocks and `code` are examples; URLs, #anchors and placeholders are skipped.
+links=$(git ls-files '*.md' | grep -v -E '^(work/|docs/archive/|docs/superpowers/)' |
+while read -r f; do
+  [ -L "$f" ] && continue
+  awk '/^ *(```|~~~)/ { fence = !fence; next } !fence { gsub(/`[^`]*`/, ""); print }' "$f" |
+    grep -o -E '\]\([^) ]+' | sed -E 's/^\]\(//; s/#.*$//' |
+    grep -v -E '^$|^[a-z]+:|^/|[*<>{}]|NN|YYYY' | sort -u |
+  while read -r p; do
+    [ -e "$(dirname "$f")/$p" ] && continue
+    rel="$(dirname "$f")/$p"; allowed "${rel#./}" && continue
+    if [ "${f#docs/adr/}" != "$f" ] || [ "${f#docs/template-adr/}" != "$f" ]; then warn "$f: link $p (ADR history)"
+    else drift "$f: link to $p, which does not exist — fix the path or drop the link"; fi
+  done
+done)
+[ -n "$links" ] && echo "$links"
+grep -q '^DRIFT ' <<< "$links" && fail=1
+
 # 2. Gotchas past review age (checkpoint step 1 runs this script for it).
 if [ -f docs/operational-knowledge.md ]; then
   cutoff=$(date -v-6m +%F 2>/dev/null || date -d '6 months ago' +%F)
   while read -r line; do
-    [ -n "$line" ] && drift "gotcha past review age: $line"
+    [ -n "$line" ] && drift "gotcha past review age: $line — a person re-confirms it (then set Last confirmed to today), updates it, or retires it"
   done < <(awk -v c="$cutoff" '/^## /{h=$0} /^\*\*Last confirmed:\*\*/{if ($3 < c) print $3, h}' docs/operational-knowledge.md)
 fi
 
@@ -117,7 +136,7 @@ fi
 if [ -f docs/README.md ]; then
   while read -r n; do
     case "$n" in README.md|.*) continue ;; esac   # the index itself; dotfiles like .nojekyll
-    grep -q -E "\]\($n([/)#]|\))" docs/README.md || drift "docs/$n not linked from docs/README.md"
+    grep -q -E "\]\($n([/)#]|\))" docs/README.md || drift "docs/$n not linked from docs/README.md — add a row for it there"
   done < <(git ls-files docs | cut -d/ -f2 | sort -u)
 fi
 

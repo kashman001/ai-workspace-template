@@ -161,7 +161,8 @@ def parse_file(path: Path, report) -> list[Block]:
         if not m:
             report.bad(
                 f"{rel(path)}:{line_no} not a well-formed session "
-                f"block heading — {line[:70]!r}"
+                f"block heading — {line[:70]!r}; expected "
+                f"'# Session Handoff — <n> (<YYYY-MM-DD>): <summary>'"
             )
             continue
 
