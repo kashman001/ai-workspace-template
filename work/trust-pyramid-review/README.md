@@ -1,6 +1,6 @@
 # Trust Pyramid Review — check Lauren Tan's "All Code Is Slop (Except Mine)" talk against the workspace
 
-**Status:** Active (2026-12-22, s5) — review done, all six verdicts accepted; building the filed cards one PR each: M58 is PR #136, M59 is PR #137, next L152 (drafted), L153, L154
+**Status:** Closed (2026-12-22, s6) — all six verdicts accepted and every filed card built: PRs #136 (M58), #137 (M59), #138 (L152), #139 (L153), #140 (L154), stacked; merging them is the user's
 
 Created by: free session — the user asked to study the talk and suggest what this workspace could adopt.
 

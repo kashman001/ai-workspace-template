@@ -6,6 +6,35 @@ Read the TOP block only; older blocks are in handoff-archive.md. Forward
 Convention: docs/work-directory-conventions.md.
 -->
 
+# Session Handoff — 6 (2026-12-22): L152, L153 and L154 shipped as PRs #138, #139, #140; item closed
+
+**Summary.** Finished the last three cards. L152: six check failures name the
+fix, and `check-drift.sh` reports dead relative Markdown links. L153:
+`.github/pull_request_template.md`. L154: `session-loop.sh` runs the fast checks
+as its last start gate and refuses `checks_red` (`--checks-override`). For each
+card all 70 checks ran: 69 passed, `test-secret-live.sh` skipped (opt-in).
+
+**State.** Nothing is merged. The PRs are stacked, all with base `main`; merge
+in the order #136, #137, #138, #139, #140. #135 (this item's bookkeeping, branch
+`work/trust-pyramid-review-closeout`, the main checkout) is independent. The
+worktrees `.claude/worktrees/{m58,m59,l152,l153,l154}` are clean and can go after
+the merges. The scorecard on the L154 branch is 16 open, 202 resolved.
+
+**Decisions.** `work/trust-pyramid-review/decisions.md`: L153 (nothing enforces
+the template), L154 (`--fast --all`; a workspace without `run-checks.sh` starts).
+
+**Not verified.** No real chain was started with the L154 gate. GitHub applies
+the template only once it is on `main`.
+
+**Open questions for the user.** Unchanged: L19 and L20 are each used for two cards.
+
+**Next steps.** Merge the PRs, then restart any running supervisor: it keeps the
+old start gates until then.
+
+**Suggested skills:** none needed; `code-review` if you want a review before merging.
+
+Inbox: none closed
+
 # Session Handoff — 5 (2026-12-22): M59 shipped as PR #137; L152 drafted, not tested
 
 **Summary.** Built M59: `scripts/hooks/secret-read-guard.sh` wired in every
@@ -36,52 +65,3 @@ Learnings: the Bash tool is zsh, so `for t in $S` does not split; list the items
 or run a bash script file. `.tmp/backlog-build/` (ignored) holds helpers:
 `all.sh <logdir>` runs every check 6 at a time in about 8 minutes, `ed.py` has
 `resolve()` to move a card to the archive and update the scorecard.
-
-# Session Handoff — 4 (2026-12-22): item closed, then reopened to build the cards; M58 shipped as PR #136
-
-**Summary.** Confirmed session 3's leftovers were done: PRs #132, #133 and #134
-merged, the main checkout matched `origin/main` (7304fe6), the restarted
-supervisor exports `WORKSPACE_SESSION_*`. Closed the item (PR #135). The user
-then asked for the cards the review had filed to be built, starting with M58,
-and later said to continue with the rest while they are away. The item is
-reopened to hold that work, because its supervised chain was still live.
-
-**State.** M58 is PR #136, branch `fix/m58-mechanical-gotchas`, worktree
-`.claude/worktrees/m58`: CI green, not merged, not reviewed. PR #135 (this
-item's bookkeeping, branch `work/trust-pyramid-review-closeout`, checked out in
-the main checkout) is open too. Left to build: M59, L152, L153, L154.
-
-**Decisions.** The user approved one PR per card. The four cards edit the same
-backlog scorecard and M58 is unmerged, so each branch is cut from the previous
-card's branch and every PR has base `main`.
-
-**Open questions for the user.** The backlog archive has two different cards
-each for L19 and L20; IDs are permanent by rule, so nothing was changed.
-
-**Optional cleanup for the user.** Worktrees `session-prefix` and
-`trust-pyramid-pr` under `.claude/worktrees/` (clean, merged), and
-`.tmp/sort-main-checkout.sh` with `.tmp/main-checkout-backup/`.
-
-**Suggested skills:** `implement`, `tdd`; `session-rollover` at WARN.
-
-Learnings: `scripts/board.sh --write-readme` drops the `docs-prompt-audit` and
-`harness-unhobbling` rows that PR #134 restored; edit this item's row by hand.
-A new executable in `scripts/` also needs a line in `.vscode/settings.json`
-(`test-copilot-wrapper.sh` V1) and in the `docs/workspace-structure.md` tree,
-followed by `scripts/build-guide-html.sh`.
-
-Inbox: none closed
-
-# Session Handoff — 3 (2026-12-19): TF_ → WORKSPACE_SESSION_ rename shipped as PR #133
-
-Finished the rename in worktree `.claude/worktrees/session-prefix`. Added the
-upgrade note to `docs/context-budget.md` (no fallback; restart supervisors),
-the L155 decision note, and the L155 archive card (Resolved 193→194). Verified
-with both families unset: `run-checks.sh --all` 63 pass / 0 fail / 1 opt-in
-skip, and the docs tier 13/13 after the final edits. In a scratch clone,
-`WORKSPACE_SESSION_LOOP=1` refuses `no_supervisor`, while `TF_SESSION_LOOP=1`
-or nothing set gets past it. Correction to the s2 launcher: setting
-`LOOP_PROJECT=<item>` with no supervisor in the record is "ambiguous" by
-design and does not refuse. Squashed to 0f09834 on top of #132's commit, then
-pushed and opened #133 (stacked on #132). The user should restart this chain's
-supervisor after pulling.
