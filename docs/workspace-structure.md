@@ -608,6 +608,8 @@ scripts/
 ├── check-repo-context.sh          # Warn-only repo context freshness check
 ├── check-ledger.py                # Work-item ledger shape validation (newest-first, well-formed blocks)
 ├── check-bookkeeping.sh           # Changed launchers keep START HERE; changed decisions.md: dated note headings, none removed
+├── check-shell-idioms.py          # Shell lint: BSD-only sed/stat, multi-byte brackets, hook suites that keep WORKSPACE_ROOT
+├── check-backlog-counts.sh        # Template backlog scorecard numbers match the cards
 ├── check-secrets.sh               # gitleaks over what the checkout changes vs upstream (unpushed commits + edits)
 ├── check-drift.sh                 # Staleness sweep: dead doc paths, aged gotchas, CONTEXT.md size, docs index, vendored age, wrappers, copied figures, slash commands
 ├── check-plans.sh                 # Run plan.sh check on every committed plan
@@ -616,6 +618,7 @@ scripts/
 ├── ci-change-scope.sh             # Changed paths → check tier: `light` (bookkeeping), `docs` (Markdown outside code), `full`; --explain says why
 ├── linux-suites.sh                # Run the suites on Linux in Docker (by hand; slow) — the cross-platform gate
 ├── git-hooks/pre-commit           # Pre-commit hook: gitleaks; opt-in run-checks.sh --fast
+├── git-hooks/commit-msg           # Warns when a commit message has no Decision: line
 ├── onboard-repo.sh                # Mechanical half of repo onboarding
 ├── build-guide-html.sh            # Regenerate docs/workspace-structure.html
 ├── context-budget.sh              # Measure agent-session context usage vs threshold
@@ -637,6 +640,7 @@ scripts/
 ├── rcode                          # `rcode [folder]`: open a folder in that VS Code (front end for remote-ide.sh open)
 ├── gh-shim/gh                     # Optional gh account-routing PATH shim (several gh logins; routes file outside git)
 ├── hooks/                         # Per-runtime in-band WARN/STOP hooks
+│   ├── secret-read-guard.sh       #   refuses a shell command that prints a secret value, every runtime
 │   └── context-budget-*-hook.sh   #   claude/codex/gemini/opencode/copilot(+vscode) + shared lib
 ├── mcp/                           # Workspace-local MCP servers
 │   ├── youtube-transcript.sh      #   YouTube MCP launcher
@@ -778,6 +782,8 @@ opted in.
 | `scripts/check-service-access.sh` | Service credentials reachable | Check | Script | Gate (full only); before service work |
 | `scripts/check-repo-context.sh` | Per-repo context docs not stale (warn only) | Check | Script | Gate (fast) |
 | `scripts/check-ledger.py` | Work-item ledger shape | Check | Script | Gate (fast); after each ledger write (checkpoint, rollover) |
+| `scripts/check-shell-idioms.py` | Shell idioms that break on Linux or under `LC_ALL=C`; hook suites unset `WORKSPACE_ROOT` | Check | Script | Gate (fast) |
+| `scripts/check-backlog-counts.sh` | Template backlog scorecard matches its cards | Check | Script | Gate (fast) |
 | `scripts/check-drift.sh` | Dead doc paths, aged gotchas, `CONTEXT.md` size, docs index, vendored age, wrappers, copied figures, slash commands | Check | Script | Gate (full only, and weekly); checkpoint step 1 |
 | `scripts/tests/test-*` | Each script's behaviour, and doc–script agreement (`test-doc-consistency.sh`) | Check | Script | Gate (fast unless marked slow) |
 | `scripts/run-checks.sh` | Runs every check and suite above | Check (runner) | Script | Pre-commit (opt-in), CI, by hand |
@@ -785,6 +791,8 @@ opted in.
 | `scripts/check-plans.sh` | `plan.sh check` on every committed plan | Check | Script | Gate (fast) |
 | `scripts/check-skill-descriptions.sh` | Model-invoked skill descriptions under their byte budget in total | Check | Script | Gate (fast); when adding a skill |
 | Context-budget hooks (`scripts/hooks/`, wired in `.claude/settings.json`, `.codex/config.toml`, `.gemini/settings.json`, `.github/hooks/`, `.opencode/plugins/`) | Session size: WARN at 160K, STOP at 200K | Check | Script | Session start, each tool call or turn, session end |
+| `scripts/hooks/secret-read-guard.sh` (wired in the same configs, plus `.agents/hooks.json`) | No shell command prints a secret value | Check | Script | Before each shell tool call |
+| `scripts/git-hooks/commit-msg` | A commit message records its `Decision:` (warn only) | Check | Script | Each commit |
 | `scripts/context-budget.sh record` | Same, at a work-unit boundary | Check | Script | By hand (agent), each work unit |
 
 Gaps the table showed, filed as cards: committed plans were linted only when a
@@ -880,7 +888,7 @@ agent conversation history.
 | `scripts/` | Yes | Bootstrap and utility scripts |
 | `.vscode/settings.json` | Yes | Shared IDE settings |
 | `opencode.json`, `.opencode/` | Yes | Shared OpenCode config and plugins |
-| `.gemini/settings.json` | Yes | Shared Gemini CLI config (graphify hook + context-budget telemetry) |
+| `.gemini/settings.json` | Yes | Shared Gemini CLI config (graphify, context-budget and secret-read-guard hooks, telemetry) |
 | `.rgignore` | Yes | Archives (`docs/archive/`, `handoff-archive.md`, the backlog archive) out of ripgrep directory walks; name a file to search it anyway |
 | `.env.example` | Yes | Template for required env vars |
 | `context-budget.env` | Yes | Non-secret context-budget thresholds + relaunch knobs (a count is never a credential) |

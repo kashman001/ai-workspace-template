@@ -11,6 +11,17 @@
         ]
       }
     ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Monitor",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "d=\"${CLAUDE_PROJECT_DIR:-}\"; [ -f \"$d/scripts/context-budget.sh\" ] || { d=\"$PWD\"; while [ ! -f \"$d/scripts/context-budget.sh\" ] && [ \"$d\" != / ]; do d=$(dirname \"$d\"); done; }; h=\"$d/scripts/hooks/secret-read-guard.sh\"; [ -x \"$h\" ] || exit 0; exec \"$h\" claude"
+          }
+        ]
+      }
+    ],
     "PostToolUse": [
       {
         "matcher": "*",
