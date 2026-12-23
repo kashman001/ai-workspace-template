@@ -1,6 +1,6 @@
 # Trust Pyramid Review — check Lauren Tan's "All Code Is Slop (Except Mine)" talk against the workspace
 
-**Status:** Closed (2026-12-22, s4) — all six verdicts accepted and filed as backlog M58, M59, L152–L154 and a `work/quality-gates/` input; the `WORKSPACE_SESSION_*` rename (L155) shipped in PR #133
+**Status:** Active (2026-12-22, s4) — review done, all six verdicts accepted; building the filed cards one PR each: M58 is PR #136, next M59, L152, L153, L154
 
 Created by: free session — the user asked to study the talk and suggest what this workspace could adopt.
 

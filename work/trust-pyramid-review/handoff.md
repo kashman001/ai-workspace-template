@@ -6,23 +6,40 @@ Read the TOP block only; older blocks are in handoff-archive.md. Forward
 Convention: docs/work-directory-conventions.md.
 -->
 
-# Session Handoff — 4 (2026-12-22): item closed; everything merged and the supervisor restarted
+# Session Handoff — 4 (2026-12-22): item closed, then reopened to build the cards; M58 shipped as PR #136
 
-Nothing was built. Session 3's leftovers are done: PRs #132, #133 and #134 are
-merged, the main checkout matches `origin/main` (7304fe6), and the restarted
-supervisor exports the new `WORKSPACE_SESSION_*` names (seen in session 4's own
-environment). PR #133 got no review: its only comment is Sourcery saying its
-monthly quota is used up. Closed the item: README status, `work/README.md` row
-and launcher updated on branch `work/trust-pyramid-review-closeout`.
+**Summary.** Confirmed session 3's leftovers were done: PRs #132, #133 and #134
+merged, the main checkout matched `origin/main` (7304fe6), the restarted
+supervisor exports `WORKSPACE_SESSION_*`. Closed the item (PR #135). The user
+then asked for the cards the review had filed to be built, starting with M58,
+and later said to continue with the rest while they are away. The item is
+reopened to hold that work, because its supervised chain was still live.
 
-- **Open questions:** none for this item. The accepted ideas continue as backlog
-  M58, M59, L152, L153 and L154, and as the "Incoming scope" bullet in
-  `work/quality-gates/README.md`.
-- **Optional cleanup for the user:** worktrees `.claude/worktrees/session-prefix`
-  and `.claude/worktrees/trust-pyramid-pr` (both clean, branches merged), and
-  `.tmp/sort-main-checkout.sh` with `.tmp/main-checkout-backup/`.
-- **Suggested skills:** `implement` for a backlog card; `grill-with-docs` to
-  start `quality-gates`.
+**State.** M58 is PR #136, branch `fix/m58-mechanical-gotchas`, worktree
+`.claude/worktrees/m58`: CI green, not merged, not reviewed. PR #135 (this
+item's bookkeeping, branch `work/trust-pyramid-review-closeout`, checked out in
+the main checkout) is open too. Left to build: M59, L152, L153, L154.
+
+**Decisions.** The user approved one PR per card. The four cards edit the same
+backlog scorecard and M58 is unmerged, so each branch is cut from the previous
+card's branch and every PR has base `main`.
+
+**Open questions for the user.** The backlog archive has two different cards
+each for L19 and L20; IDs are permanent by rule, so nothing was changed.
+
+**Optional cleanup for the user.** Worktrees `session-prefix` and
+`trust-pyramid-pr` under `.claude/worktrees/` (clean, merged), and
+`.tmp/sort-main-checkout.sh` with `.tmp/main-checkout-backup/`.
+
+**Suggested skills:** `implement`, `tdd`; `session-rollover` at WARN.
+
+Learnings: `scripts/board.sh --write-readme` drops the `docs-prompt-audit` and
+`harness-unhobbling` rows that PR #134 restored; edit this item's row by hand.
+A new executable in `scripts/` also needs a line in `.vscode/settings.json`
+(`test-copilot-wrapper.sh` V1) and in the `docs/workspace-structure.md` tree,
+followed by `scripts/build-guide-html.sh`.
+
+Inbox: none closed
 
 # Session Handoff — 3 (2026-12-19): TF_ → WORKSPACE_SESSION_ rename shipped as PR #133
 
