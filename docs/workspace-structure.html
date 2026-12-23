@@ -6,7 +6,7 @@
 <title>Dev-AI Workspace Structure — ai-workspace-template guide</title>
 <link rel="stylesheet" href="kit/kit.css">
 <script src="kit/kit.js" defer></script>
-<!-- source-md-sha1: 58a8cd359e6c40a31ef0b840067552c8511e609d -->
+<!-- source-md-sha1: bb84a701cc47d46fceb4ba10acd8e3b05ca97a56 -->
 </head>
 <body class="doc">
 <main>
@@ -894,7 +894,8 @@ CI)". Tested by <code>scripts/tests/test-run-checks.sh</code>.</li>
 <li><code>session-loop.sh</code> — the session-loop supervisor: launches
 a work item's successor sessions one after another, unattended, gating
 each handover on the rollover sentinel and the session counter rather
-than on the child's exit code. Bounded by a max-session count; see
+than on the child's exit code. Refuses to start while a fast check
+fails. Bounded by a max-session count; see
 <code>docs/context-budget.md</code> → "The supervisor".</li>
 </ul>
 <p><strong>Recommended scripts</strong> (add as the workspace

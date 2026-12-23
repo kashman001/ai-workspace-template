@@ -737,7 +737,7 @@ scripts/
 - `session-loop.sh` — the session-loop supervisor: launches a work item's
   successor sessions one after another, unattended, gating each handover on
   the rollover sentinel and the session counter rather than on the child's
-  exit code. Bounded by a max-session count; see `docs/context-budget.md` →
+  exit code. Refuses to start while a fast check fails. Bounded by a max-session count; see `docs/context-budget.md` →
   "The supervisor".
 
 **Recommended scripts** (add as the workspace matures):

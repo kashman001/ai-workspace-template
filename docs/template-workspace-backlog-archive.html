@@ -2875,6 +2875,15 @@
     <p><span class="fix">Fixed:</span> 2026-12-22 &mdash; <code>.github/pull_request_template.md</code> asks for What and why, Verification evidence (command &rarr; observed result), Not verified, and Decision. <code>docs/workspace-structure.md</code> lists it; <code>docs/work-directory-conventions.md</code> &rarr; &ldquo;Verification evidence&rdquo; points to it and tells an agent that writes the body itself to use its headings.</p>
   </div>
 
+  <div class="find low resolved" id="L154">
+    <h3><span class="id">L154</span> <code>session-loop.sh</code> starts an unattended chain on a red tree
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/session-loop.sh</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-12-18, <code>work/trust-pyramid-review/findings.md</code> &rarr; F: the start gates check jq, record, schema, supervisor, relaunch policy, closed chain and plan; neither <code>session-loop.sh</code> nor <code>launch-next-session.sh</code> runs <code>run-checks.sh</code>.</p>
+    <p><span class="k">Impact</span> &mdash; A chain can spend many sessions building on a broken baseline.</p>
+    <p><span class="k">Fix</span> &mdash; Add a start gate running <code>run-checks.sh --fast</code>; on failure refuse <code>checks_red</code> with remedy &ldquo;fix, or <code>--checks-override</code>&rdquo; (like <code>relaunch_off</code>), plus a <code>test-session-loop.sh</code> case.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-22 &mdash; the last start gate in <code>session-loop.sh</code> runs <code>run-checks.sh --fast --all</code> and refuses <code>checks_red</code>, naming the failing checks; <code>--checks-override</code> starts anyway. <code>--all</code> because the default tier runs almost nothing when only handoff files are unpushed. The gate looks for another supervisor again after the checks. A workspace with no <code>run-checks.sh</code> starts and says so. Cases in <code>test-session-loop.sh</code>, seen to fail first; documented in <code>docs/context-budget.md</code>.</p>
+  </div>
+
   <h2>Decisions</h2>
 
   <div class="find dec resolved">
