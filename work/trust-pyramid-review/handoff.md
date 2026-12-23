@@ -6,6 +6,37 @@ Read the TOP block only; older blocks are in handoff-archive.md. Forward
 Convention: docs/work-directory-conventions.md.
 -->
 
+# Session Handoff — 5 (2026-12-22): M59 shipped as PR #137; L152 drafted, not tested
+
+**Summary.** Built M59: `scripts/hooks/secret-read-guard.sh` wired in every
+runtime's hooks, a warn-only `scripts/git-hooks/commit-msg`, `CONTEXT.md`
+trimmed to 14,557 bytes. All 70 checks ran: 69 passed, `test-secret-live.sh`
+skipped (opt-in). PR #137 is stacked on #136; CI is green; not merged.
+
+**State.** L152 is applied but uncommitted in `.claude/worktrees/l152` (branch
+`fix/l152-check-remedies`, cut from `fix/m59-secret-read-guard`): the six
+messages, a relative-Markdown-link scan in `check-drift.sh`, and their test
+cases. Its suites have not been run, before or after the change: the command
+that should have done it failed on zsh word splitting. The backlog card, the
+docs rows and the ledger-message test are still to do. L153 and L154 not started.
+
+**Decisions.** `work/trust-pyramid-review/decisions.md` (three notes).
+
+**Not verified (M59).** The guard was tested against each runtime's documented
+contract, not in a live session; OpenCode does not document that a throwing
+plugin blocks the call. Codex will ask to trust its hooks again after the merge.
+
+**Open questions for the user.** Unchanged: L19 and L20 are each used for two cards.
+
+**Suggested skills:** `implement`, `tdd`; `session-rollover` at WARN.
+
+Inbox: none closed
+
+Learnings: the Bash tool is zsh, so `for t in $S` does not split; list the items
+or run a bash script file. `.tmp/backlog-build/` (ignored) holds helpers:
+`all.sh <logdir>` runs every check 6 at a time in about 8 minutes, `ed.py` has
+`resolve()` to move a card to the archive and update the scorecard.
+
 # Session Handoff — 4 (2026-12-22): item closed, then reopened to build the cards; M58 shipped as PR #136
 
 **Summary.** Confirmed session 3's leftovers were done: PRs #132, #133 and #134
