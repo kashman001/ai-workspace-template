@@ -50,7 +50,7 @@ echo
 echo "total: $total bytes over $n model-invoked skills (budget $SKILL_DESC_MAX_BYTES)"
 if [ "$total" -gt "$SKILL_DESC_MAX_BYTES" ]; then
   largest="$(printf '%s' "$rows" | sort -k1,1nr -k2,2 | head -1 | awk '{print $2}')"
-  echo "OVER BUDGET: $total bytes > $SKILL_DESC_MAX_BYTES; largest: $largest" >&2
+  echo "OVER BUDGET: $total bytes > $SKILL_DESC_MAX_BYTES; largest: $largest — shorten its description:, or raise SKILL_DESC_MAX_BYTES with the reason in the commit" >&2
   exit 1
 fi
 exit 0

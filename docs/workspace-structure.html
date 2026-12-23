@@ -6,7 +6,7 @@
 <title>Dev-AI Workspace Structure — ai-workspace-template guide</title>
 <link rel="stylesheet" href="kit/kit.css">
 <script src="kit/kit.js" defer></script>
-<!-- source-md-sha1: a7132bcaa9399735c50163bfe3968b174baee265 -->
+<!-- source-md-sha1: 716aa616099a2f75d159c7639b3d3f0c69210bcd -->
 </head>
 <body class="doc">
 <main>
@@ -740,7 +740,7 @@ their network access. Note in the registry which is canonical.</li>
 ├── check-shell-idioms.py          # Shell lint: BSD-only sed/stat, multi-byte brackets, hook suites that keep WORKSPACE_ROOT
 ├── check-backlog-counts.sh        # Template backlog scorecard numbers match the cards
 ├── check-secrets.sh               # gitleaks over what the checkout changes vs upstream (unpushed commits + edits)
-├── check-drift.sh                 # Staleness sweep: dead doc paths, aged gotchas, CONTEXT.md size, docs index, vendored age, wrappers, copied figures, slash commands
+├── check-drift.sh                 # Staleness sweep: dead doc paths and links, aged gotchas, CONTEXT.md size, docs index, vendored age, wrappers, copied figures, slash commands
 ├── check-plans.sh                 # Run plan.sh check on every committed plan
 ├── check-skill-descriptions.sh    # Model-invoked skill descriptions stay under a byte budget
 ├── run-checks.sh                  # Run every tests/ suite and check-* script; --fast for pre-commit
@@ -1057,8 +1057,9 @@ hook suites unset <code>WORKSPACE_ROOT</code></td>
 </tr>
 <tr>
 <td><code>scripts/check-drift.sh</code></td>
-<td>Dead doc paths, aged gotchas, <code>CONTEXT.md</code> size, docs
-index, vendored age, wrappers, copied figures, slash commands</td>
+<td>Dead doc paths and links, aged gotchas, <code>CONTEXT.md</code>
+size, docs index, vendored age, wrappers, copied figures, slash
+commands</td>
 <td>Check</td>
 <td>Script</td>
 <td>Gate (full only, and weekly); checkpoint step 1</td>

@@ -611,7 +611,7 @@ scripts/
 ├── check-shell-idioms.py          # Shell lint: BSD-only sed/stat, multi-byte brackets, hook suites that keep WORKSPACE_ROOT
 ├── check-backlog-counts.sh        # Template backlog scorecard numbers match the cards
 ├── check-secrets.sh               # gitleaks over what the checkout changes vs upstream (unpushed commits + edits)
-├── check-drift.sh                 # Staleness sweep: dead doc paths, aged gotchas, CONTEXT.md size, docs index, vendored age, wrappers, copied figures, slash commands
+├── check-drift.sh                 # Staleness sweep: dead doc paths and links, aged gotchas, CONTEXT.md size, docs index, vendored age, wrappers, copied figures, slash commands
 ├── check-plans.sh                 # Run plan.sh check on every committed plan
 ├── check-skill-descriptions.sh    # Model-invoked skill descriptions stay under a byte budget
 ├── run-checks.sh                  # Run every tests/ suite and check-* script; --fast for pre-commit
@@ -784,7 +784,7 @@ opted in.
 | `scripts/check-ledger.py` | Work-item ledger shape | Check | Script | Gate (fast); after each ledger write (checkpoint, rollover) |
 | `scripts/check-shell-idioms.py` | Shell idioms that break on Linux or under `LC_ALL=C`; hook suites unset `WORKSPACE_ROOT` | Check | Script | Gate (fast) |
 | `scripts/check-backlog-counts.sh` | Template backlog scorecard matches its cards | Check | Script | Gate (fast) |
-| `scripts/check-drift.sh` | Dead doc paths, aged gotchas, `CONTEXT.md` size, docs index, vendored age, wrappers, copied figures, slash commands | Check | Script | Gate (full only, and weekly); checkpoint step 1 |
+| `scripts/check-drift.sh` | Dead doc paths and links, aged gotchas, `CONTEXT.md` size, docs index, vendored age, wrappers, copied figures, slash commands | Check | Script | Gate (full only, and weekly); checkpoint step 1 |
 | `scripts/tests/test-*` | Each script's behaviour, and doc–script agreement (`test-doc-consistency.sh`) | Check | Script | Gate (fast unless marked slow) |
 | `scripts/run-checks.sh` | Runs every check and suite above | Check (runner) | Script | Pre-commit (opt-in), CI, by hand |
 | `scripts/plan.sh check` | A plan's node files are well-formed | Check | Script | Plan create/reconcile/replan, rollover, each `session-loop.sh` turn |

@@ -2857,6 +2857,15 @@
     <p><span class="k">Note</span> &mdash; 2026-12-13 (<code>work/machine-switch-sync</code> s3): verified live that Codex relays the line. In a clone one commit behind, codex-cli 0.169.0 quoted <code>sync: BEHIND origin/main by 1 commit(s)</code> from the <code>SessionStart</code> <code>additionalContext</code>; a plain <code>codex exec</code> in the trusted workspace quoted <code>sync: AHEAD &hellip;</code>. It needs project trust plus hook trust (<code>docs/context-budget.md</code> &rarr; &ldquo;Hook trust&rdquo;).</p>
   </div>
 
+  <div class="find low resolved" id="L152">
+    <h3><span class="id">L152</span> Some check failure messages say what broke but not the fix
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">scripts/check-*.sh, scripts/check-ledger.py</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-12-18, <code>work/trust-pyramid-review/findings.md</code> &rarr; C (failures triggered in a throwaway clone): about half name the fix. Missing: gotcha past review age, docs not linked from <code>docs/README.md</code>, skill-description OVER BUDGET, broken <code>AGENTS.md</code> symlink, missing <code>eol=lf</code> rule, malformed ledger heading. Also: a dead <code>[x](docs/nope.md)</code> link raised no DRIFT.</p>
+    <p><span class="k">Impact</span> &mdash; An agent fixing a red check guesses the remedy, which is where symptom patches come from.</p>
+    <p><span class="k">Fix</span> &mdash; Append the remedy to each of the six messages (table in the findings); check whether the dead-path scan should cover Markdown links.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-22 &mdash; each of the six messages now ends with its remedy: re-confirm, update or retire the gotcha; add a row to <code>docs/README.md</code>; shorten the description or raise the budget with a reason; run <code>scripts/setup.sh</code>; the exact <code>.gitattributes</code> line; the expected ledger heading. <code>check-drift.sh</code> also reports a relative Markdown link whose target does not exist (code spans, fenced blocks, URLs, anchors and placeholders skipped; a warning in ADRs). Cases in the four check suites, each seen to fail on the old checks.</p>
+  </div>
+
   <h2>Decisions</h2>
 
   <div class="find dec resolved">

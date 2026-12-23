@@ -75,8 +75,8 @@
 <main class="wrap">
 
   <div class="scorecards">
-    <div class="sc"><div class="num">19</div><div class="lab">Open</div></div>
-    <div class="sc green"><div class="num">199</div><div class="lab">Resolved</div></div>
+    <div class="sc"><div class="num">18</div><div class="lab">Open</div></div>
+    <div class="sc green"><div class="num">200</div><div class="lab">Resolved</div></div>
     <div class="sc blue"><div class="num">5</div><div class="lab">Decided</div></div>
     <div class="sc"><div class="num">0</div><div class="lab">Won't fix</div></div>
     <div class="sc green"><div class="num">6</div><div class="lab">Strengths</div></div>
@@ -276,14 +276,6 @@
     <p><span class="k">Evidence</span> &mdash; 2026-12-14, moving a Rancher Desktop login into the Keychain on a downstream machine: Rancher Desktop wrote a fresh plain login back three times in one session (first start, a restart, a Kubernetes version change), and each needed a hand re-run; a throwaway wait loop did the last one. The script tells the caller to make a backup but does not make one, and a plain <code>cp</code> leaves the plain login readable by others or lands it in the workspace.</p>
     <p><span class="k">Impact</span> &mdash; Between a rebuild and the next re-run, the kubeconfig holds a plain login again unless someone remembers to run the script; a careless backup is a second plain copy.</p>
     <p><span class="k">Fix</span> &mdash; Add <code>--backup</code> (a 0600 copy next to the kubeconfig, path printed, refuses a path under the workspace). Then decide whether a re-convert mode is worth it (e.g. <code>--watch</code> that re-converts when the file changes, or a hook) versus the warning <code>check-service-access.sh</code> already gives. The docs half shipped with this card: <code>docs/service-access.md</code> &rarr; &ldquo;Cluster logins&rdquo; now names local cluster tools, gives the safe backup command, and says to prove the change with <code>kubectl get nodes</code>.</p>
-  </div>
-
-  <div class="find low" id="L152">
-    <h3><span class="id">L152</span> Some check failure messages say what broke but not the fix
-      <span class="sev low">Low</span><span class="status open">Open</span><span class="area">scripts/check-*.sh, scripts/check-ledger.py</span></h3>
-    <p><span class="k">Evidence</span> &mdash; 2026-12-18, <code>work/trust-pyramid-review/findings.md</code> &rarr; C (failures triggered in a throwaway clone): about half name the fix. Missing: gotcha past review age, docs not linked from <code>docs/README.md</code>, skill-description OVER BUDGET, broken <code>AGENTS.md</code> symlink, missing <code>eol=lf</code> rule, malformed ledger heading. Also: a dead <code>[x](docs/nope.md)</code> link raised no DRIFT.</p>
-    <p><span class="k">Impact</span> &mdash; An agent fixing a red check guesses the remedy, which is where symptom patches come from.</p>
-    <p><span class="k">Fix</span> &mdash; Append the remedy to each of the six messages (table in the findings); check whether the dead-path scan should cover Markdown links.</p>
   </div>
 
   <div class="find low" id="L153">
@@ -521,6 +513,7 @@
       <tr><td>2026-12-19</td><td>Added and resolved <strong>L155</strong>: the session-loop environment variables <code>TF_SESSION_*</code> (initials of the downstream workspace they came from) are now <code>WORKSPACE_SESSION_*</code>, with no fallback; restart any supervisor after pulling. Scorecard now 21/194/5/0/6.</td></tr>
       <tr><td>2026-12-22</td><td>Resolved <strong>M58</strong> (mechanical gotchas to checks): <code>check-shell-idioms.py</code>, <code>check-backlog-counts.sh</code>, five suites unset <code>WORKSPACE_ROOT</code>. The new count check found Resolved 3 too low since 2026-12-06, so it moves by 4. Scorecard now 20/198/5/0/6.</td></tr>
       <tr><td>2026-12-22</td><td>Resolved <strong>M59</strong> (secret-read guard): <code>secret-read-guard.sh</code> in every runtime&rsquo;s hooks, a warn-only <code>commit-msg</code> hook, <code>CONTEXT.md</code> trimmed. Scorecard now 19/199/5/0/6.</td></tr>
+      <tr><td>2026-12-22</td><td>Resolved <strong>L152</strong>: six check failures now name the fix, and <code>check-drift.sh</code> reports dead relative Markdown links. Scorecard now 18/200/5/0/6.</td></tr>
     </tbody>
   </table>
 
