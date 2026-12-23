@@ -2866,6 +2866,15 @@
     <p><span class="fix">Fixed:</span> 2026-12-22 &mdash; each of the six messages now ends with its remedy: re-confirm, update or retire the gotcha; add a row to <code>docs/README.md</code>; shorten the description or raise the budget with a reason; run <code>scripts/setup.sh</code>; the exact <code>.gitattributes</code> line; the expected ledger heading. <code>check-drift.sh</code> also reports a relative Markdown link whose target does not exist (code spans, fenced blocks, URLs, anchors and placeholders skipped; a warning in ADRs). Cases in the four check suites, each seen to fail on the old checks.</p>
   </div>
 
+  <div class="find low resolved" id="L153">
+    <h3><span class="id">L153</span> No PR template asks for verification evidence
+      <span class="sev low">Low</span><span class="status resolved">Resolved</span><span class="area">.github/</span></h3>
+    <p><span class="k">Evidence</span> &mdash; 2026-12-18, <code>work/trust-pyramid-review/findings.md</code> &rarr; D: <code>.github/</code> has no <code>pull_request_template.md</code>; the evidence shape exists in <code>docs/work-directory-conventions.md</code> &rarr; &ldquo;Verification evidence&rdquo;.</p>
+    <p><span class="k">Impact</span> &mdash; Reviewers read claims (&ldquo;tests pass&rdquo;) instead of evidence; downstream repos inherit no pattern.</p>
+    <p><span class="k">Fix</span> &mdash; Add the drafted template (What and why / Verification evidence: command &rarr; observed result / Not verified / Decision) and point to it from <code>docs/workspace-structure.md</code>.</p>
+    <p><span class="fix">Fixed:</span> 2026-12-22 &mdash; <code>.github/pull_request_template.md</code> asks for What and why, Verification evidence (command &rarr; observed result), Not verified, and Decision. <code>docs/workspace-structure.md</code> lists it; <code>docs/work-directory-conventions.md</code> &rarr; &ldquo;Verification evidence&rdquo; points to it and tells an agent that writes the body itself to use its headings.</p>
+  </div>
+
   <h2>Decisions</h2>
 
   <div class="find dec resolved">

@@ -131,6 +131,7 @@ work item.
 │
 ├── .claude/                    # Claude Code project config (commands/, agents/, settings.json checked in; settings.local.json gitignored)
 ├── .github/workflows/checks.yml  # CI: scripts/run-checks.sh on push and PR (checked in; delete to opt out)
+├── .github/pull_request_template.md  # PR body: what and why, verification evidence, not verified, decision
 ├── .vscode/                    # VS Code settings and MCP config
 │   ├── settings.json           #   Shared IDE settings (checked in)
 │   ├── mcp.json.example        #   MCP server config template (checked in)

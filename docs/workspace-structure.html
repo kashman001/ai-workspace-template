@@ -6,7 +6,7 @@
 <title>Dev-AI Workspace Structure — ai-workspace-template guide</title>
 <link rel="stylesheet" href="kit/kit.css">
 <script src="kit/kit.js" defer></script>
-<!-- source-md-sha1: 716aa616099a2f75d159c7639b3d3f0c69210bcd -->
+<!-- source-md-sha1: 58a8cd359e6c40a31ef0b840067552c8511e609d -->
 </head>
 <body class="doc">
 <main>
@@ -176,6 +176,7 @@ then, treat the workspace as single-user per work item.</p>
 │
 ├── .claude/                    # Claude Code project config (commands/, agents/, settings.json checked in; settings.local.json gitignored)
 ├── .github/workflows/checks.yml  # CI: scripts/run-checks.sh on push and PR (checked in; delete to opt out)
+├── .github/pull_request_template.md  # PR body: what and why, verification evidence, not verified, decision
 ├── .vscode/                    # VS Code settings and MCP config
 │   ├── settings.json           #   Shared IDE settings (checked in)
 │   ├── mcp.json.example        #   MCP server config template (checked in)
