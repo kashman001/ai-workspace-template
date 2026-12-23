@@ -6,6 +6,8 @@
 #          reads and writes the real directory. Self-contained: throwaway git
 #          repo + worktree in mktemp -d.
 set -u
+unset WORKSPACE_ROOT WORKSPACE_SESSION_LOOP WORKSPACE_SESSION_LOOP_PROJECT WORKSPACE_SESSION_PROJECT \
+      WORKSPACE_SESSION_SEQ WORKSPACE_SESSION_KILL_AFTER   # else the sandbox hooks write to the inherited root
 SRC_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 TMP="$(mktemp -d)"; TMP="$(cd "$TMP" && pwd -P)"; trap 'rm -rf "$TMP"' EXIT
 MAIN="$TMP/main"; WT="$TMP/wt"

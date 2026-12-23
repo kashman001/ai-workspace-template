@@ -366,6 +366,44 @@ cmp -s "$REC" "$TMP/before" && ok "R5c: record untouched" || bad "R5c: a refused
 run --max-sessions 3 --relaunch-override
 assert_eq "R5d: --relaunch-override starts it" "$(verdicts)" "quit_plain seq=8"
 
+echo "R5r: checks_red — a chain does not start on a tree whose fast checks fail"
+# A stub run-checks.sh: records its arguments and the session variables it sees,
+# then does what $TMP/checks-do says. reset removes it (untracked in $MAIN).
+checks_stub() {   # $1 = shell run by the stub before it returns
+  printf '%s\n' "$1" > "$TMP/checks-do"; rm -f "$TMP/checks-args" "$TMP/checks-env"
+  cat > "$MAIN/scripts/run-checks.sh" <<EOF
+#!/usr/bin/env bash
+echo "\$*" > "$TMP/checks-args"; env | grep '^WORKSPACE_' > "$TMP/checks-env"
+. "$TMP/checks-do"
+EOF
+}
+RED='echo "PASS  test-a.sh  (0s)"; echo "FAIL  test-b.sh  (rc=1, 0s)"; echo "FAIL  check-c.py  (rc=1, 0s)"; exit 1'
+reset; checks_stub "$RED"; cp "$REC" "$TMP/before"
+WORKSPACE_SESSION_SEQ=3 WORKSPACE_ROOT=/nonexistent run --max-sessions 3
+assert_eq "R5r-a: exit 4"               "$RC" "4"
+assert_eq "R5r-b: reason checks_red"    "$(refused)" "checks_red"
+assert_contains "R5r-c: names the failing checks" "$OUT" "failed=test-b.sh,check-c.py"
+assert_contains "R5r-d: names the override" "$OUT" "--checks-override"
+cmp -s "$REC" "$TMP/before" && ok "R5r-e: record untouched" || bad "R5r-e: a refused start wrote the record"
+assert_eq "R5r-f: the fast checks, whatever tier the unpushed changes give" "$(cat "$TMP/checks-args" 2>/dev/null)" "--fast --all"
+assert_eq "R5r-g: the checks do not see the caller's session" "$(cat "$TMP/checks-env" 2>/dev/null)" ""
+run --max-sessions 3 --checks-override
+assert_eq "R5r-h: --checks-override starts it" "$(verdicts)" "quit_plain seq=8"
+reset; checks_stub 'exit 0'; run --max-sessions 3
+assert_eq "R5r-i: green checks start it" "$(verdicts)" "quit_plain seq=8"
+assert_eq "R5r-j: and they were run" "$(cat "$TMP/checks-args" 2>/dev/null)" "--fast --all"
+reset; checks_stub "$RED"; echo 'ROLLOVER_RELAUNCH=off' > "$W/context-budget.env"; run --max-sessions 3
+assert_eq "R5r-k: the cheap gates refuse first" "$(refused)" "relaunch_off"
+[ ! -e "$TMP/checks-args" ] && ok "R5r-l: and the checks are not run" || bad "R5r-l: the checks ran before a cheap refusal"
+# The checks take long enough for a second supervisor to start meanwhile.
+reset; sleep 60 & other=$!
+checks_stub "jq --argjson p $other --arg s \"\$(ps -o lstart= -p $other | sed 's/^ *//;s/ *\$//')\" '.chain = {supervisor: {pid: \$p, pid_start: \$s}, used: 0, cap: 10, closed: null}' '$REC' > '$REC.new' && mv '$REC.new' '$REC'; exit 0"
+run --max-sessions 3
+assert_eq "R5r-m: a supervisor that started during the checks refuses this one" "$(refused)" "supervisor_live"
+kill "$other" 2>/dev/null; wait "$other" 2>/dev/null
+reset; run --max-sessions 3
+assert_contains "R5r-n: a workspace without run-checks.sh starts, and says so" "$OUT" "starting without a check of the tree"
+
 echo "R6: an already-spent stage — the staged number has a registered owner — is refused"
 reset; jq '.session = {seq: 8, runtime: "claude", session_id: "sid-8", artifact: "/nonexistent", registered_at: "2026-09-18T00:00:00Z", launcher_hash: "x", user: "t", ended: {at: "2026-09-18T01:00:00Z"}}' \
   "$REC" > "$REC.new" && mv "$REC.new" "$REC"

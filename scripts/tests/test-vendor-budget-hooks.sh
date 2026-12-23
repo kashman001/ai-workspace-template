@@ -5,6 +5,8 @@
 #          their shared lib (TADR-0003/0004 item #3). Self-contained: throwaway
 #          workspace in mktemp -d, stub context-budget.sh driven by FAKE_* env.
 set -u
+unset WORKSPACE_ROOT WORKSPACE_SESSION_LOOP WORKSPACE_SESSION_LOOP_PROJECT WORKSPACE_SESSION_PROJECT \
+      WORKSPACE_SESSION_SEQ WORKSPACE_SESSION_KILL_AFTER   # else the sandbox hooks write to the inherited root
 SRC_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/scripts/hooks" "$TMP/.context-budget"

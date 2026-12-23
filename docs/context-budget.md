@@ -502,14 +502,18 @@ terminal, never talks to a model:
 ```sh
 scripts/session-loop.sh <project> [--runtime <rt>] [--plan <slug>] \
   [--max-sessions <N>] [--min-lifetime <secs>] [--stall-limit <N>] \
-  [--reset-cap] [--reopen] [--reopen-only] [--relaunch-override]
+  [--reset-cap] [--reopen] [--reopen-only] [--relaunch-override] \
+  [--checks-override]
 ```
 
 **Start.** It reads the record once and refuses (exit 4, `session-loop: refused
 reason=<code>`) on `record_unreadable`, `schema_mismatch`, `relaunch_off` (the
 item commits `ROLLOVER_RELAUNCH=off`; `--relaunch-override`), `chain_closed`
 (`--reopen` nulls the close and proceeds), `supervisor_live` (another
-supervisor's pid is alive with the recorded start time). `--reset-cap` resets
+supervisor's pid is alive with the recorded start time), and last on
+`checks_red`: it runs `scripts/run-checks.sh --fast --all` and does not start a
+chain on a tree where a check fails (`--checks-override` skips the run, for a
+chain whose job is to fix the tree). `--reset-cap` resets
 `chain.used` and exits 0 without starting; `--reopen-only` nulls
 `chain.closed` and exits 0 without starting (no `relaunch_off` gate), so a
 closed item can roll over unsupervised (`--clear`, a fresh process); a chain
@@ -765,6 +769,7 @@ what a one-line message cannot carry.
 | `refused reason=no_supervisor` at `--emit` | this session was started by a supervisor (`WORKSPACE_SESSION_LOOP=1`) but none is live — also the shape a sub-agent's shell sees, since it inherits the chain's env | start one (`scripts/session-loop.sh <p>`), roll over attached, or unset the four `WORKSPACE_SESSION_*` variables for a hand run |
 | the supervisor refuses `chain_closed` | a session ended this chain on purpose | `--reopen`; `--reopen-only` to reopen without starting a supervisor |
 | the supervisor refuses `relaunch_off` | this work item says it must not be run unattended | `--relaunch-override` |
+| the supervisor refuses `checks_red` | a fast check fails on the main checkout, so every session would build on a broken tree; `failed=` names the checks | fix them (`scripts/run-checks.sh --fast --all`), or `--checks-override` |
 | `broken reason=staged_invalid leg=spent` at start | the staged command was already run by hand | roll over from that session, or null `staged` by hand |
 
 **`successor: NOT STAGED` stays silent** below WARN, without a live supervisor,
@@ -804,7 +809,7 @@ pending entries — a backup signal; the launcher's inbox step is the mechanism
 | discovery without a runtime id var (every command that resolves its own session) | `ambiguous_artifact` (several live transcripts or registered sessions for this cwd; pass `--session-id` or `--transcript`) |
 | release and close | `not_owner`, `ledger_shape`, `ledger_seq_mismatch` |
 | launcher gates, in order | `chain_closed`, `runtime_path_unsupported`, `supervised_stage_only`, `no_supervisor`, `owner_live`, `not_owner`, `worktree_unsynced`, `launcher_stale`, `launcher_unchanged`, `ledger_shape`, `ledger_seq_mismatch`, `launcher_shape` (plus `schema_mismatch` and `jq_missing` first) |
-| supervisor start | `relaunch_off`, `chain_closed`, `supervisor_live`, `stage_failed` (the bootstrap launcher refused without a code), `staged_invalid` (leg spent), `plan_invalid` (legs unresolved, ambiguous) |
+| supervisor start | `relaunch_off`, `chain_closed`, `supervisor_live`, `stage_failed` (the bootstrap launcher refused without a code), `staged_invalid` (leg spent), `plan_invalid` (legs unresolved, ambiguous), `checks_red` |
 | supervisor verdicts | `staged`, `quit_plain`, `quit_stop`, `cap`, `plan_closed` |
 | supervisor broken | `rc_nonzero`, `logout`, `staged_invalid` (legs seq, staged, predecessor, by, lifetime), `no_own_measurement`, `stall`, `plan_invalid` (legs sync, check) |
 | watchdog pages | `unidentified`, `blocked`, `staged_alive`, `silent` |

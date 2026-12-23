@@ -48,7 +48,7 @@ Read it before naming a domain concept; skills that resolve a term update it.
 Per-repo context docs live under `docs/repo-context/` — see
 `docs/repo-context/README.md` for the index. Onboard a repo with
 `/onboard-repo <repo-name>` to generate its `code-structure.md`, `design.md`,
-and `api.md`. None are documented yet.
+and `api.md`.
 
 ## Workspace Structure
 
@@ -149,7 +149,7 @@ Credentials live in the OS keychain — never in tracked files or `.env`. Never 
 credentials (kubeconfigs, tokens, secret dumps) under the workspace, even in ignored `.tmp/` —
 use a temp dir outside it; commits are secret-scanned by `scripts/git-hooks/pre-commit`. An
 agent never reads a secret value into its own context (no `scripts/secret.sh get`, no
-`security … -w`): run a script that uses it and prints nothing — `docs/service-access.md` →
+`security … -w`; a hook refuses them): run a script that uses it and prints nothing — `docs/service-access.md` →
 "Secrets and agents". The
 `gh` CLI login covers every GitHub repo; the one exception (a machine with two
 GitHub identities) is `docs/service-access.md` → "GitHub — repo-scoped access".
@@ -169,12 +169,8 @@ verify-only; the runbooks are the sanctioned setup steps (per OS).
 
 ## Recommended Tooling
 
-The external agent toolchain this workflow assumes (status line, superpowers
-plugin, Matt Pocock engineering skills, Karpathy principles, graphify) is
-documented in `docs/recommended-tooling.md` — global/per-user setup plus the
-per-repo steps for Matt Pocock config and graphify graphs. The toolchain
-items are optional; the same doc also carries the "Required for everyone"
-manifest (git, gh, jq, hook wiring).
+Required tools and the optional agent toolchain: `docs/recommended-tooling.md`.
+Once `graphify-out/graph.json` exists, query it before raw grep (§5 there).
 
 ## Template Backlog
 
@@ -266,11 +262,3 @@ numbers live on disk; never estimate them. Thresholds: `context-budget.env`
 Sessions end via `session-rollover` (continue) or `checkpoint` (stop) — see
 "How a session ends: two doors" in `docs/work-directory-conventions.md`. Full
 reference: `docs/context-budget.md`.
-
-## graphify
-
-Optional knowledge-graph CLI (its MCP server is a fragment); setup, placement,
-and removal: `docs/recommended-tooling.md` §5. Once `graphify-out/graph.json` exists,
-answer codebase questions with `graphify query "<question>"` first
-(`graphify path` / `graphify explain` for relationships and concepts) before
-raw grep, and run `graphify update .` after modifying code.

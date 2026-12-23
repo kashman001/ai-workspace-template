@@ -6,6 +6,15 @@ type = "command"
 command = "scripts/hooks/context-budget-codex-hook.sh"
 timeout = 30
 
+# Refuses a shell command that prints a secret value (docs/service-access.md →
+# "Secrets and agents"). Codex documents exit 2 + stderr as a block.
+[[hooks.PreToolUse]]
+matcher = "^Bash$"
+[[hooks.PreToolUse.hooks]]
+type = "command"
+command = "scripts/hooks/secret-read-guard.sh codex"
+timeout = 10
+
 # Registry record at session start: id + transcript from the payload (hook
 # processes get no CODEX_* env). Seen firing in codex-cli 0.153.4, rollout
 # already on disk (work/runtime-session-identity/probes/codex-cli.md).

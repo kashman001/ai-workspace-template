@@ -71,6 +71,8 @@ assert_contains "D2 dead path, with its file" "$out" "skills/foo/SKILL.md: scrip
 assert_contains "D2 ADR dead path is a warning" "$out" "WARN"
 assert_contains "D2 ADR path named" "$out" "scripts/hooks/old-hook.sh"
 assert_contains "D2 stale gotcha" "$out" "2000-01-01 ## Stale gotcha"
+assert_contains "D2 stale gotcha names the remedy" "$out" "a person re-confirms it"
+assert_contains "D2 unindexed doc names the remedy" "$out" "add a row for it there"
 assert_absent "D2 fresh gotcha not reported" "$out" "Fresh gotcha"
 assert_contains "D2 CONTEXT.md over budget" "$out" "CONTEXT.md is"
 assert_contains "D2 over budget names the repair order" "$out" "move content to its proper home first, then condense"
@@ -78,6 +80,17 @@ assert_contains "D2 unindexed doc" "$out" "docs/unindexed.md"
 assert_absent "D2 indexed folder not reported" "$out" "docs/runbooks"
 assert_eq "D2 one line per finding (4 failures + 1 warning)" \
   "$(printf '%s\n' "$out" | grep -c -E '^(DRIFT|WARN) ')" "5"
+
+echo "D2L: dead relative Markdown links"
+clean "$TMP/l"
+printf '[x](nope.md) [y](zoom-model.md#z0) [u](https://example.com/a.md) [a](#here) `[c](code.md)` [n](NNNN-slug.md) [up](../scripts/run.sh)\n```\n[f](fenced.md)\n```\n' >> "$TMP/l/docs/zoom-model.md"
+printf '[old](gone-adr.md)\n' >> "$TMP/l/docs/adr/README.md"
+git -C "$TMP/l" add -A
+out="$(DRIFT_ROOT="$TMP/l" bash "$CD" 2>&1)"; rc=$?
+assert_eq "D2L exit" "$rc" "1"
+assert_contains "D2L dead link, with its file" "$out" "DRIFT docs/zoom-model.md: link to nope.md, which does not exist"
+assert_contains "D2L ADR dead link is a warning" "$out" "WARN docs/adr/README.md: link gone-adr.md"
+assert_eq "D2L nothing else (live, URL, anchor, code, placeholder, fenced)" "$(printf '%s\n' "$out" | grep -c -E '^(DRIFT|WARN) ')" "2"
 
 echo "D3: ADR warnings alone — exit 0"
 clean "$TMP/c"

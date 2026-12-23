@@ -148,6 +148,7 @@ printf '# Handoff archive — item\n\n# Session Handoff — 0 (2026-12-11): zero
 gc add -A; err="$(gc commit -qm "bad archive" 2>&1)"; rc=$?
 assert_eq "R8 archive with a title line: commit refused" "$rc" "1"
 assert_contains "R8 names the bad heading" "$err" "not a well-formed session block heading"
+assert_contains "R8 shows the expected shape" "$err" "expected '# Session Handoff — <n> (<YYYY-MM-DD>): <summary>'"
 printf '# Session Handoff — 0 (2026-12-11): zero\n\nz\n' > "$L/handoff-archive.md"
 gc add -A; gc commit -qm "fixed archive" >/dev/null 2>&1; assert_eq "R8 fixed archive: commit goes through" "$?" "0"
 

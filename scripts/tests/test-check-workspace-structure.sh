@@ -47,7 +47,7 @@ assert_contains "W2 reason" "$out" "missing dir references"
 echo "W3: broken entrypoint symlink — exit 1"
 fixture "$TMP/w"; rm "$TMP/w/AGENTS.md"; ln -s NOPE.md "$TMP/w/AGENTS.md"; out="$(run "$TMP/w")"; rc=$?
 assert_eq "W3 exit 1" "$rc" "1"
-assert_contains "W3 reason" "$out" "broken/missing symlink AGENTS.md"
+assert_contains "W3 reason" "$out" "broken/missing symlink AGENTS.md — run scripts/setup.sh"
 
 echo "W4: script not executable — exit 1"
 fixture "$TMP/w"; printf '#!/bin/sh\n' > "$TMP/w/scripts/x.sh"; chmod -x "$TMP/w/scripts/x.sh"
@@ -102,7 +102,7 @@ printf '# not a script\n' > "$TMP/w/notes.txt"
 git -C "$TMP/w" add -A
 out="$(run "$TMP/w")"; rc=$?
 assert_eq "W7a exit 1" "$rc" "1"
-assert_contains "W7b names the script" "$out" "scripts/git-hooks-pre-commit"
+assert_contains "W7b names the script and the line to add" "$out" "add the line: scripts/git-hooks-pre-commit text eol=lf"
 cp "$SRC_ROOT/.gitattributes" "$TMP/w/.gitattributes"
 printf 'scripts/git-hooks-pre-commit text eol=lf\n' >> "$TMP/w/.gitattributes"
 out="$(run "$TMP/w")"; rc=$?

@@ -288,7 +288,13 @@ document) can ask for it.
   it internally, uses it, and prints nothing but names, exit codes and
   lengths — as a kubeconfig `exec` credential entry or a git credential
   helper does. Auto-approve that script, never the raw read.
-- **Enforced by:** `secret.sh` is in `copilot_no_rule`
+- **Enforced by:** `scripts/hooks/secret-read-guard.sh`, a pre-tool-use hook
+  wired in every runtime's config, refuses the commands above (and
+  `security dump-keychain -d`). It stops a slip, not a determined bypass: a
+  script written to print a value still can. Codex and Copilot run it only
+  once the hooks or the folder are trusted. Refusals were tested against each
+  runtime's documented contract, not in a live session; OpenCode does not
+  document its block-by-throwing. Also, `secret.sh` is in `copilot_no_rule`
   (`scripts/lib/copilot-rules.sh`), so no workspace auto-approve mechanism
   runs it unprompted. Do not add a standing allow rule for the raw OS read
   commands in any runtime's settings either.

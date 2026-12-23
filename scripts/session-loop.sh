@@ -13,6 +13,7 @@
 # Usage:   session-loop.sh <project> [--runtime <rt>] [--plan <slug>]
 #            [--max-sessions <N>] [--min-lifetime <secs>] [--stall-limit <N>]
 #            [--reset-cap] [--reopen] [--reopen-only] [--relaunch-override]
+#            [--checks-override]
 #          --reopen-only: clear a closed chain and exit without starting the
 #          supervisor (to hand-start an unsupervised rollover, e.g. --clear).
 # Exit:    0 chain ended (verdict quit_stop / quit_plain / cap / plan_closed, or
@@ -26,7 +27,7 @@
 #          Codes (evaluation/stage3-design-v2.md, gate table): start refusals
 #          record_unreadable, schema_mismatch, chain_closed, supervisor_live,
 #          relaunch_off, staged_invalid leg=spent, plan_invalid
-#          leg=<unresolved|ambiguous>, and the launcher's own code when the
+#          leg=<unresolved|ambiguous>, checks_red, and the launcher's own code when the
 #          bootstrap stage is refused; verdicts staged, quit_stop, quit_plain,
 #          cap, plan_closed; broken rc_nonzero, logout, staged_invalid
 #          leg=<seq|staged|predecessor|by|lifetime>, no_own_measurement,
@@ -65,7 +66,7 @@ EXPLICIT_TOTAL="${CONTEXT_DUMB_ZONE_TOKENS:-}"; EXPLICIT_WARN="${CONTEXT_DUMB_ZO
 [ -f "$ROOT/context-budget.env" ] && . "$ROOT/context-budget.env"
 
 PROJECT=""; RUNTIME=""; PLAN_OPT=""; MAX_SESSIONS=""; MIN_LIFETIME=""; STALL_LIMIT=""
-RESET_CAP=0; REOPEN=0; REOPEN_ONLY=0; RELAUNCH_OVERRIDE=0
+RESET_CAP=0; REOPEN=0; REOPEN_ONLY=0; RELAUNCH_OVERRIDE=0; CHECKS_OVERRIDE=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --runtime) RUNTIME="$2"; shift 2 ;;
@@ -74,6 +75,7 @@ while [ $# -gt 0 ]; do
     --reopen) REOPEN=1; shift ;;
     --reopen-only) REOPEN_ONLY=1; shift ;;
     --relaunch-override) RELAUNCH_OVERRIDE=1; shift ;;
+    --checks-override) CHECKS_OVERRIDE=1; shift ;;
     --max-sessions) MAX_SESSIONS="$2"; shift 2 ;;
     --min-lifetime) MIN_LIFETIME="$2"; shift 2 ;;
     --stall-limit) STALL_LIMIT="$2"; shift 2 ;;
@@ -81,7 +83,7 @@ while [ $# -gt 0 ]; do
     *) [ -z "$PROJECT" ] && PROJECT="$1" || { echo "unexpected argument: $1" >&2; exit 3; }; shift ;;
   esac
 done
-[ -n "$PROJECT" ] || { echo "usage: session-loop.sh <project> [--runtime <rt>] [--plan <slug>] [--max-sessions <N>] [--min-lifetime <secs>] [--stall-limit <N>] [--reset-cap] [--reopen] [--reopen-only] [--relaunch-override]" >&2; exit 3; }
+[ -n "$PROJECT" ] || { echo "usage: session-loop.sh <project> [--runtime <rt>] [--plan <slug>] [--max-sessions <N>] [--min-lifetime <secs>] [--stall-limit <N>] [--reset-cap] [--reopen] [--reopen-only] [--relaunch-override] [--checks-override]" >&2; exit 3; }
 command -v jq >/dev/null 2>&1 || { echo "session-loop: refused reason=jq_missing — jq is required" >&2; exit 4; }
 
 S="$ROOT/work/$PROJECT"
@@ -220,6 +222,23 @@ if [ -n "$PLAN" ]; then
   say "plan $PLAN is bound to this chain"
 fi
 git -C "$ROOT" rev-parse --git-dir >/dev/null 2>&1 || { echo "error: $ROOT is not a git repository" >&2; exit 3; }
+# A chain that starts on a red tree builds every session on it. Last of the
+# gates, because it takes over a minute. --all: the default tier runs almost nothing
+# when only handoff files are unpushed, the usual state here. The checks must
+# not see the caller's session variables.
+if [ "$CHECKS_OVERRIDE" -eq 1 ]; then
+  say "starting without a check of the tree — --checks-override was passed"
+elif [ ! -f "$ROOT/scripts/run-checks.sh" ]; then
+  say "starting without a check of the tree — scripts/run-checks.sh is not there"
+else
+  say "checking the tree before the first session: scripts/run-checks.sh --fast --all (--checks-override skips it)"
+  checks_out="$(for v in $(env | sed -n 's/^\(WORKSPACE_[A-Z_]*\)=.*/\1/p'); do unset "$v"; done
+    bash "$ROOT/scripts/run-checks.sh" --fast --all 2>&1 </dev/null)" \
+    || refuse checks_red "failed=$(printf '%s\n' "$checks_out" | awk '$1 == "FAIL" { printf "%s%s", s, $2; s = "," }') project=$PROJECT — the fast checks fail on $ROOT (scripts/run-checks.sh --fast --all shows why); fix them, or start anyway: scripts/session-loop.sh $PROJECT --checks-override"
+  # Another supervisor may have started while the checks ran.
+  rec_load
+  supervisor_live && refuse supervisor_live "pid=$(rq '.chain.supervisor.pid') project=$PROJECT — a supervisor started for this work item while the checks ran"
+fi
 
 cd "$ROOT" || exit 3
 export WORKSPACE_SESSION_LOOP=1

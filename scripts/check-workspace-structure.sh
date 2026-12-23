@@ -24,7 +24,7 @@ done
 
 # Agent entrypoint + registry symlinks resolve
 for l in CLAUDE.md AGENTS.md GEMINI.md .github/copilot-instructions.md repos/README.md; do
-  if [ -L "$l" ] && [ -e "$l" ]; then ok "symlink $l → $(readlink "$l")"; else bad "broken/missing symlink $l"; fi
+  if [ -L "$l" ] && [ -e "$l" ]; then ok "symlink $l → $(readlink "$l")"; else bad "broken/missing symlink $l — run scripts/setup.sh"; fi
 done
 
 # Scripts executable
@@ -91,7 +91,7 @@ if git -C "$ROOT" rev-parse --git-dir >/dev/null 2>&1; then
   # (core.autocrlf) would otherwise give them CRLF and break them under WSL.
   crlf=0
   while IFS= read -r f; do
-    bad "$f lacks an eol=lf rule in .gitattributes"; crlf=1
+    bad "$f lacks an eol=lf rule in .gitattributes — add the line: $f text eol=lf"; crlf=1
   done < <(git ls-files -z | xargs -0 awk 'FNR == 1 { if (/^#!/) print FILENAME; nextfile }' 2>/dev/null \
            | git check-attr --stdin eol | grep -v ': eol: lf$' | sed 's/: eol: .*//')
   [ "$crlf" = 0 ] && ok "shebang scripts are eol=lf"
