@@ -261,6 +261,11 @@ Covers: S1–S4   <!-- spec items this evidence covers, when a spec exists -->
 - V1 — PASS 2026-01-15 — `<command>` → <observed result>
 ```
 
+A pull request shows the same evidence to its reviewer:
+`.github/pull_request_template.md` asks for each command and what it showed,
+and for what was not verified. `gh pr create --body` skips the template, so an
+agent writing the body itself follows those headings.
+
 **Tracked vs. untracked:** everything a *future session* must read to continue
 the work is committed (the whole table above, plus a per-item
 `context-budget.env` policy file). Live-session state is gitignored —

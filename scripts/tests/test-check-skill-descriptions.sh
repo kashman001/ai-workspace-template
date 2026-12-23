@@ -52,6 +52,8 @@ assert_eq "P2 exit 1" "$rc" "1"
 assert_contains "P2 OVER BUDGET" "$out" "OVER BUDGET"
 assert_contains "P2 names largest" "$(printf '%s\n' "$out" | grep '^OVER BUDGET')" "folded"
 
+assert_contains "P2 names the remedy" "$out" "shorten its description:"
+
 echo "P3: user-invoked skill is not listed and not counted"
 fixture "$TMP/w"; out="$(runb "$TMP/w" SKILL_DESC_MAX_BYTES=9000)"
 assert_lacks "P3 manual absent" "$out" "manual"

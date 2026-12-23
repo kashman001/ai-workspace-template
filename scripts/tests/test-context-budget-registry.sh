@@ -9,6 +9,7 @@
 #          --session-id pin, the process walk, the supervised query, S1).
 #          Self-contained: throwaway workspace + fake $HOME in mktemp -d.
 set -u
+unset WORKSPACE_ROOT   # else the sandbox hooks write to the inherited root
 SRC_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 TMP="$(mktemp -d)"; TMP="$(cd "$TMP" && pwd -P)"
 mkdir -p "$TMP/scripts/lib" "$TMP/work/testproj" "$TMP/home"

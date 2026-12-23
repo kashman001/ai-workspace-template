@@ -69,14 +69,14 @@
   <p class="lede">An adversarial pass over the template as a reusable, public starting point — plus a tracked
   backlog of the issues it surfaced. This file is the source of truth for template-improvement work; keep it current
   (see <a href="#maintaining">Maintaining this backlog</a>).</p>
-  <p class="meta">Reviewed 2026-06-24 · re-reviewed 2026-06-25 · Last updated 2026-12-18 · scope: all tracked files · repo: kashman001/ai-workspace-template (public)</p>
+  <p class="meta">Reviewed 2026-06-24 · re-reviewed 2026-06-25 · Last updated 2026-12-22 · scope: all tracked files · repo: kashman001/ai-workspace-template (public)</p>
 </div></header>
 
 <main class="wrap">
 
   <div class="scorecards">
-    <div class="sc"><div class="num">21</div><div class="lab">Open</div></div>
-    <div class="sc green"><div class="num">194</div><div class="lab">Resolved</div></div>
+    <div class="sc"><div class="num">17</div><div class="lab">Open</div></div>
+    <div class="sc green"><div class="num">201</div><div class="lab">Resolved</div></div>
     <div class="sc blue"><div class="num">5</div><div class="lab">Decided</div></div>
     <div class="sc"><div class="num">0</div><div class="lab">Won't fix</div></div>
     <div class="sc green"><div class="num">6</div><div class="lab">Strengths</div></div>
@@ -153,22 +153,6 @@
 
 
 
-
-  <div class="find med" id="M58">
-    <h3><span class="id">M58</span> Mechanical gotchas are still prose; two suites carry the <code>WORKSPACE_ROOT</code> leak one of them warns about
-      <span class="sev med">Medium</span><span class="status open">Open</span><span class="area">scripts/tests/, docs/operational-knowledge.md</span></h3>
-    <p><span class="k">Evidence</span> &mdash; 2026-12-18, <code>work/trust-pyramid-review/findings.md</code> &rarr; A: 26 of 29 gotchas lack <code>Enforced by:</code>; about 5 are mechanical. With <code>WORKSPACE_ROOT</code> inherited (as <code>plan.sh verify</code> exports it), <code>test-vendor-budget-hooks.sh</code> and <code>test-link-local-work.sh</code> go 0&rarr;1 and write hook stamps into that root; 13 suites invoke hooks, 2 unset it.</p>
-    <p><span class="k">Impact</span> &mdash; Under <code>plan.sh verify</code> those suites go red and write into the real checkout; BSD-only idioms and derived-count drift can recur unseen.</p>
-    <p><span class="k">Fix</span> &mdash; Unset <code>WORKSPACE_ROOT</code> and the <code>WORKSPACE_SESSION_*</code> chain variables in the two suites. Add checks, each with a failing fixture suite: a lint for <code>sed -i ''</code>, <code>stat -f %</code> and multi-byte <code>[&hellip;]</code> brackets in shell; a lint that any suite referencing <code>scripts/hooks</code> unsets <code>WORKSPACE_ROOT</code>; the Resolved scorecard equals the archived-card count. Add <code>Enforced by:</code> to the four already-guarded entries (main protected, local-only work items, turn-end pty, VS Code wrong-case) and to the new checks&rsquo; entries.</p>
-  </div>
-
-  <div class="find med" id="M59">
-    <h3><span class="id">M59</span> No guard stops an agent reading a secret value; <code>CONTEXT.md</code> carries checkable and stale lines
-      <span class="sev med">Medium</span><span class="status open">Open</span><span class="area">scripts/hooks/, scripts/git-hooks/, CONTEXT.md</span></h3>
-    <p><span class="k">Evidence</span> &mdash; 2026-12-18, <code>work/trust-pyramid-review/findings.md</code> &rarr; B: the rule &ldquo;never <code>scripts/secret.sh get</code>, no <code>security &hellip; -w</code>&rdquo; is prose only (0 hits in <code>scripts/hooks</code>, <code>.claude</code>, <code>.github/hooks</code>). <code>CONTEXT.md</code> is 15,202 of 16,000 bytes; it says &ldquo;None are documented yet&rdquo; against its own no-status rule, and spends a section on the optional graphify tool.</p>
-    <p><span class="k">Impact</span> &mdash; The highest-stakes rule in the always-loaded file depends on the agent remembering it; the byte budget is nearly spent on status and optional-tool text.</p>
-    <p><span class="k">Fix</span> &mdash; Add a shell-guard/PreToolUse pattern refusing those commands in every runtime&rsquo;s hooks, with a suite. Add a warn-only <code>commit-msg</code> hook for a missing <code>Decision:</code> trailer. Trim <code>CONTEXT.md</code>: drop the status line, reduce <code>## graphify</code> and the tooling paragraph to a pointer to <code>docs/recommended-tooling.md</code> &sect;5.</p>
-  </div>
 
   <!-- ========================= LOW ========================= -->
   <h2>Low</h2>
@@ -292,22 +276,6 @@
     <p><span class="k">Evidence</span> &mdash; 2026-12-14, moving a Rancher Desktop login into the Keychain on a downstream machine: Rancher Desktop wrote a fresh plain login back three times in one session (first start, a restart, a Kubernetes version change), and each needed a hand re-run; a throwaway wait loop did the last one. The script tells the caller to make a backup but does not make one, and a plain <code>cp</code> leaves the plain login readable by others or lands it in the workspace.</p>
     <p><span class="k">Impact</span> &mdash; Between a rebuild and the next re-run, the kubeconfig holds a plain login again unless someone remembers to run the script; a careless backup is a second plain copy.</p>
     <p><span class="k">Fix</span> &mdash; Add <code>--backup</code> (a 0600 copy next to the kubeconfig, path printed, refuses a path under the workspace). Then decide whether a re-convert mode is worth it (e.g. <code>--watch</code> that re-converts when the file changes, or a hook) versus the warning <code>check-service-access.sh</code> already gives. The docs half shipped with this card: <code>docs/service-access.md</code> &rarr; &ldquo;Cluster logins&rdquo; now names local cluster tools, gives the safe backup command, and says to prove the change with <code>kubectl get nodes</code>.</p>
-  </div>
-
-  <div class="find low" id="L152">
-    <h3><span class="id">L152</span> Some check failure messages say what broke but not the fix
-      <span class="sev low">Low</span><span class="status open">Open</span><span class="area">scripts/check-*.sh, scripts/check-ledger.py</span></h3>
-    <p><span class="k">Evidence</span> &mdash; 2026-12-18, <code>work/trust-pyramid-review/findings.md</code> &rarr; C (failures triggered in a throwaway clone): about half name the fix. Missing: gotcha past review age, docs not linked from <code>docs/README.md</code>, skill-description OVER BUDGET, broken <code>AGENTS.md</code> symlink, missing <code>eol=lf</code> rule, malformed ledger heading. Also: a dead <code>[x](docs/nope.md)</code> link raised no DRIFT.</p>
-    <p><span class="k">Impact</span> &mdash; An agent fixing a red check guesses the remedy, which is where symptom patches come from.</p>
-    <p><span class="k">Fix</span> &mdash; Append the remedy to each of the six messages (table in the findings); check whether the dead-path scan should cover Markdown links.</p>
-  </div>
-
-  <div class="find low" id="L153">
-    <h3><span class="id">L153</span> No PR template asks for verification evidence
-      <span class="sev low">Low</span><span class="status open">Open</span><span class="area">.github/</span></h3>
-    <p><span class="k">Evidence</span> &mdash; 2026-12-18, <code>work/trust-pyramid-review/findings.md</code> &rarr; D: <code>.github/</code> has no <code>pull_request_template.md</code>; the evidence shape exists in <code>docs/work-directory-conventions.md</code> &rarr; &ldquo;Verification evidence&rdquo;.</p>
-    <p><span class="k">Impact</span> &mdash; Reviewers read claims (&ldquo;tests pass&rdquo;) instead of evidence; downstream repos inherit no pattern.</p>
-    <p><span class="k">Fix</span> &mdash; Add the drafted template (What and why / Verification evidence: command &rarr; observed result / Not verified / Decision) and point to it from <code>docs/workspace-structure.md</code>.</p>
   </div>
 
   <div class="find low" id="L154">
@@ -535,6 +503,10 @@
       <tr><td>2026-12-15</td><td>Added and resolved <strong>L151</strong>: a third check tier, <code>docs</code> (Markdown outside code), and one tag-based tier&rarr;checks rule (<code># run-checks: tier=light|docs</code>, <code>run-checks.sh --tier</code>) shared by CI and local runs; <code>ci-change-scope.sh --explain</code> says why. Scorecard 192 &rarr; 193 resolved.</td></tr>
       <tr><td>2026-12-18</td><td>Added <strong>M58, M59, L152, L153, L154</strong> from <code>work/trust-pyramid-review</code> (a conference talk on trusting agents through checks before rules): mechanical gotchas to checks and two leaking suites, a secret-read guard and <code>CONTEXT.md</code> trims, fix-naming check messages, a PR evidence template, a checks gate before unattended chains. Scorecard now 21/193/5/0/6.</td></tr>
       <tr><td>2026-12-19</td><td>Added and resolved <strong>L155</strong>: the session-loop environment variables <code>TF_SESSION_*</code> (initials of the downstream workspace they came from) are now <code>WORKSPACE_SESSION_*</code>, with no fallback; restart any supervisor after pulling. Scorecard now 21/194/5/0/6.</td></tr>
+      <tr><td>2026-12-22</td><td>Resolved <strong>M58</strong> (mechanical gotchas to checks): <code>check-shell-idioms.py</code>, <code>check-backlog-counts.sh</code>, five suites unset <code>WORKSPACE_ROOT</code>. The new count check found Resolved 3 too low since 2026-12-06, so it moves by 4. Scorecard now 20/198/5/0/6.</td></tr>
+      <tr><td>2026-12-22</td><td>Resolved <strong>M59</strong> (secret-read guard): <code>secret-read-guard.sh</code> in every runtime&rsquo;s hooks, a warn-only <code>commit-msg</code> hook, <code>CONTEXT.md</code> trimmed. Scorecard now 19/199/5/0/6.</td></tr>
+      <tr><td>2026-12-22</td><td>Resolved <strong>L152</strong>: six check failures now name the fix, and <code>check-drift.sh</code> reports dead relative Markdown links. Scorecard now 18/200/5/0/6.</td></tr>
+      <tr><td>2026-12-22</td><td>Resolved <strong>L153</strong>: a pull request template that asks for verification evidence. Scorecard now 17/201/5/0/6.</td></tr>
     </tbody>
   </table>
 

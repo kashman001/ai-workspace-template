@@ -5,6 +5,7 @@
 #          workspace script. Self-contained: throwaway workspace in mktemp -d;
 #          asserts the hook's stdout (allow JSON or nothing) and exit 0 always.
 set -u
+unset WORKSPACE_ROOT   # else the sandbox hooks write to the inherited root
 SRC_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$TMP/scripts/hooks" "$TMP/scripts/lib"
