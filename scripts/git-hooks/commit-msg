@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# File: scripts/git-hooks/commit-msg
+# Purpose: Warns, never refuses, when a commit message has no `Decision:` line
+#          (Tier 1, skills/decision-log/SKILL.md). Whether a commit is trivial
+#          is judgement, so the commit always lands. Quiet for merges, reverts,
+#          fixup!/squash!/amend! commits and `work(<item>):` bookkeeping.
+#          Enabled with pre-commit by scripts/setup.sh (core.hooksPath).
+[ -f "${1:-}" ] || exit 0
+msg="$(sed -e '/^# -* >8 -*$/,$d' -e '/^#/d' "$1")"
+case "$msg" in
+  "Merge "*|"Revert "*|"fixup! "*|"squash! "*|"amend! "*|"work("*) exit 0 ;;
+esac
+printf '%s\n' "$msg" | grep -Eq '^Decision:[[:space:]]*[^[:space:]]' && exit 0
+echo 'commit-msg: no Decision: line. If this commit made a choice, add "Decision: <why>" (git commit --amend); a trivial commit needs none.' >&2
+exit 0

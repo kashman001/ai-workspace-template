@@ -113,8 +113,8 @@ grep -rIn --exclude-dir=.git --exclude='*.html' -e '<[a-z-]\+>' -e 'TODO' -e 'Fi
 ## 4. Decide on the optional bits
 
 - **graphify** — wired by default (`.gemini/settings.json`,
-  `.opencode/plugins/graphify.js`, the `CONTEXT.md` graphify section). If you
-  don't use it, delete those and the `.opencode/opencode.json` plugin entry.
+  `.opencode/plugins/graphify.js`, the graphify line in `CONTEXT.md` → "Recommended
+  Tooling"). If you don't use it, delete those and the `.opencode/opencode.json` plugin entry.
 - **Skills** — `skills/` ships with reusable workflows (authoritative list:
   `CONTEXT.md` → "Workspace Skills"), among them **checkpoint**
   (session-boundary wrap-up), **onboard-repo** (bring a repo into the workspace),
@@ -140,7 +140,9 @@ grep -rIn --exclude-dir=.git --exclude='*.html' -e '<[a-z-]\+>' -e 'TODO' -e 'Fi
     makes it refuse a commit when a fast check fails; undo with
     `git config --unset workspace.precommitChecks`; skip once with
     `git commit --no-verify`. If you already use another hooks directory,
-    call `scripts/git-hooks/pre-commit` from your own hook instead.
+    call `scripts/git-hooks/pre-commit` from your own hook instead. The
+    `commit-msg` hook beside it only warns, when a message has no `Decision:`
+    line.
   - *CI (on by default on GitHub):* `.github/workflows/checks.yml` runs the
     full set on every push and pull request, and weekly so the drift sweep
     (`scripts/check-drift.sh`) catches aging with no commit. Not on GitHub, or don't want

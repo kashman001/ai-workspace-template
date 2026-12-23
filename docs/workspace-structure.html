@@ -6,7 +6,7 @@
 <title>Dev-AI Workspace Structure — ai-workspace-template guide</title>
 <link rel="stylesheet" href="kit/kit.css">
 <script src="kit/kit.js" defer></script>
-<!-- source-md-sha1: a079a5e1a93739ff93e0f92526c6e129ac07328b -->
+<!-- source-md-sha1: a7132bcaa9399735c50163bfe3968b174baee265 -->
 </head>
 <body class="doc">
 <main>
@@ -747,6 +747,7 @@ their network access. Note in the registry which is canonical.</li>
 ├── ci-change-scope.sh             # Changed paths → check tier: `light` (bookkeeping), `docs` (Markdown outside code), `full`; --explain says why
 ├── linux-suites.sh                # Run the suites on Linux in Docker (by hand; slow) — the cross-platform gate
 ├── git-hooks/pre-commit           # Pre-commit hook: gitleaks; opt-in run-checks.sh --fast
+├── git-hooks/commit-msg           # Warns when a commit message has no Decision: line
 ├── onboard-repo.sh                # Mechanical half of repo onboarding
 ├── build-guide-html.sh            # Regenerate docs/workspace-structure.html
 ├── context-budget.sh              # Measure agent-session context usage vs threshold
@@ -768,6 +769,7 @@ their network access. Note in the registry which is canonical.</li>
 ├── rcode                          # `rcode [folder]`: open a folder in that VS Code (front end for remote-ide.sh open)
 ├── gh-shim/gh                     # Optional gh account-routing PATH shim (several gh logins; routes file outside git)
 ├── hooks/                         # Per-runtime in-band WARN/STOP hooks
+│   ├── secret-read-guard.sh       #   refuses a shell command that prints a secret value, every runtime
 │   └── context-budget-*-hook.sh   #   claude/codex/gemini/opencode/copilot(+vscode) + shared lib
 ├── mcp/                           # Workspace-local MCP servers
 │   ├── youtube-transcript.sh      #   YouTube MCP launcher
@@ -1110,6 +1112,21 @@ total</td>
 <td>Session start, each tool call or turn, session end</td>
 </tr>
 <tr>
+<td><code>scripts/hooks/secret-read-guard.sh</code> (wired in the same
+configs, plus <code>.agents/hooks.json</code>)</td>
+<td>No shell command prints a secret value</td>
+<td>Check</td>
+<td>Script</td>
+<td>Before each shell tool call</td>
+</tr>
+<tr>
+<td><code>scripts/git-hooks/commit-msg</code></td>
+<td>A commit message records its <code>Decision:</code> (warn only)</td>
+<td>Check</td>
+<td>Script</td>
+<td>Each commit</td>
+</tr>
+<tr>
 <td><code>scripts/context-budget.sh record</code></td>
 <td>Same, at a work-unit boundary</td>
 <td>Check</td>
@@ -1280,8 +1297,8 @@ project if used; not shipped in the template)</td>
 <tr>
 <td><code>.gemini/settings.json</code></td>
 <td>Yes</td>
-<td>Shared Gemini CLI config (graphify hook + context-budget
-telemetry)</td>
+<td>Shared Gemini CLI config (graphify, context-budget and
+secret-read-guard hooks, telemetry)</td>
 </tr>
 <tr>
 <td><code>.rgignore</code></td>

@@ -420,12 +420,12 @@ exists:
 - `.gemini/settings.json` — a `BeforeTool` hook that nudges Gemini toward `graphify query`
   (the file's `telemetry` block belongs to the context-budget system, not graphify)
 - `.opencode/plugins/graphify.js` + `.opencode/opencode.json` — the OpenCode plugin
-- `CONTEXT.md` → "graphify" section — the usage rules for all agents
+- `CONTEXT.md` → "Recommended Tooling" — one line pointing every agent here
 
-(If you don't use graphify, delete: the `hooks` block in `.gemini/settings.json`
-— keep the file, its `telemetry` block feeds the context-budget system —
+(If you don't use graphify, delete: the graphify `BeforeTool` entry in `.gemini/settings.json`
+— keep the rest: its other hooks and `telemetry` block are not graphify's —
 `.opencode/plugins/graphify.js`, the plugin entry in `.opencode/opencode.json`,
-and the `CONTEXT.md` → "graphify" section.)
+and the graphify line in `CONTEXT.md` → "Recommended Tooling".)
 
 **Setup (global, once per machine):**
 
@@ -460,7 +460,9 @@ several paths/URLs at once.
 graphify update .
 ```
 
-**Use it** (these return a small scoped subgraph — prefer them over grep):
+**Use it** — once `graphify-out/graph.json` exists, answer codebase questions with
+`query` first (`path` / `explain` for relationships and concepts) before raw grep;
+these return a small scoped subgraph:
 
 ```sh
 graphify query "how does auth work?"
