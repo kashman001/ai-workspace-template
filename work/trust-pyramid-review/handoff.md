@@ -6,47 +6,62 @@ Read the TOP block only; older blocks are in handoff-archive.md. Forward
 Convention: docs/work-directory-conventions.md.
 -->
 
-# Session Handoff — 3 (2026-12-19): TF_ → WORKSPACE_SESSION_ rename shipped as PR #133
+# Session Handoff — 6 (2026-12-22): L152, L153 and L154 shipped as PRs #138, #139, #140; item closed
 
-Finished the rename in worktree `.claude/worktrees/session-prefix`. Added the
-upgrade note to `docs/context-budget.md` (no fallback; restart supervisors),
-the L155 decision note, and the L155 archive card (Resolved 193→194). Verified
-with both families unset: `run-checks.sh --all` 63 pass / 0 fail / 1 opt-in
-skip, and the docs tier 13/13 after the final edits. In a scratch clone,
-`WORKSPACE_SESSION_LOOP=1` refuses `no_supervisor`, while `TF_SESSION_LOOP=1`
-or nothing set gets past it. Correction to the s2 launcher: setting
-`LOOP_PROJECT=<item>` with no supervisor in the record is "ambiguous" by
-design and does not refuse. Squashed to 0f09834 on top of #132's commit, then
-pushed and opened #133 (stacked on #132). The user should restart this chain's
-supervisor after pulling.
+**Summary.** Finished the last three cards. L152: six check failures name the
+fix, and `check-drift.sh` reports dead relative Markdown links. L153:
+`.github/pull_request_template.md`. L154: `session-loop.sh` runs the fast checks
+as its last start gate and refuses `checks_red` (`--checks-override`). For each
+card all 70 checks ran: 69 passed, `test-secret-live.sh` skipped (opt-in).
 
-# Session Handoff — 2 (2026-12-18): audit filed (PR #132); TF_ prefix rename half done, WIP local
+**State.** Nothing is merged. The PRs are stacked, all with base `main`; merge
+in the order #136, #137, #138, #139, #140. #135 (this item's bookkeeping, branch
+`work/trust-pyramid-review-closeout`, the main checkout) is independent. The
+worktrees `.claude/worktrees/{m58,m59,l152,l153,l154}` are clean and can go after
+the merges. The scorecard on the L154 branch is 16 open, 202 resolved.
 
-Audited all six gaps and wrote `findings.md` (proposed: A adopt, B adapt,
-C adopt, D adopt, E adapt → `quality-gates-input.md`, F adapt). Corrections
-to s1: 26 gotchas lack `Enforced by:`, not 29. Most are machine or harness
-facts; about 5 are mechanical. The real bug found: `test-vendor-budget-hooks.sh`
-and `test-link-local-work.sh` fail and write into an inherited `WORKSPACE_ROOT`.
-Gave the user an interim per-idea summary mid-session. The user accepted all
-six verdicts: filed backlog M58, M59, L152, L153 and L154, and added an
-"Incoming scope" bullet to `work/quality-gates/README.md`. Nothing
-implemented. Left uncommitted for the user.
+**Decisions.** `work/trust-pyramid-review/decisions.md`: L153 (nothing enforces
+the template), L154 (`--fast --all`; a workspace without `run-checks.sh` starts).
 
-Continued on 2026-12-19:
-Shipped PR #132 (trust-pyramid cards, work item, quality-gates bullet). Found
-"TF" = Token Factory (the downstream workspace the session loop was ported
-from, commit 3ce1765). The user chose `WORKSPACE_SESSION_*`. WS_ and AGENT_SESSION_
-were rejected because they are substrings of AWS_SESSION_TOKEN and
-COPILOT_AGENT_SESSION_ID. AWT_ was rejected as repo initials, and
-SESSION_LOOP_ is already the config namespace. Renamed 32 files in a worktree
-and committed them as local WIP. Not verified, not pushed. Rolled over at WARN.
+**Not verified.** No real chain was started with the L154 gate. GitHub applies
+the template only once it is on `main`.
 
-# Session Handoff — 1 (2026-12-18): item scaffolded from a first read of the talk
+**Open questions for the user.** Unchanged: L19 and L20 are each used for two cards.
 
-A free session read the talk's auto-captions (yt-dlp), compared its seven
-ideas with the template, and found that the verification skills and
-"promote to a check" are already present. It wrote six candidate gaps A–F
-with first evidence into `source-notes.md`. The user chose a new item over
-reopening the closed `external-tools-review` or folding the review into
-`quality-gates`. Nothing audited yet. Next: the gap audit in
-`next-session.md`.
+**Next steps.** Merge the PRs, then restart any running supervisor: it keeps the
+old start gates until then.
+
+**Suggested skills:** none needed; `code-review` if you want a review before merging.
+
+Inbox: none closed
+
+# Session Handoff — 5 (2026-12-22): M59 shipped as PR #137; L152 drafted, not tested
+
+**Summary.** Built M59: `scripts/hooks/secret-read-guard.sh` wired in every
+runtime's hooks, a warn-only `scripts/git-hooks/commit-msg`, `CONTEXT.md`
+trimmed to 14,557 bytes. All 70 checks ran: 69 passed, `test-secret-live.sh`
+skipped (opt-in). PR #137 is stacked on #136; CI is green; not merged.
+
+**State.** L152 is applied but uncommitted in `.claude/worktrees/l152` (branch
+`fix/l152-check-remedies`, cut from `fix/m59-secret-read-guard`): the six
+messages, a relative-Markdown-link scan in `check-drift.sh`, and their test
+cases. Its suites have not been run, before or after the change: the command
+that should have done it failed on zsh word splitting. The backlog card, the
+docs rows and the ledger-message test are still to do. L153 and L154 not started.
+
+**Decisions.** `work/trust-pyramid-review/decisions.md` (three notes).
+
+**Not verified (M59).** The guard was tested against each runtime's documented
+contract, not in a live session; OpenCode does not document that a throwing
+plugin blocks the call. Codex will ask to trust its hooks again after the merge.
+
+**Open questions for the user.** Unchanged: L19 and L20 are each used for two cards.
+
+**Suggested skills:** `implement`, `tdd`; `session-rollover` at WARN.
+
+Inbox: none closed
+
+Learnings: the Bash tool is zsh, so `for t in $S` does not split; list the items
+or run a bash script file. `.tmp/backlog-build/` (ignored) holds helpers:
+`all.sh <logdir>` runs every check 6 at a time in about 8 minutes, `ed.py` has
+`resolve()` to move a card to the archive and update the scorecard.
