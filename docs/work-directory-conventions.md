@@ -11,8 +11,9 @@ OpenCode, …) or a human can pick it up. This doc defines the **standard files*
 each work directory should have and the **write discipline** that keeps them
 useful over long, multi-session, compaction-prone work.
 
-To scaffold a new work directory that follows these conventions, use
-`skills/create-work-item/SKILL.md`.
+To scaffold a new work directory that follows these conventions, run
+`scripts/new-work-item.sh <name> [--purpose "<one line>"]` (procedure:
+`skills/create-work-item/SKILL.md`).
 
 ## The two-file backbone: launcher + ledger
 
