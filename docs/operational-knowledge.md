@@ -11,9 +11,9 @@ Gotchas and rules that prevent silent failures. Each entry: the symptom, the
 cause, and the rule that avoids it. Add to this as you hit new ones.
 
 Every entry carries a `**Last confirmed:** YYYY-MM-DD` line under its
-heading: the date someone last checked the entry still holds. **Review age is
-6 months** — an entry older than that is listed at `checkpoint` for a person to
-re-confirm (bump the date), update, or retire. Nothing is auto-deleted. Before
+heading: the date someone last checked the entry still holds, so a reader can
+judge how fresh it is. Nothing checks the date: when you find an entry wrong,
+update it (and the date) or retire it. Before
 adding an entry, classify it per `skills/checkpoint/SKILL.md` → "Classify
 before you write" (ADD / UPDATE / SUPERSEDE / NOOP).
 An entry may also carry an `**Enforced by:** <script or test>` line under its

@@ -7,7 +7,9 @@
 #               files (work/, docs/archive/, docs/superpowers/ skipped; ADRs are
 #               history, so their hits are WARN; template-only docs an
 #               instance prunes are allow-listed in ALLOW)
-#            2. operational-knowledge gotchas past the 6-month review age
+#            2. (retired) gotcha review age — `Last confirmed` dates in
+#               docs/operational-knowledge.md are information for the reader;
+#               failing CI on the calendar blocked unrelated changes
 #            3. CONTEXT.md over its Z0 byte budget
 #            4. docs/ entries not linked from docs/README.md
 #            5. vendored skills / references/ files (any upstream) pinned to an
@@ -33,8 +35,7 @@
 #          the date (tests).
 # See: docs/workspace-structure.md → "scripts/ — Bootstrap and Utility Scripts"
 # run-checks: slow
-# (fast, but a gotcha ages past review with no commit, and only a person can
-#  re-confirm it — so it stays out of pre-commit; CI runs it, weekly too.)
+# (fast, but kept out of pre-commit; CI runs it, weekly too.)
 set -uo pipefail
 
 ROOT="${DRIFT_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
@@ -97,14 +98,6 @@ while read -r f; do
 done)
 [ -n "$paths" ] && echo "$paths"
 grep -q '^DRIFT ' <<< "$paths" && fail=1
-
-# 2. Gotchas past review age (checkpoint step 1 runs this script for it).
-if [ -f docs/operational-knowledge.md ]; then
-  cutoff=$(date -v-6m +%F 2>/dev/null || date -d '6 months ago' +%F)
-  while read -r line; do
-    [ -n "$line" ] && drift "gotcha past review age: $line"
-  done < <(awk -v c="$cutoff" '/^## /{h=$0} /^\*\*Last confirmed:\*\*/{if ($3 < c) print $3, h}' docs/operational-knowledge.md)
-fi
 
 # 3. CONTEXT.md byte budget.
 if [ -f CONTEXT.md ]; then
