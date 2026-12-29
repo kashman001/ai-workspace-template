@@ -3,7 +3,7 @@
 # Purpose: check-drift.sh contract — over a fixture workspace (DRIFT_ROOT) it
 #          reports exactly: dead backticked docs/skills/scripts paths in tracked
 #          .md files (allow-listed and placeholder paths skipped, ADR hits only
-#          warned), gotchas past review age, an oversize CONTEXT.md, and docs/
+#          warned), an oversize CONTEXT.md, and docs/
 #          entries missing from docs/README.md, and (as a warning, DRIFT_TODAY
 #          fixing the date) vendored skills or references/ files pinned over
 #          60 days ago, from any upstream, naming the oldest, and
@@ -70,14 +70,14 @@ assert_eq "D2 exit" "$rc" "1"
 assert_contains "D2 dead path, with its file" "$out" "skills/foo/SKILL.md: scripts/missing.sh"
 assert_contains "D2 ADR dead path is a warning" "$out" "WARN"
 assert_contains "D2 ADR path named" "$out" "scripts/hooks/old-hook.sh"
-assert_contains "D2 stale gotcha" "$out" "2000-01-01 ## Stale gotcha"
+assert_absent "D2 stale gotcha not reported (age rule retired)" "$out" "Stale gotcha"
 assert_absent "D2 fresh gotcha not reported" "$out" "Fresh gotcha"
 assert_contains "D2 CONTEXT.md over budget" "$out" "CONTEXT.md is"
 assert_contains "D2 over budget names the repair order" "$out" "move content to its proper home first, then condense"
 assert_contains "D2 unindexed doc" "$out" "docs/unindexed.md"
 assert_absent "D2 indexed folder not reported" "$out" "docs/runbooks"
-assert_eq "D2 one line per finding (4 failures + 1 warning)" \
-  "$(printf '%s\n' "$out" | grep -c -E '^(DRIFT|WARN) ')" "5"
+assert_eq "D2 one line per finding (3 failures + 1 warning)" \
+  "$(printf '%s\n' "$out" | grep -c -E '^(DRIFT|WARN) ')" "4"
 
 echo "D3: ADR warnings alone — exit 0"
 clean "$TMP/c"

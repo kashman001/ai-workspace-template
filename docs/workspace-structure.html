@@ -6,7 +6,7 @@
 <title>Dev-AI Workspace Structure — ai-workspace-template guide</title>
 <link rel="stylesheet" href="kit/kit.css">
 <script src="kit/kit.js" defer></script>
-<!-- source-md-sha1: 2969ac57ef1e832cd64330a2a647599a4b63e9a0 -->
+<!-- source-md-sha1: 2c033658dacbe5d1c6ab794ed1cb44009d6d0e67 -->
 </head>
 <body class="doc">
 <main>
@@ -823,16 +823,15 @@ newest-first by session number and date, and
 exist (skips <code>work/</code>, <code>docs/archive/</code>,
 <code>docs/superpowers/</code>; ADR hits are <code>WARN</code>, since
 ADRs are history; known false alarms live in the script's
-<code>ALLOW</code> list, one reason each),
-<code>docs/operational-knowledge.md</code> entries past their 6-month
-review age, <code>CONTEXT.md</code> over 16,000 bytes (~4K tokens, the
-Z0 target; when over, move content to its proper home first, then
-condense, and raise the limit only with a stated reason),
-<code>docs/</code> entries missing from <code>docs/README.md</code>,
-vendored skills pinned to an upstream commit over 60 days old
-(<code>WARN</code>), <code>.claude/commands/</code> wrappers that
-restate their skill (a list, a step sequence, an arrowed flow, or a body
-over <code>WRAPPER_MAX_LINES</code>, 4), a
+<code>ALLOW</code> list, one reason each), <code>CONTEXT.md</code> over
+16,000 bytes (~4K tokens, the Z0 target; when over, move content to its
+proper home first, then condense, and raise the limit only with a stated
+reason), <code>docs/</code> entries missing from
+<code>docs/README.md</code>, vendored skills pinned to an upstream
+commit over 60 days old (<code>WARN</code>),
+<code>.claude/commands/</code> wrappers that restate their skill (a
+list, a step sequence, an arrowed flow, or a body over
+<code>WRAPPER_MAX_LINES</code>, 4), a
 <code>WARN</code>/<code>STOP</code> threshold written as
 <code>NNNK</code> or a "session floor" figure that disagrees with its
 canonical home (<code>context-budget.env</code>;

@@ -685,8 +685,7 @@ scripts/
   `scripts/` paths in tracked `.md` files that don't exist (skips `work/`,
   `docs/archive/`, `docs/superpowers/`; ADR hits are `WARN`, since ADRs are
   history; known false alarms live in the script's `ALLOW` list, one reason
-  each), `docs/operational-knowledge.md` entries past their 6-month review
-  age, `CONTEXT.md` over 16,000 bytes (~4K tokens, the Z0 target; when
+  each), `CONTEXT.md` over 16,000 bytes (~4K tokens, the Z0 target; when
   over, move content to its proper home first, then condense, and raise the
   limit only with a stated reason),
   `docs/` entries missing from `docs/README.md`, vendored skills pinned to
