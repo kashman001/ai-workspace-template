@@ -68,12 +68,11 @@ in any order. Reference plans, specs and diffs by path; the hand-off carries poi
      before context compacts.
    - **operational knowledge** — before adding a gotcha to
      `docs/operational-knowledge.md`, classify it (see "Classify before you write"
-     below). Then run the drift sweep, which lists the entries past the doc's
-     6-month review age along with dead doc paths, an oversize `CONTEXT.md`,
-     and docs missing from `docs/README.md`. Skip it when
+     below). Then run the drift sweep, which lists dead doc paths, an
+     oversize `CONTEXT.md`, and docs missing from `docs/README.md`. Skip it when
      `scripts/ci-change-scope.sh --checkout` prints `light`: the session
      changed only work-item bookkeeping, which the sweep never reads, and
-     the weekly CI run reports aging entries anyway.
+     the weekly CI run sweeps anyway.
      ```bash
      [ "$(scripts/ci-change-scope.sh --checkout)" = light ] || scripts/check-drift.sh
      ```
