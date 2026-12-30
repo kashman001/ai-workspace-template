@@ -73,7 +73,8 @@ rollover) and an append-only **ledger** (`handoff.md` — what happened, newest
 block on top, archived to `handoff-archive.md` when it grows). The launcher/
 ledger split is the main defense against context-token accretion across
 sessions. Full roles + write discipline: `docs/work-directory-conventions.md`.
-Scaffold a new one with `skills/create-work-item/SKILL.md` (Claude Code:
+Scaffold a new one with `scripts/new-work-item.sh <name> [--purpose "<one line>"]`
+— never by hand (procedure: `skills/create-work-item/SKILL.md`; Claude Code:
 **`/create-work-item <name>`**).
 
 A helper session beside a running loop starts with `scripts/inbox.sh brief <item>`
@@ -120,7 +121,7 @@ non-engineers to drive (`docs/for-non-engineers.md`). Adding a capability:
 - **Stakes first** — `docs/stakes-to-ceremony.md` maps a change's size and risk to the skills it deserves; read it before picking a skill below.
 - **checkpoint** — session-boundary wrap-up and catch-up prompt (the stop door). `/checkpoint`
 - **session-rollover** — pruned handoff to a fresh session at budget WARN/STOP; takes precedence over checkpoint then. `/session-rollover`
-- **create-work-item** *(anyone)* — scaffold `work/<project>/` for multi-session work. `/create-work-item <name>`
+- **create-work-item** *(anyone)* — scaffold `work/<project>/` for multi-session work (`scripts/new-work-item.sh`). `/create-work-item <name>`
 - **decision-log** *(anyone)* — record the *why* per the tiers above. `/decision`
 - **design-for-testability** — advisory: how will we test this, how does it fail. `/design-for-testability`
 - **doc-review** *(anyone)* — six-lens critique of a document. `/doc-review <path>`

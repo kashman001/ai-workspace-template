@@ -23,15 +23,15 @@ agent-neutral state on disk.
 
 ## Required Reads
 
-**Always read first:**
-
-1. `docs/work-directory-conventions.md` — the file roles and write discipline.
+None before scaffolding — the script and its templates carry the format.
 
 **Read on demand:**
 
-1. `skills/session-rollover/SKILL.md` — how the launcher and ledger are
+1. `docs/work-directory-conventions.md` — the file roles and write discipline,
+   when filling the files goes beyond the template text.
+2. `skills/session-rollover/SKILL.md` — how the launcher and ledger are
    maintained (and rolled over) across sessions.
-2. `skills/decision-log/SKILL.md` — only if the project will keep a
+3. `skills/decision-log/SKILL.md` — only if the project will keep a
    `decisions.md` / ADRs.
 
 ## Procedure
@@ -48,102 +48,40 @@ agent-neutral state on disk.
    and full rules: `docs/agents/issue-tracker.md` → "Spec conventions".
    **If no spec: the README's `## Success criteria` section is required.**
 
-2. **Create the directory and the three backbone files** below. Substitute
-   `<project>`, a one-line description, the governing skill(s), and the first
-   objective. Use the canonical names `next-session.md` (launcher) and
-   `handoff.md` (ledger).
+2. **Scaffold with the script** — never hand-write the three files:
 
-3. **README.md** (project identity — durable, changes rarely):
-
-   ```markdown
-   # <Project> — <one-line what-it-is>
-
-   **Status:** Scaffolded — <first objective>
-
-   Created by: <free session | `work/<parent>`> — <why this item exists>
-
-   Governing skill(s): `<skill>` (or none).
-
-   **Start here:** `next-session.md` (catch-up launcher) → `handoff.md`
-   (session ledger, top block).
-
-   ## What this is
-
-   <2–4 sentences: goal, scope, why it exists.>
-
-   ## Success criteria
-
-   <!-- Required when the effort has no spec.md; delete if spec.md exists. -->
-
-   <How we'll know this effort is done — verifiable, not "make it work".>
-
-   ## Files
-
-   - `next-session.md` — forward launcher (what to do next). REPLACED each rollover.
-   - `handoff.md` — session ledger (what happened). APPEND newest-on-top; archive
-     to `handoff-archive.md` when it exceeds the two most recent sessions.
-   - <other project files, added as they appear.>
+   ```bash
+   scripts/new-work-item.sh <project-name> --purpose "<one line>"   # add --plan if asked
    ```
 
-4. **next-session.md** (launcher — starts nearly empty, forward-only):
-
-   ```markdown
-   # Catchup prompt — <Project> (paste into a new agent session)
-
-   We're resuming <project>. Works in any runtime (Claude Code, Codex, Gemini,
-   OpenCode) — all read `CONTEXT.md` via their entrypoint.
-
-   > **This file is the LAUNCHER (catch-up prompt).** Forward-only, and REPLACED
-   > at each rollover: it holds what to do next, still-binding constraints, and
-   > pointers — never session history. Past-tense provenance lives in
-   > `handoff.md` (the append-only ledger). Convention:
-   > docs/work-directory-conventions.md.
-
-   ## >>> START HERE <<<
-
-   <The current objective and the concrete next actions (a short numbered todo).>
-
-   ## Constraints already decided (do not re-litigate)
-
-   <One-liners + pointers, added as decisions are made.>
-
-   ## Read these first, in order
-
-   1. `work/<project>/README.md`
-   2. `work/<project>/handoff.md` (top block)
-   ```
+   It copies the backbone templates in `skills/create-work-item/templates/` —
+   `README.md` (identity), `next-session.md` (launcher), `handoff.md` (ledger) —
+   into `work/<project-name>/`, fills in the name, purpose and today's date, and
+   registers the item with `scripts/board.sh --write-readme`. The templates are
+   the single copy: change a template there, not in a scaffolded item. They carry
+   what the pre-commit hook checks (the ledger's `PURPOSE` comment and
+   `# Session Handoff` heading, the launcher's `## >>> START HERE <<<`).
 
    **Plan markers — only when asked** (`--plan` among the arguments, or the
    user says the effort will run a plan per `docs/plans.md`); the default
-   scaffold carries none, plans stay opt-in. Append to `next-session.md`:
+   scaffold carries none, plans stay opt-in. `--plan` appends
+   `templates/plan-position.md` to the launcher; `scripts/plan.sh sync` renders
+   the plan's position and frontier between its markers and refuses a launcher
+   without them.
 
-   ```markdown
-   ## Position
+3. **Fill in the remaining `<placeholders>`** the script leaves:
+   - `README.md` — the `**Status:**` first objective, the `Created by:` line,
+     the governing skill(s), "What this is", and `## Success criteria` (required
+     when there is no spec; delete the section if `spec.md` exists).
+   - `next-session.md` — START HERE: the current objective and a short numbered
+     todo, each command written in full.
+   - `handoff.md` — the session-1 block body (and its heading summary).
 
-   <!-- plan:begin position -->
-   <!-- plan:end position -->
-   ```
+   Then run `scripts/board.sh --write-readme` again so the index picks up the
+   status. Never hand-edit a row in `work/README.md` — the next regeneration
+   overwrites it.
 
-   `scripts/plan.sh sync` renders the plan's position and frontier between
-   the markers and refuses a launcher without them.
-
-5. **handoff.md** (ledger — purpose header + first block):
-
-   ```markdown
-   <!--
-   PURPOSE: This is the LEDGER (provenance log). Append-only, newest block on
-   TOP. Each "# Session Handoff" block records what happened in one session.
-   Read the TOP block only; older blocks are in handoff-archive.md. Forward
-   "what to do next" belongs in next-session.md, NOT here.
-   Convention: docs/work-directory-conventions.md.
-   -->
-
-   # Session Handoff — 1 (<YYYY-MM-DD>): <one-line summary>
-
-   <What got done, current state, immediate next step.>
-   ```
-
-6. **Optional files** — create only if the project needs them now (full layout:
+4. **Optional files** — create only if the project needs them now (full layout:
    `docs/work-directory-conventions.md`):
    - `STATUS.md` — shareable status snapshot.
    - `glossary.md` — project-scoped terms.
@@ -155,13 +93,7 @@ agent-neutral state on disk.
    - `map.md` + `issues/NN-<slug>.md` — for a wayfinder or tracker-backed
      effort, per `docs/agents/issue-tracker.md` → "Wayfinding operations".
 
-7. **Register the project.** Run `scripts/board.sh --write-readme`: it
-   regenerates the status table in `work/README.md` from every item's README
-   (H1 purpose + `**Status:**` line). Never hand-edit a row — the next
-   regeneration overwrites it. Without this the index goes stale the moment
-   the project exists.
-
-8. **Do not** add the project's internal files to any global workspace file
+5. **Do not** add the project's internal files to any global workspace file
    (`CONTEXT.md`, `docs/workspace-structure.md`). Those may name the directory as
    a location pointer only.
 
@@ -171,6 +103,7 @@ Each of these has cost a work item in this workspace.
 
 | Rationalization | Reality |
 |---|---|
+| "Hand-writing the three files is quicker than the script" | A session that did it had its commit refused twice by the pre-commit hook: no `PURPOSE` comment or `# Session Handoff` heading in the ledger, no START HERE in the launcher. The script is one command and gets them right. |
 | "A folder with a few notes is enough for now" | One item started that way. When the convention arrived it needed a README and purpose headers, and its ledger had to be rebuilt, with one session's block recovered from git history. Create all three backbone files now. |
 | "Any heading will do for the first ledger block" | Scripts read the session number from the `# Session Handoff` heading. A `— sNNN` heading made the launcher skip its lineage check without saying so. Copy the template heading. |
 | "This item is only for me, so I'll gitignore it" | A background session writes in a git worktree, which holds tracked files only. One local-only item lost each background session's output unless its owner copied it back by hand. |

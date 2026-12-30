@@ -341,7 +341,7 @@ folder with at least a `SKILL.md` describing:
 skills/
 ├── checkpoint/                 # Session-boundary wrap-up + hand-off doc
 ├── session-rollover/           # Deliberate handoff when the context budget hits WARN/STOP
-├── create-work-item/           # Scaffold a work/<project>/ dir (README + launcher + ledger)
+├── create-work-item/           # Scaffold a work/<project>/ dir (README + launcher + ledger); templates/ + scripts/new-work-item.sh
 ├── decision-log/               # Capture the why (commit trailer → note → ADR)
 ├── design-for-testability/     # Advisory design-time testability interrogation
 ├── doc-review/                 # Multi-perspective review of a technical document
@@ -488,7 +488,7 @@ words within the project name.
 **Standard backbone:** each work directory has a durable `README.md`, a forward
 launcher (`next-session.md`) and an append-only ledger (`handoff.md`), per
 `docs/work-directory-conventions.md`. Scaffold one with
-`skills/create-work-item/SKILL.md`.
+`scripts/new-work-item.sh <name>` (procedure: `skills/create-work-item/SKILL.md`).
 
 **Content boundary:** work directories are scoped to the project and owned
 by the relevant skill. `CONTEXT.md` may *name* a work directory as a
@@ -628,6 +628,7 @@ scripts/
 ├── attach-session.sh              # Re-attach a chained rollover successor to its work item
 ├── session-loop.sh                # Supervisor: run a chain of rollover sessions unattended
 ├── inbox.sh                       # Work-item inbox: helpers add entries, the loop owner closes them
+├── new-work-item.sh               # Scaffold work/<name>/ from the create-work-item templates, then register it
 ├── board.sh                       # Workspace board: one row per work item; --needs-me, --write-readme, --html
 ├── statusline-context-budget.sh   # Claude Code statusLine: work-item role + last measurement
 ├── diff-review.sh                 # Open a commit, range, or working tree as a directory diff (symlink-safe)

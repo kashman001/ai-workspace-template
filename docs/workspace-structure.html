@@ -6,7 +6,7 @@
 <title>Dev-AI Workspace Structure — ai-workspace-template guide</title>
 <link rel="stylesheet" href="kit/kit.css">
 <script src="kit/kit.js" defer></script>
-<!-- source-md-sha1: c7c3ed7d59e0e6d19b11bc5cdc0ad75e54cd346d -->
+<!-- source-md-sha1: 2c033658dacbe5d1c6ab794ed1cb44009d6d0e67 -->
 </head>
 <body class="doc">
 <main>
@@ -454,7 +454,7 @@ persisted.</li>
 <pre><code>skills/
 ├── checkpoint/                 # Session-boundary wrap-up + hand-off doc
 ├── session-rollover/           # Deliberate handoff when the context budget hits WARN/STOP
-├── create-work-item/           # Scaffold a work/&lt;project&gt;/ dir (README + launcher + ledger)
+├── create-work-item/           # Scaffold a work/&lt;project&gt;/ dir (README + launcher + ledger); templates/ + scripts/new-work-item.sh
 ├── decision-log/               # Capture the why (commit trailer → note → ADR)
 ├── design-for-testability/     # Advisory design-time testability interrogation
 ├── doc-review/                 # Multi-perspective review of a technical document
@@ -623,7 +623,8 @@ within the project name.</p>
 (<code>next-session.md</code>) and an append-only ledger
 (<code>handoff.md</code>), per
 <code>docs/work-directory-conventions.md</code>. Scaffold one with
-<code>skills/create-work-item/SKILL.md</code>.</p>
+<code>scripts/new-work-item.sh &lt;name&gt;</code> (procedure:
+<code>skills/create-work-item/SKILL.md</code>).</p>
 <p><strong>Content boundary:</strong> work directories are scoped to the
 project and owned by the relevant skill. <code>CONTEXT.md</code> may
 <em>name</em> a work directory as a location pointer but must not list
@@ -757,6 +758,7 @@ their network access. Note in the registry which is canonical.</li>
 ├── attach-session.sh              # Re-attach a chained rollover successor to its work item
 ├── session-loop.sh                # Supervisor: run a chain of rollover sessions unattended
 ├── inbox.sh                       # Work-item inbox: helpers add entries, the loop owner closes them
+├── new-work-item.sh               # Scaffold work/&lt;name&gt;/ from the create-work-item templates, then register it
 ├── board.sh                       # Workspace board: one row per work item; --needs-me, --write-readme, --html
 ├── statusline-context-budget.sh   # Claude Code statusLine: work-item role + last measurement
 ├── diff-review.sh                 # Open a commit, range, or working tree as a directory diff (symlink-safe)
